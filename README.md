@@ -32,12 +32,15 @@ cd wt-antigravity-snow\windows-terminal
 
 ## 2. DeepSeek Harness Plugin (`deepseek-harness/`)
 
-Native Cordis client plugin (`dsh-antigravity-snow`) — no `app.asar` patching required:
-- 60 FPS anti-aliased Canvas 2D snowfall across the window
-- Dendritic ice-fern frost crystals on the chat composer corners
-- Real-time smooth snowdrift accumulation along the top border of the chat composer
-- Built-in Settings page (**Settings → `❄️ 冬季飘雪`**) to toggle snow/frost/drift and tune density & speed
-- Quick toggle button (`❄ Hide snow`) + `Ctrl+Shift+S` hotkey
+Native Cordis client plugin (`dsh-antigravity-snow`) — no `app.asar` patching required, includes **6 seasonal & holiday themes**:
+- ❄️ **冬季飘雪 (`winter`)** — Antigravity-style snowfall, corner ice-fern frost & top snowdrift
+- 🎄 **圣诞节 (`christmas`)** — Snowfall + golden sparkles, evergreen pine & holly berries, twinkling fairy lights
+- 🎃 **万圣节 (`halloween`)** — Spooky amber/violet dust, fluttering silhouette bats & corner spiderwebs
+- 🌸 **春日樱花 (`sakura`)** — Rotating tumbling cherry blossom petals & corner sakura twigs
+- 🍁 **秋日落叶 (`autumn`)** — Golden/crimson falling autumn leaves & warm corner leaf glow
+- 🏮 **新春佳节 (`lunar`)** — Rising golden embers, crimson-gold glow & hanging mini lanterns
+- Built-in Settings page (**Settings → `✨ 季节特效`**) to switch themes, toggle layers, and tune density & speed
+- Quick toggle button (left-click toggle, right-click cycle theme) + `Ctrl+Shift+S` hotkey
 
 ```powershell
 git clone https://github.com/r0si/wt-antigravity-snow.git
