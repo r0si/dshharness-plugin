@@ -16,18 +16,58 @@ window.__ModuleLoader__.load({
 
     const STORAGE_KEY = 'dsh_antigravity_snow_prefs_v2'
     const THEMES = [
+      { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/圣诞/万圣/四季）', accent: '#60a5fa' },
       { id: 'winter', icon: '❄️', name: '冬季飘雪', desc: 'Antigravity 同款柔雪、枝状冰晶与顶部积雪', accent: '#7ab8f5' },
       { id: 'christmas', icon: '🎄', name: '圣诞节', desc: '飘雪 + 暖金星光、松枝浆果与顶部圣诞彩灯', accent: '#e56b6f' },
       { id: 'halloween', icon: '🎃', name: '万圣节', desc: '幽紫暖橙浮尘、微光蝙蝠与角落精致蛛网', accent: '#f59e0b' },
       { id: 'sakura', icon: '🌸', name: '春日樱花', desc: '轻盈旋转飘落的樱花花瓣与柔粉角饰', accent: '#f472b6' },
+      { id: 'summer', icon: '🌟', name: '夏夜萤火', desc: '夏夜微光萤火虫与柔和青金微光角饰', accent: '#4ade80' },
       { id: 'autumn', icon: '🍁', name: '秋日落叶', desc: '暖金枫叶随风飘落与秋日暖光边框', accent: '#ea580c' },
       { id: 'lunar', icon: '🏮', name: '新春佳节', desc: '流金星火、暖红金光晕与迷你宫灯角饰', accent: '#ef4444' },
     ]
     const THEME_MAP = Object.fromEntries(THEMES.map(t => [t.id, t]))
 
+    function getLunarMonthDay(date) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(date)
+        const mRaw = parts.find(p => p.type === 'month')?.value || ''
+        const dRaw = parts.find(p => p.type === 'day')?.value || ''
+        const month = parseInt(mRaw, 10)
+        const day = parseInt(dRaw, 10)
+        if (!Number.isNaN(month) && !Number.isNaN(day)) return { month, day }
+      } catch {}
+      return null
+    }
+
+    function resolveAutoTheme(date = new Date()) {
+      const m = date.getMonth() + 1
+      const d = date.getDate()
+
+      // 1. Chinese Lunar New Year: 腊月廿三 ~ 正月十五 (元宵)
+      const lunar = getLunarMonthDay(date)
+      if (lunar && ((lunar.month === 12 && lunar.day >= 23) || (lunar.month === 1 && lunar.day <= 15))) {
+        return 'lunar'
+      }
+      // 2. Christmas: Dec 18 – Dec 26
+      if (m === 12 && d >= 18 && d <= 26) return 'christmas'
+      // 3. Halloween: Oct 24 – Nov 2
+      if ((m === 10 && d >= 24) || (m === 11 && d <= 2)) return 'halloween'
+
+      // 4. Seasons fallback
+      if (m >= 3 && m <= 5) return 'sakura'
+      if (m >= 6 && m <= 8) return 'summer'
+      if (m >= 9 && m <= 11) return 'autumn'
+      return 'winter'
+    }
+
+    function resolveEffectiveTheme(themeId, date = new Date()) {
+      if (themeId === 'auto' || !THEME_MAP[themeId]) return resolveAutoTheme(date)
+      return themeId
+    }
+
     const DEFAULT_PREFS = {
       enabled: true,
-      theme: 'winter',
+      theme: 'auto',
       frost: true,
       drift: true,
       density: 58,
@@ -281,6 +321,7 @@ window.__ModuleLoader__.load({
         christmas: { mist: dark ? '250, 204, 120' : '220, 165, 95', rim: dark ? 'rgba(248, 196, 112, 0.28)' : 'rgba(202, 138, 60, 0.34)' },
         halloween: { mist: dark ? '192, 112, 255' : '168, 85, 247', rim: dark ? 'rgba(245, 158, 11, 0.30)' : 'rgba(217, 119, 6, 0.34)' },
         sakura: { mist: dark ? '249, 168, 212' : '244, 143, 177', rim: dark ? 'rgba(249, 168, 212, 0.26)' : 'rgba(236, 120, 164, 0.34)' },
+        summer: { mist: dark ? '134, 239, 172' : '74, 222, 128', rim: dark ? 'rgba(134, 239, 172, 0.24)' : 'rgba(34, 197, 94, 0.30)' },
         autumn: { mist: dark ? '251, 146, 60' : '234, 118, 42', rim: dark ? 'rgba(251, 146, 60, 0.26)' : 'rgba(217, 119, 6, 0.32)' },
         lunar: { mist: dark ? '248, 113, 113' : '239, 68, 68', rim: dark ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.36)' },
       }
@@ -321,6 +362,16 @@ window.__ModuleLoader__.load({
       } else if (themeId === 'sakura') {
         drawSakuraTwig(ctx, width - 2, padTop + 4, Math.PI * 0.82, 52, dark)
         drawSakuraTwig(ctx, 2, padTop + height - 4, -Math.PI * 0.16, 40, dark)
+      } else if (themeId === 'summer') {
+        const spots = [
+          [width - 14, padTop + 12, 3.2],
+          [width - 28, padTop + 18, 2.1],
+          [width - 10, padTop + 28, 1.8],
+          [14, padTop + height - 12, 2.8],
+          [28, padTop + height - 8, 1.9],
+        ]
+        const rgb = dark ? '190, 242, 100' : '34, 197, 94'
+        for (const [sx, sy, sr] of spots) drawGlowingDot(ctx, sx, sy, sr, rgb, dark ? 0.55 : 0.42)
       } else if (themeId === 'autumn') {
         // Warm corner leaf silhouettes
         const cols = dark
@@ -386,6 +437,11 @@ window.__ModuleLoader__.load({
         base.r = layer === 0 ? 2.8 + Math.random() * 1.2 : layer === 1 ? 4.0 + Math.random() * 1.6 : 5.4 + Math.random() * 2.0
         base.vy *= 0.8
         base.vx = 12 + Math.random() * 16
+      } else if (themeId === 'summer') {
+        base.r = layer === 0 ? 1.4 + Math.random() * 0.8 : layer === 1 ? 2.1 + Math.random() * 1.0 : 2.8 + Math.random() * 1.1
+        base.vy = -(6 + Math.random() * 10)
+        base.vx = (Math.random() - 0.5) * 14
+        base.swayAmp = 14 + Math.random() * 12
       } else if (themeId === 'lunar') {
         // Gentle rising warm embers & gold dust
         base.vy = -(layer === 0 ? 12 + Math.random() * 10 : layer === 1 ? 20 + Math.random() * 12 : 30 + Math.random() * 14)
@@ -555,7 +611,7 @@ window.__ModuleLoader__.load({
       resizeSnow()
       window.addEventListener('resize', resizeSnow)
 
-      let activeThemeId = getPrefs().theme
+      let activeThemeId = resolveEffectiveTheme(getPrefs().theme)
       let particles = []
       const DRIFT_BINS = 72
       const drift = new Float32Array(DRIFT_BINS)
@@ -683,6 +739,20 @@ window.__ModuleLoader__.load({
           ctx.moveTo(inset, baseY)
           ctx.lineTo(inset + span, baseY)
           ctx.stroke()
+        } else if (themeId === 'summer') {
+          const glowPos = 0.5 + 0.35 * Math.sin(tSec * 0.9)
+          const g = ctx.createLinearGradient(inset, 0, inset + span, 0)
+          g.addColorStop(0, 'rgba(74, 222, 128, 0)')
+          g.addColorStop(Math.max(0.15, glowPos - 0.2), 'rgba(134, 239, 172, 0.28)')
+          g.addColorStop(glowPos, 'rgba(217, 249, 157, 0.65)')
+          g.addColorStop(Math.min(0.85, glowPos + 0.2), 'rgba(134, 239, 172, 0.28)')
+          g.addColorStop(1, 'rgba(74, 222, 128, 0)')
+          ctx.strokeStyle = g
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          ctx.moveTo(inset, baseY)
+          ctx.lineTo(inset + span, baseY)
+          ctx.stroke()
         } else if (themeId === 'lunar') {
           // Warm imperial gold shimmer line
           const shimmer = 0.5 + 0.4 * Math.sin(tSec * 1.8)
@@ -709,8 +779,8 @@ window.__ModuleLoader__.load({
       let lastTime = performance.now()
       const snowCtx = snowCanvas.getContext('2d')
 
-      function syncVisibility(prefs) {
-        const meta = THEME_MAP[prefs.theme] || THEMES[0]
+      function syncVisibility(prefs, effectiveTheme) {
+        const meta = THEME_MAP[effectiveTheme] || THEMES[1]
         toggleBtn.textContent = prefs.enabled ? `${meta.icon} 隐藏特效` : `${meta.icon} ${meta.name}`
         snowCanvas.style.display = prefs.enabled ? 'block' : 'none'
         if (!prefs.enabled) {
@@ -722,17 +792,25 @@ window.__ModuleLoader__.load({
         }
       }
 
+      let lastDateCheck = 0
+      let cachedAutoTheme = resolveAutoTheme()
+
       function tick(now) {
         if (disposed) return
         rafId = requestAnimationFrame(tick)
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000))
         lastTime = now
 
+        if (now - lastDateCheck > 60000) {
+          lastDateCheck = now
+          cachedAutoTheme = resolveAutoTheme()
+        }
+
         const prefs = getPrefs()
-        syncVisibility(prefs)
+        const themeId = prefs.theme === 'auto' || !THEME_MAP[prefs.theme] ? cachedAutoTheme : prefs.theme
+        syncVisibility(prefs, themeId)
         if (!prefs.enabled) return
 
-        const themeId = THEME_MAP[prefs.theme] ? prefs.theme : 'winter'
         syncParticles(Math.max(10, Math.min(140, Math.round(prefs.density || 58))), themeId)
         const speedMul = Math.max(0.3, Math.min(2.5, Number(prefs.speed) || 1.0))
         const dark = isDarkMode()
@@ -839,6 +917,12 @@ window.__ModuleLoader__.load({
               ? ['255, 205, 228', '249, 168, 212', '255, 228, 240', '244, 143, 177', '252, 188, 216']
               : ['244, 143, 177', '236, 112, 158', '248, 172, 200', '228, 100, 148', '240, 132, 170']
             drawSakuraPetal(snowCtx, f.x, f.y, f.r, f.rot, tSec * 1.6 + f.phase, palette[f.variant], a)
+          } else if (themeId === 'summer') {
+            const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + f.phase * 2))
+            const palette = dark
+              ? ['217, 249, 157', '190, 242, 100', '254, 240, 138', '134, 239, 172', '253, 224, 71']
+              : ['34, 197, 94', '101, 163, 13', '202, 138, 4', '22, 163, 74', '132, 204, 22']
+            drawGlowingDot(snowCtx, f.x, f.y, f.r * (0.85 + pulse * 0.45), palette[f.variant], a * pulse)
           } else if (themeId === 'autumn') {
             const palette = dark
               ? ['251, 146, 60', '245, 158, 11', '239, 68, 68', '253, 186, 116', '234, 88, 12']
@@ -852,7 +936,7 @@ window.__ModuleLoader__.load({
           }
         }
 
-        const animatedTop = themeId === 'christmas' || themeId === 'halloween' || themeId === 'lunar'
+        const animatedTop = themeId === 'christmas' || themeId === 'halloween' || themeId === 'lunar' || themeId === 'summer'
         if (prefs.drift && cachedBoxRect && (driftDirty || animatedTop)) {
           drawTopAccent(cachedBoxRect, cachedBoxRect.radius, dark, themeId, tSec)
         }
@@ -915,10 +999,12 @@ window.__ModuleLoader__.load({
           }),
         )
 
+      const autoResolved = THEME_MAP[resolveAutoTheme()] || THEMES[1]
+
       return h('div', { style: { padding: '20px', maxWidth: '620px' } },
         h('h2', { style: { fontSize: '18px', fontWeight: 600, marginBottom: '6px' } }, '✨ 季节与节日特效'),
         h('p', { style: { fontSize: '13px', opacity: 0.72, marginBottom: '16px' } },
-          'Antigravity 风格 60 FPS 动态粒子、输入框角饰与顶边堆积效果（快捷键 Ctrl+Shift+S 开关，右键右下角按钮可快速切主题）。',
+          `Antigravity 风格 60 FPS 动态粒子特效（默认按季节/节日自动切换，当前自动匹配：${autoResolved.icon} ${autoResolved.name}；快捷键 Ctrl+Shift+S 开关）。`,
         ),
         h('div', {
           style: {

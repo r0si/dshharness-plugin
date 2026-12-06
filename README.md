@@ -32,11 +32,13 @@ cd wt-antigravity-snow\windows-terminal
 
 ## 2. DeepSeek Harness Plugin (`deepseek-harness/`)
 
-Native Cordis client plugin (`dsh-antigravity-snow`) — no `app.asar` patching required, includes **6 seasonal & holiday themes**:
+Native Cordis client plugin (`dsh-antigravity-snow`) — no `app.asar` patching required, **automatically switches by season & holiday** (and supports manual override in Settings):
+- ✨ **自动匹配 (`auto`, 默认)** — Automatically selects Lunar New Year (腊月廿三–正月十五), Christmas (12/18–12/26), Halloween (10/24–11/2), or the current season (Spring / Summer / Autumn / Winter)
 - ❄️ **冬季飘雪 (`winter`)** — Antigravity-style snowfall, corner ice-fern frost & top snowdrift
 - 🎄 **圣诞节 (`christmas`)** — Snowfall + golden sparkles, evergreen pine & holly berries, twinkling fairy lights
 - 🎃 **万圣节 (`halloween`)** — Spooky amber/violet dust, fluttering silhouette bats & corner spiderwebs
 - 🌸 **春日樱花 (`sakura`)** — Rotating tumbling cherry blossom petals & corner sakura twigs
+- 🌟 **夏夜萤火 (`summer`)** — Drifting bioluminescent summer fireflies & soft green-gold glow
 - 🍁 **秋日落叶 (`autumn`)** — Golden/crimson falling autumn leaves & warm corner leaf glow
 - 🏮 **新春佳节 (`lunar`)** — Rising golden embers, crimson-gold glow & hanging mini lanterns
 - Built-in Settings page (**Settings → `✨ 季节特效`**) to switch themes, toggle layers, and tune density & speed
