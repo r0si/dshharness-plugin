@@ -1,0 +1,37 @@
+{
+  "name": "dsh-antigravity-snow",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Antigravity-style 60 FPS snowfall, corner frost crystals, and accumulating composer snowdrift plugin for DeepSeek Harness.",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "snow",
+    "frost",
+    "seasonal"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "license": "MIT"
+}

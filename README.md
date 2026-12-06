@@ -1,45 +1,54 @@
 # wt-antigravity-snow
 
-Antigravity-style **60 FPS GPU snowfall, corner frost, and bottom snowdrift** HLSL pixel shader for **Windows Terminal**.
+Antigravity-style winter **snowfall, frost crystals, and snowdrift accumulation** effects — organized into two directories:
 
-为 **Windows Terminal** 打造的 Antigravity 风格冬季特效着色器（纯 GPU 60 FPS 渲染，零字符网格开销，不卡顿）：
+为 **Windows Terminal** 和 **DeepSeek Harness** 打造的 Antigravity 风格冬季飘雪、冰霜晶体与积雪堆积特效，按目录区分：
 
-- **三层景深柔和飘雪**：抗锯齿柔光圆点雪花 + 微风起伏（3-layer parallax anti-aliased snowfall）
-- **角落与底边淡冰霜**：左下/右下角细腻冰晶霜纹与柔光冰釉（soft crystalline corner frost）
-- **底部平滑积雪堆积**：随时间在前 45 秒内自然堆积出柔和的曲线雪丘（smooth bottom snowdrift accumulation）
-- **深浅主题自适应**：自动检测背景明暗，深色/浅色终端都能清晰自然显示（auto dark/light theme adaptation）
+```text
+.
+├── windows-terminal/   # Windows Terminal GPU HLSL 60 FPS 着色器
+└── deepseek-harness/   # DeepSeek Harness 原生 Cordis 插件（Canvas 2D + 设置面板）
+```
 
-## Quick Install / 一键安装
+---
 
-Clone this repository and run `install.ps1` in PowerShell:
+## 1. Windows Terminal (`windows-terminal/`)
+
+60 FPS GPU HLSL pixel shader (`experimental.pixelShaderPath`) — zero character-grid overhead:
+- 3-layer parallax anti-aliased snowfall
+- Soft crystalline corner frost
+- Smooth bottom snowdrift accumulation
+- Auto dark/light theme adaptation
 
 ```powershell
 git clone https://github.com/r0si/wt-antigravity-snow.git
-cd wt-antigravity-snow
+cd wt-antigravity-snow\windows-terminal
 .\install.ps1
 ```
 
-Then open a new Windows Terminal tab to see the effect.
+卸载：`.\uninstall.ps1`
 
-## Manual Install / 手动安装
+---
 
-1. Download [`antigravity-snow.hlsl`](./antigravity-snow.hlsl) to any local folder (e.g. `C:\Users\<YourName>\.wt-shaders\antigravity-snow.hlsl`).
-2. Open Windows Terminal **Settings** (`Ctrl+,`) → **Open JSON file**.
-3. Add `"experimental.pixelShaderPath"` under `profiles.defaults` (or a specific profile):
+## 2. DeepSeek Harness Plugin (`deepseek-harness/`)
 
-```json
-{
-    "profiles": {
-        "defaults": {
-            "experimental.pixelShaderPath": "C:\\Users\\<YourName>\\.wt-shaders\\antigravity-snow.hlsl"
-        }
-    }
-}
+Native Cordis client plugin (`dsh-antigravity-snow`) — no `app.asar` patching required:
+- 60 FPS anti-aliased Canvas 2D snowfall across the window
+- Dendritic ice-fern frost crystals on the chat composer corners
+- Real-time smooth snowdrift accumulation along the top border of the chat composer
+- Built-in Settings page (**Settings → `❄️ 冬季飘雪`**) to toggle snow/frost/drift and tune density & speed
+- Quick toggle button (`❄ Hide snow`) + `Ctrl+Shift+S` hotkey
+
+```powershell
+git clone https://github.com/r0si/wt-antigravity-snow.git
+cd wt-antigravity-snow\deepseek-harness
+.\install.ps1
 ```
 
-## Uninstall / 卸载
+Restart DeepSeek Harness after running `install.ps1`.  
+卸载：`.\uninstall.ps1`
 
-Run `.\uninstall.ps1`, or remove `"experimental.pixelShaderPath"` from Windows Terminal `settings.json`.
+---
 
 ## License
 
