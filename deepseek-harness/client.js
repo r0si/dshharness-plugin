@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.1.0'
+    const PLUGIN_VERSION = '2.1.1'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -2538,8 +2538,8 @@ window.__ModuleLoader__.load({
       document.head.appendChild(nativeSkinStyle)
       let disposeNativeTokens = null
 
-      const EFFORT_LABEL = /(推理|思考|思维)(等级|强度|程度|深度|力度|模式)|reasoning\s*(effort|level)|thinking\s*(effort|level|budget)|^effort$/i
-      const EFFORT_LEVELS = /^(off|none|minimal|min|low|medium|med|mid|normal|standard|balanced|high|xhigh|max|ultra|auto|default|关闭|无|极低|低|较弱|弱|轻|中|中等|均衡|标准|默认|自动|高|较强|强|极高|最高|深度|极致)$/i
+      const EFFORT_LABEL = /(推理|思考|思维)(等级|强度|程度|深度|力度|模式|档位)|reasoning\s*(effort|level)|thinking\s*(effort|level|budget)|^effort$/i
+      const EFFORT_LEVELS = /^(off|none|minimal|min|low|medium|med|mid|normal|standard|balanced|high|xhigh|max|ultra|auto|default|关闭|关闭推理|关闭思考|不思考|无|极低|低|较弱|弱|轻|中|中等|均衡|标准|默认|模型默认|自动|高|较强|强|超高|极高|最高|深度|深度思考|极致)$/i
       const markedEffort = new Set()
       function cleanLevelText(el) {
         if (!el) return ''
@@ -2564,21 +2564,21 @@ window.__ModuleLoader__.load({
       }
       function readEffortButtons(container) {
         if (!container || !container.querySelectorAll) return []
-        return Array.from(container.querySelectorAll('button, [role="radio"], [role="option"], [role="tab"]'))
-          .filter(el => !el.classList?.contains('dsh-effort-slider') && !!cleanLevelText(el))
+        return Array.from(container.querySelectorAll('button, [role="radio"], [role="menuitemradio"], [role="menuitem"], [role="option"], [role="tab"]'))
+          .filter(el => !el.classList?.contains('dsh-effort-slider') && !el.classList?.contains('dsh-quick-btn') && !!cleanLevelText(el))
       }
-      // 启发式识别「推理/思考等级/强度」控件：支持分段按钮组（含嵌套包裹）、<select>、<input type="range"> 与自定义 [role="slider"]
+      // 启发式识别「推理/思考等级/强度」控件：支持分段按钮组（含嵌套包裹）、弹出菜单(menuitemradio)、<select>、<input type="range"> 与自定义 [role="slider"]
       function scanEffort() {
         for (const el of Array.from(markedEffort)) {
           if (!el || !el.isConnected) markedEffort.delete(el)
         }
-        // 1. 通过按钮文案匹配（向上查找 1~2 层以兼容 Tooltip/Span 包裹）
-        for (const el of document.querySelectorAll('button, [role="radio"], [role="option"], [role="tab"]')) {
-          if (el.classList?.contains('dsh-effort-slider') || !cleanLevelText(el)) continue
+        // 1. 通过按钮/菜单项文案匹配（向上查找 1~3 层以兼容 Tooltip/Span/div[role=none] 包裹）
+        for (const el of document.querySelectorAll('button, [role="radio"], [role="menuitemradio"], [role="menuitem"], [role="option"], [role="tab"]')) {
+          if (el.classList?.contains('dsh-effort-slider') || el.classList?.contains('dsh-quick-btn') || !cleanLevelText(el)) continue
           let cur = el.parentElement
-          for (let depth = 0; depth < 3 && cur && cur !== document.body && cur !== document.documentElement; depth++) {
+          for (let depth = 0; depth < 4 && cur && cur !== document.body && cur !== document.documentElement; depth++) {
             const btns = readEffortButtons(cur)
-            if (btns.length >= 2 && btns.length <= 8 && (cur.textContent || '').length < 120) {
+            if (btns.length >= 2 && btns.length <= 10 && (cur.textContent || '').length < 180) {
               markEffort(cur)
               break
             }
@@ -2768,6 +2768,10 @@ window.__ModuleLoader__.load({
           box-shadow: 0 0 8px 2px var(--sc, var(--dsh-accent, #60a5fa));
           animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+        .dsh-effort-slider[data-in-popup="1"] {
+          display: flex; width: calc(100% - 16px); min-width: 156px;
+          margin: 6px 8px 8px; box-sizing: border-box;
+        }
         .dsh-effort-popup-pill {
           position: absolute; left: 4px; right: 4px; top: 0; height: 28px;
           border-radius: 8px; pointer-events: none; z-index: 0; opacity: 0;
@@ -2948,7 +2952,8 @@ window.__ModuleLoader__.load({
         return null
       }
 
-      // 弹出式菜单（Popover/Dropdown）内的推理等级选项：不隐藏原选项，注入平滑滑动高亮条 + 点击迸散粒子，保证原生点击 100% 生效
+      // 弹出式菜单（Popover/Dropdown）内的推理/思考等级：
+      // 在菜单顶部直接嵌入可丝滑拖动的滑杆（拦截冒泡防止拖动误关弹窗），松手时直接触发对应原生选项的 click() 确保 100% 生效；同时保留下方原选项与平滑滑动高亮条。
       function attachPopupSlidingHighlight(menuEl, readPrefs) {
         const prevPos = menuEl.style.position
         try {
@@ -2957,6 +2962,25 @@ window.__ModuleLoader__.load({
         const pill = document.createElement('div')
         pill.className = 'dsh-effort-popup-pill'
         menuEl.appendChild(pill)
+
+        const popupAdapter = {
+          kind: 'popup-menu',
+          el: menuEl,
+          count: readEffortButtons(menuEl).length,
+          labelOf: i => {
+            const live = readEffortButtons(menuEl)
+            return live[i] ? (cleanLevelText(live[i]) || (live[i].textContent || '').trim()) : ''
+          },
+          getIndex: () => Math.max(0, readActiveIndex(readEffortButtons(menuEl))),
+          setIndex: i => {
+            const live = readEffortButtons(menuEl)
+            const btn = live[i]
+            if (btn && btn.isConnected && typeof btn.click === 'function') btn.click()
+          },
+        }
+        const slider = buildEffortSlider(popupAdapter, readPrefs)
+        slider.el.setAttribute('data-in-popup', '1')
+        try { menuEl.insertBefore(slider.el, menuEl.firstChild) } catch { menuEl.appendChild(slider.el) }
 
         const moveTo = btn => {
           if (!btn || !menuEl.isConnected) return
@@ -2969,6 +2993,7 @@ window.__ModuleLoader__.load({
           pill.style.opacity = '1'
         }
         const syncActive = () => {
+          slider.update()
           const btns = readEffortButtons(menuEl)
           const idx = readActiveIndex(btns)
           if (idx >= 0) moveTo(btns[idx])
@@ -3002,11 +3027,12 @@ window.__ModuleLoader__.load({
         menuEl.addEventListener('pointerdown', onDown, { passive: true })
         syncActive()
         return {
-          el: menuEl,
+          el: slider.el,
           update: syncActive,
           destroy() {
             menuEl.removeEventListener('pointerover', onOver)
             menuEl.removeEventListener('pointerdown', onDown)
+            slider.destroy()
             pill.remove()
             if (!prevPos) menuEl.style.position = ''
           },
@@ -3289,6 +3315,7 @@ window.__ModuleLoader__.load({
         }
         const onPointerUp = e => {
           if (!dragging) return
+          e.stopPropagation?.()
           const releasePct = currentPct
           dragging = false
           wrap.removeAttribute('data-dragging')
@@ -3324,6 +3351,7 @@ window.__ModuleLoader__.load({
         const onStopClick = e => { e.stopPropagation?.() }
         wrap.addEventListener('pointerdown', onPointerDown)
         wrap.addEventListener('mousedown', onStopClick)
+        wrap.addEventListener('mouseup', onStopClick)
         wrap.addEventListener('click', onStopClick)
         wrap.addEventListener('pointermove', onPointerMove)
         wrap.addEventListener('pointerup', onPointerUp)
@@ -3351,6 +3379,7 @@ window.__ModuleLoader__.load({
             clearTimeout(popTimer)
             wrap.removeEventListener('pointerdown', onPointerDown)
             wrap.removeEventListener('mousedown', onStopClick)
+            wrap.removeEventListener('mouseup', onStopClick)
             wrap.removeEventListener('click', onStopClick)
             wrap.removeEventListener('pointermove', onPointerMove)
             wrap.removeEventListener('pointerup', onPointerUp)
@@ -3476,10 +3505,23 @@ window.__ModuleLoader__.load({
       let themingKey = ''
       let splashDecided = false
       let effortTimer = 0
+      let effortClickScanTimer = 0
       let effortSlider = null
       let effortSliderContainer = null
       let effortSliderCount = 0
       let effortSliderKind = ''
+      const onWindowClickScanEffort = () => {
+        if (disposed) return
+        clearTimeout(effortClickScanTimer)
+        effortClickScanTimer = setTimeout(() => {
+          if (disposed || document.hidden) return
+          const p = getPrefs()
+          if (!p.enabled || (p.effortTheme === false && p.effortSlider === false)) return
+          scanEffort()
+          syncEffortSlider(p)
+        }, 45)
+      }
+      window.addEventListener('click', onWindowClickScanEffort, true)
 
       // 把识别到的推理等级控件（分段按钮 / 下拉框 / 原生滑块 / role=slider）升级为带滑动特效的滑杆
       function syncEffortSlider(prefs) {
@@ -3644,6 +3686,8 @@ ${glassCss}
       }
       function disposeTheming() {
         if (effortTimer) { clearInterval(effortTimer); effortTimer = 0 }
+        clearTimeout(effortClickScanTimer)
+        window.removeEventListener('click', onWindowClickScanEffort, true)
         unmarkEffort()
         if (effortSlider) { effortSlider.destroy(); effortSlider = null }
         if (effortSliderContainer) effortSliderContainer.removeAttribute('data-dsh-effort-source')
