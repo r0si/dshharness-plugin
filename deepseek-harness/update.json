@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
-  "notes": "新增 OMP 风格「输入框幽灵提示词」：每轮任务/回答结束后，自动结合上一轮回复内容在空输入框内显示半透明辅助提示词；按 Tab 完整填入输入框、按 Enter 直接发送开始、按 → 切换备选建议、按 Esc 隐藏，可在设置页独立开关。",
+  "version": "2.7.0",
+  "notes": "OMP 幽灵提示词升级为真实 AI 上下文驱动：服务端注册 /api/seasonal-themes/suggest 桥接 DSH 原生 ctx.llm.stream，每轮回答结束后结合最近几轮真实对话动态生成 1~3 条自然贴合场景的下一步提示词（支持 Tab 完整填入、Enter 直接发送、→ 切换建议、Esc 隐藏），支持在设置页指定模型或关闭 AI 模式自动回退。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }

@@ -265,7 +265,7 @@ const windowStub = {
   },
 }
 
-const sandbox = { window: windowStub, document, localStorage: window.localStorage, console, Math, Date, JSON, Object, Array, String, Number, Boolean, Map, Set, Float32Array, Uint8Array, RegExp, Error, Promise, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame, getComputedStyle: window.getComputedStyle, performance: { now: () => 0 }, Intl, AbortController, fetch: async () => ({ ok: true, json: async () => ({}) }) }
+const sandbox = { window: windowStub, document, localStorage: window.localStorage, console, Math, Date, JSON, Object, Array, String, Number, Boolean, Map, Set, Float32Array, Uint8Array, RegExp, Error, Promise, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame, getComputedStyle: window.getComputedStyle, performance: { now: () => 0 }, Intl, AbortController, fetch: async url => (String(url).includes('/api/seasonal-themes/suggest') ? { ok: true, json: async () => ({ ok: true, suggestions: ['帮我补上单测并验证边界情况', '顺便更新一下 README 说明'] }) } : { ok: true, json: async () => ({}) }) }
 vm.createContext(sandbox)
 vm.runInContext(source, sandbox, { filename: 'client.js' })
 
@@ -361,15 +361,17 @@ if (veilEl) {
   veilEl.dispatch('click')
 }
 
-// verify OMP-style ghost prompt suggestion appears after idle turn, Tab fills it, Enter sends it
+// verify OMP-style ghost prompt suggestion appears after idle turn, receives AI suggestions, Tab fills it, Enter sends it
 textarea.value = ''
 document.activeElement = textarea
 await runFrames(2, 4200)
 await runFrames(2, 5100)
+await new Promise(r => setTimeout(r, 20))
+await runFrames(2, 5300)
 const ghostHint = document.body.children.find(c => c.id === 'dsh-seasonal-ghost-hint')
 const ghostShown = ghostHint && ghostHint.style.display === 'inline-flex'
 const ghostSuggestionText = ghostHint && ghostHint.children[0] ? ghostHint.children[0].textContent : ''
-check(Boolean(ghostShown) && ghostSuggestionText.length > 0, `OMP ghost suggestion renders after turn completes (${ghostSuggestionText})`)
+check(Boolean(ghostShown) && ghostSuggestionText === '帮我补上单测并验证边界情况', `OMP AI ghost suggestion renders after turn completes (${ghostSuggestionText})`)
 if (ghostShown) {
   for (const fn of [...(windowListeners.get('keydown') || [])]) fn({ key: 'Tab', preventDefault() {}, stopPropagation() {} })
   check(textarea.value === ghostSuggestionText, `Tab accepts full ghost suggestion into composer (${textarea.value})`)

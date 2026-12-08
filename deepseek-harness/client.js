@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.6.0'
+    const PLUGIN_VERSION = '2.7.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -239,6 +239,8 @@ window.__ModuleLoader__.load({
       surge: true,
       quickActions: true,
       ghostSuggest: true,
+      ghostAi: true,
+      ghostModel: '',
       updateUrl: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
       autoCheck: true,
       lastCheckAt: 0,
@@ -640,7 +642,33 @@ window.__ModuleLoader__.load({
       return true
     }
 
-    // ── OMP 风格幽灵提示词：基于上一轮回复上下文生成下一步建议 ────────────
+    function readRecentTurns(composerBox) {
+      const items = []
+      const seen = new Set()
+      const collect = (sel, role) => {
+        try {
+          for (const el of document.querySelectorAll(sel)) {
+            if (!el || !el.isConnected || seen.has(el)) continue
+            if (composerBox && (el === composerBox || (typeof composerBox.contains === 'function' && composerBox.contains(el)))) continue
+            const txt = (el.textContent || '').trim()
+            if (txt.length < 2) continue
+            const r = el.getBoundingClientRect()
+            if (r.width < 60 || r.height < 12 || r.bottom <= 0) continue
+            seen.add(el)
+            items.push({ role, text: txt.slice(-900), top: r.top })
+          }
+        } catch {}
+      }
+      collect('[data-message-author-role="user"], [data-role="user"], .turn.user .body', 'user')
+      collect('[data-message-author-role="assistant"], [data-role="assistant"], .turn:not(.user) .body', 'assistant')
+      if (items.length === 0) {
+        collect('.markdown-body, .prose, article', 'assistant')
+      }
+      items.sort((a, b) => a.top - b.top)
+      return items.slice(-4).map(({ role, text }) => ({ role, text }))
+    }
+
+    // ── OMP 风格幽灵提示词：优先调用 DSH 后端 AI 模型结合上下文生成，离线/失败时自动降级 ──
     function readLastTurnSnapshot(composerBox) {
       try {
         const selectors = [
@@ -2883,10 +2911,23 @@ window.__ModuleLoader__.load({
       let ghostSuggestions = []
       let ghostIdx = 0
       let ghostVisible = false
+      let ghostLoading = false
       let ghostDismissedFor = ''
       let lastTurnText = ''
       let lastTurnChangedAt = 0
       let wasStreaming = false
+      const ghostAiCache = new Map()
+      let ghostAbort = null
+      let ghostInflightKey = ''
+
+      function cancelGhostFetch() {
+        if (ghostAbort) {
+          try { ghostAbort.abort() } catch {}
+          ghostAbort = null
+        }
+        ghostInflightKey = ''
+        ghostLoading = false
+      }
 
       function hideGhostHint() {
         ghostVisible = false
@@ -2897,8 +2938,55 @@ window.__ModuleLoader__.load({
         }
       }
 
+      function requestAiGhostSuggestions(turnKey, box, prefs) {
+        if (ghostAiCache.has(turnKey) || ghostInflightKey === turnKey) return
+        if (typeof fetch !== 'function') return
+        cancelGhostFetch()
+        const turns = readRecentTurns(box)
+        if (turns.length === 0) return
+        ghostInflightKey = turnKey
+        ghostLoading = true
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
+        ghostAbort = ctrl
+        fetch('/api/seasonal-themes/suggest', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ turns, model: prefs.ghostModel || '' }),
+          signal: ctrl ? ctrl.signal : undefined,
+        })
+          .then(res => (res && res.ok ? res.json() : null))
+          .then(data => {
+            if (ghostInflightKey !== turnKey) return
+            ghostLoading = false
+            ghostInflightKey = ''
+            ghostAbort = null
+            if (data && data.ok && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+              if (ghostAiCache.size > 24) ghostAiCache.clear()
+              ghostAiCache.set(turnKey, data.suggestions)
+              if (turnKey === lastTurnText && ghostVisible) {
+                ghostSuggestions = data.suggestions
+                ghostIdx = 0
+                ghostTextEl.textContent = ghostSuggestions[0]
+                ghostKeysEl.innerHTML = ghostSuggestions.length > 1
+                  ? '<kbd>Tab</kbd> 补全 · <kbd>Enter</kbd> 发送 · <kbd>→</kbd> 换一条'
+                  : '<kbd>Tab</kbd> 补全 · <kbd>Enter</kbd> 发送'
+              }
+            } else {
+              ghostAiCache.set(turnKey, null)
+            }
+          })
+          .catch(() => {
+            if (ghostInflightKey === turnKey) {
+              ghostLoading = false
+              ghostInflightKey = ''
+              ghostAbort = null
+            }
+          })
+      }
+
       function syncGhostHint(prefs, box, boxVisible, now, dark) {
         if (!prefs.enabled || prefs.ghostSuggest === false || !boxVisible) {
+          cancelGhostFetch()
           hideGhostHint()
           return
         }
@@ -2914,9 +3002,11 @@ window.__ModuleLoader__.load({
           lastTurnChangedAt = now
           ghostDismissedFor = ''
           ghostIdx = 0
+          cancelGhostFetch()
         }
         if (streaming) {
           wasStreaming = true
+          cancelGhostFetch()
           hideGhostHint()
           return
         }
@@ -2931,11 +3021,21 @@ window.__ModuleLoader__.load({
           return
         }
         if (!isInputEmpty(input) || ghostDismissedFor === lastTurnText) {
+          cancelGhostFetch()
           hideGhostHint()
           return
         }
-        ghostSuggestions = buildGhostSuggestions(lastTurnText)
-        const currentText = ghostSuggestions[ghostIdx % ghostSuggestions.length] || '继续'
+        const aiEnabled = prefs.ghostAi !== false
+        const cachedAi = aiEnabled ? ghostAiCache.get(lastTurnText) : null
+        if (aiEnabled && !ghostAiCache.has(lastTurnText) && ghostInflightKey !== lastTurnText) {
+          requestAiGhostSuggestions(lastTurnText, box, prefs)
+        }
+        const hasAi = Array.isArray(cachedAi) && cachedAi.length > 0
+        ghostSuggestions = hasAi ? cachedAi : buildGhostSuggestions(lastTurnText)
+        const isWaitingAi = aiEnabled && ghostLoading && !hasAi
+        const currentText = isWaitingAi
+          ? '✨ 正在结合上下文生成下一步提示…'
+          : (ghostSuggestions[ghostIdx % ghostSuggestions.length] || '继续')
         const ir = input.getBoundingClientRect()
         if (ir.width < 120 || ir.height < 16) {
           hideGhostHint()
@@ -2952,6 +3052,12 @@ window.__ModuleLoader__.load({
         if (st.fontFamily) ghostEl.style.fontFamily = st.fontFamily
         ghostEl.style.setProperty('--dsh-ghost-color', dark ? 'rgba(220, 232, 248, 0.44)' : 'rgba(30, 42, 62, 0.42)')
         if (ghostTextEl.textContent !== currentText) ghostTextEl.textContent = currentText
+        ghostKeysEl.style.display = isWaitingAi ? 'none' : 'inline-flex'
+        if (!isWaitingAi) {
+          ghostKeysEl.innerHTML = ghostSuggestions.length > 1
+            ? '<kbd>Tab</kbd> 补全 · <kbd>Enter</kbd> 发送 · <kbd>→</kbd> 换一条'
+            : '<kbd>Tab</kbd> 补全 · <kbd>Enter</kbd> 发送'
+        }
         if (ghostInputEl && ghostInputEl !== input) ghostInputEl.classList?.remove('dsh-ghost-active')
         ghostInputEl = input
         input.classList?.add('dsh-ghost-active')
@@ -2974,11 +3080,13 @@ window.__ModuleLoader__.load({
           e.preventDefault()
           e.stopPropagation?.()
           const targetInput = ghostInputEl
+          cancelGhostFetch()
           hideGhostHint()
           fillComposerInput(targetInput, suggestion)
         } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
           e.preventDefault()
           e.stopPropagation?.()
+          cancelGhostFetch()
           hideGhostHint()
           sendQuickPrompt(suggestion, cachedBoxEl)
         } else if (e.key === 'ArrowRight' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && ghostSuggestions.length > 1) {
@@ -2987,6 +3095,7 @@ window.__ModuleLoader__.load({
           ghostTextEl.textContent = ghostSuggestions[ghostIdx]
         } else if (e.key === 'Escape') {
           ghostDismissedFor = lastTurnText
+          cancelGhostFetch()
           hideGhostHint()
         }
       }
@@ -5050,6 +5159,7 @@ ${typoCss}
         window.removeEventListener('keydown', onKeyDown)
         window.removeEventListener('keydown', onGhostKeyDown, true)
         window.removeEventListener('input', onGhostInput, true)
+        cancelGhostFetch()
         hideGhostHint()
         window.removeEventListener('pointermove', onPointerMove)
         window.removeEventListener('pointerleave', onPointerLeave)
@@ -5297,6 +5407,18 @@ ${typoCss}
         slider('wallpaperBlur', '壁纸模糊度', '给自定义壁纸增加轻微景深虚化（0 为原图清晰）', 0, 20, 1, v => `${Math.round(Number(v))}px`),
         toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
         toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '每轮回答结束后在空输入框内显示半透明辅助提示词：按 Tab 完整填入、按 Enter 直接发送、按 → 切换建议、按 Esc 隐藏'),
+        toggle('ghostAi', 'AI 上下文智能生成提示词', '调用 DSH 当前/轻量模型结合最近几轮真实对话动态生成提示词（消耗极少量 Token，离线或失败时自动回退本地建议）'),
+        h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '6px' } },
+          h('div', { style: { fontWeight: 500, fontSize: '14px' } }, '幽灵提示词指定模型（可选）'),
+          h('div', { style: { fontSize: '12px', opacity: 0.7 } }, '留空则自动使用 DSH 默认或最快的可用模型；也可填写 provider/model（例如 openai-codex/gpt-5.4-mini）。'),
+          h('input', {
+            type: 'text',
+            value: prefs.ghostModel || '',
+            placeholder: '留空自动选择（推荐）',
+            onChange: e => updatePrefs({ ...prefs, ghostModel: e.target.value.trim() }),
+            style: { width: '100%', padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px', boxSizing: 'border-box' },
+          }),
+        ),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
         toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),
