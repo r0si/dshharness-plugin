@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.0.0'
+    const PLUGIN_VERSION = '2.1.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -146,6 +146,7 @@ window.__ModuleLoader__.load({
       adaptive: true,
       ambient: true,
       surge: true,
+      quickActions: true,
       updateUrl: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
       autoCheck: true,
       lastCheckAt: 0,
@@ -357,7 +358,7 @@ window.__ModuleLoader__.load({
       return [tl, tr, br, bl]
     }
 
-    function findComposerBox() {
+    function findComposerInput() {
       const candidates = Array.from(
         document.querySelectorAll('textarea, [contenteditable="true"][role="textbox"], [contenteditable="true"]'),
       ).filter(el => {
@@ -366,7 +367,85 @@ window.__ModuleLoader__.load({
       })
       if (candidates.length === 0) return null
       candidates.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)
-      const leaf = candidates[0]
+      return candidates[0]
+    }
+
+    function sendQuickPrompt(text, boxEl) {
+      const input = findComposerInput()
+      if (!input) return false
+      try { input.focus?.() } catch {}
+      if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
+        const proto = input.tagName === 'TEXTAREA'
+          ? (typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : null)
+          : (typeof HTMLInputElement !== 'undefined' ? HTMLInputElement.prototype : null)
+        try {
+          const desc = proto && Object.getOwnPropertyDescriptor(proto, 'value')
+          if (desc && desc.set) desc.set.call(input, text)
+          else input.value = text
+        } catch {
+          input.value = text
+        }
+        try {
+          if (typeof InputEvent !== 'undefined') {
+            input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
+          } else {
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+          input.dispatchEvent(new Event('change', { bubbles: true }))
+        } catch {}
+      } else {
+        let inserted = false
+        try {
+          if (typeof document.execCommand === 'function') {
+            document.execCommand('selectAll', false)
+            inserted = document.execCommand('insertText', false, text)
+          }
+        } catch {}
+        if (!inserted || (input.textContent || '').trim() !== text) {
+          input.textContent = text
+          try {
+            if (typeof InputEvent !== 'undefined') {
+              input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
+            } else {
+              input.dispatchEvent(new Event('input', { bubbles: true }))
+            }
+          } catch {}
+        }
+      }
+      // 等 React 状态刷新启用发送按钮后再触发发送
+      setTimeout(() => {
+        const scope = (boxEl && boxEl.isConnected ? boxEl : input.parentElement) || document
+        const btns = Array.from(scope.querySelectorAll?.('button') || [])
+          .filter(b => !b.disabled && !b.classList?.contains('dsh-quick-btn'))
+        let sendBtn = btns.find(b => b.type === 'submit' || /发送|send|submit|提交/i.test((b.getAttribute?.('aria-label') || b.title || b.textContent || '').trim()))
+        if (!sendBtn && btns.length > 0) {
+          // 兜底：取输入框内最靠右下角且带图标的按钮
+          const iconBtns = btns.filter(b => b.querySelector?.('svg'))
+          if (iconBtns.length > 0) {
+            iconBtns.sort((a, b) => {
+              const ra = a.getBoundingClientRect()
+              const rb = b.getBoundingClientRect()
+              return (rb.right + rb.bottom) - (ra.right + ra.bottom)
+            })
+            sendBtn = iconBtns[0]
+          }
+        }
+        if (sendBtn && typeof sendBtn.click === 'function') {
+          sendBtn.click()
+        } else {
+          try {
+            if (typeof KeyboardEvent !== 'undefined') {
+              input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }))
+            }
+          } catch {}
+        }
+      }, 50)
+      return true
+    }
+
+    function findComposerBox() {
+      const leaf = findComposerInput()
+      if (!leaf) return null
       const leafRect = leaf.getBoundingClientRect()
       let el = leaf
       let best = leaf
@@ -1977,9 +2056,34 @@ window.__ModuleLoader__.load({
       toggleBtn.addEventListener('dblclick', triggerSurge)
       window.addEventListener('keydown', onKeyDown)
 
+      const quickActionsEl = document.createElement('div')
+      quickActionsEl.id = 'dsh-seasonal-quick-actions'
+      quickActionsEl.className = 'dsh-quick-actions'
+      quickActionsEl.style.display = 'none'
+      const quickBtns = [
+        { text: '开始', icon: '▶', title: '一键发送「开始」' },
+        { text: '继续', icon: '⏭', title: '一键发送「继续」' },
+      ].map(item => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'dsh-quick-btn'
+        b.title = item.title
+        b.textContent = `${item.icon} ${item.text}`
+        b.addEventListener('click', e => {
+          e.preventDefault()
+          e.stopPropagation?.()
+          b.setAttribute('data-fired', '1')
+          setTimeout(() => b.removeAttribute('data-fired'), 320)
+          sendQuickPrompt(item.text, cachedBoxEl)
+        })
+        quickActionsEl.appendChild(b)
+        return b
+      })
+
       document.body.appendChild(snowCanvas)
       document.body.appendChild(frostCanvas)
       document.body.appendChild(driftCanvas)
+      document.body.appendChild(quickActionsEl)
       document.body.appendChild(toggleBtn)
 
       let viewW = window.innerWidth
@@ -2272,9 +2376,11 @@ window.__ModuleLoader__.load({
         if (!prefs.enabled) {
           frostCanvas.style.display = 'none'
           driftCanvas.style.display = 'none'
+          quickActionsEl.style.display = 'none'
         } else {
           if (!prefs.frost) frostCanvas.style.display = 'none'
           if (!prefs.drift) driftCanvas.style.display = 'none'
+          if (prefs.quickActions === false) quickActionsEl.style.display = 'none'
         }
       }
 
@@ -2301,6 +2407,33 @@ window.__ModuleLoader__.load({
         html[data-dsh-tint="1"] input[type="range"], html[data-dsh-tint="1"] input[type="checkbox"],
         html[data-dsh-tint="1"] input[type="radio"], html[data-dsh-tint="1"] progress { accent-color: var(--dsh-accent); }
         html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
+        .dsh-quick-actions {
+          position: fixed; z-index: 2147483643; display: flex; flex-direction: column; gap: 6px;
+          pointer-events: auto; user-select: none;
+          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+        }
+        .dsh-quick-actions[data-dock="top"] { flex-direction: row; }
+        .dsh-quick-btn {
+          appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+          height: 28px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+          font-size: 12px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
+          color: var(--dsh-accent, #60a5fa);
+          background: var(--dsh-quick-bg, rgba(18, 24, 36, 0.80));
+          border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
+          box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.25));
+          backdrop-filter: blur(10px);
+          transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+        }
+        .dsh-quick-btn:hover {
+          transform: translateY(-1px) scale(1.03);
+          border-color: var(--dsh-accent, #60a5fa);
+          background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.20));
+          box-shadow: 0 6px 18px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.4));
+        }
+        .dsh-quick-btn:active, .dsh-quick-btn[data-fired="1"] {
+          transform: scale(0.94);
+          box-shadow: 0 0 20px 0 var(--dsh-accent-glow, rgba(96, 165, 250, 0.55));
+        }
         html[data-dsh-tint="1"] .dsh-season-composer {
           border-color: var(--dsh-accent-border, var(--dsh-accent-soft)) !important;
           box-shadow: inset 0 0 22px -12px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 18px -8px var(--dsh-accent-soft) !important;
@@ -3479,6 +3612,7 @@ ${glassCss}
           root.style.setProperty('--dsh-accent-soft', `rgba(${rgb}, 0.18)`)
           root.style.setProperty('--dsh-accent-border', `rgba(${rgb}, 0.30)`)
           root.style.setProperty('--dsh-accent-glow', `rgba(${rgb}, 0.38)`)
+          root.style.setProperty('--dsh-quick-bg', dark ? skinPal.glassElevated : skinPal.glassElevated)
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
           root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
@@ -3530,6 +3664,7 @@ ${glassCss}
         root.style.removeProperty('--dsh-accent-soft')
         root.style.removeProperty('--dsh-accent-border')
         root.style.removeProperty('--dsh-accent-glow')
+        root.style.removeProperty('--dsh-quick-bg')
         root.removeAttribute('data-dsh-season')
         root.removeAttribute('data-dsh-tint')
         root.removeAttribute('data-dsh-skin')
@@ -3653,7 +3788,7 @@ ${glassCss}
             cachedBoxEl.classList?.remove('dsh-season-composer')
             cachedBoxEl = null
           }
-          if (visible && (prefs.frost || prefs.drift)) {
+          if (visible && (prefs.frost || prefs.drift || prefs.quickActions !== false)) {
             if (cachedBoxEl !== box) {
               cachedBoxEl = box
               box.classList?.add('dsh-season-composer')
@@ -3682,6 +3817,21 @@ ${glassCss}
             } else {
               driftCanvas.style.display = 'none'
             }
+            if (prefs.quickActions !== false) {
+              const rightRoom = viewW - (rect.left + rect.width)
+              if (rightRoom >= 86) {
+                quickActionsEl.removeAttribute('data-dock')
+                quickActionsEl.style.left = `${Math.round(rect.left + rect.width + 10)}px`
+                quickActionsEl.style.top = `${Math.round(rect.top + Math.max(0, (rect.height - 62) / 2))}px`
+              } else {
+                quickActionsEl.setAttribute('data-dock', 'top')
+                quickActionsEl.style.left = `${Math.max(8, Math.round(rect.left + rect.width - 142))}px`
+                quickActionsEl.style.top = `${Math.max(8, Math.round(rect.top - 34))}px`
+              }
+              quickActionsEl.style.display = 'flex'
+            } else {
+              quickActionsEl.style.display = 'none'
+            }
           } else {
             if (cachedBoxEl) {
               cachedBoxEl.classList?.remove('dsh-season-composer')
@@ -3690,6 +3840,7 @@ ${glassCss}
             cachedBoxRect = null
             frostCanvas.style.display = 'none'
             driftCanvas.style.display = 'none'
+            quickActionsEl.style.display = 'none'
           }
         }
 
@@ -4122,6 +4273,7 @@ ${glassCss}
         snowCanvas.remove()
         frostCanvas.remove()
         driftCanvas.remove()
+        quickActionsEl.remove()
         toggleBtn.remove()
       }
     }
@@ -4254,6 +4406,7 @@ ${glassCss}
         toggle('enabled', '开启特效', '全窗口 60 FPS 动态粒子特效'),
         toggle('nativeSkin', '原生全界面换肤', '接入 DSH 官方 --dsw-alias-* 语义 Token，让背景、侧边栏、卡片、输入框、强调色与滚动条真正随季节主题整体换肤（支持深浅色）'),
         toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊，让主题背景光雾自然透出'),
+        toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
         toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),

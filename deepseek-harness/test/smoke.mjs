@@ -352,6 +352,16 @@ if (veilEl) {
   veilEl.dispatch('click')
 }
 
+// verify quick-action Start / Continue buttons mount and populate composer textarea
+const quickWrap = document.body.children.find(c => c.id === 'dsh-seasonal-quick-actions')
+check(Boolean(quickWrap) && quickWrap.children.length === 2, 'quick-action Start/Continue buttons mounted')
+if (quickWrap && quickWrap.children[0]) {
+  quickWrap.children[0].dispatch('click')
+  check(textarea.value === '开始', `clicking Start button populates composer (${textarea.value})`)
+  quickWrap.children[1].dispatch('click')
+  check(textarea.value === '继续', `clicking Continue button populates composer (${textarea.value})`)
+}
+
 // verify reasoning-level slider mounted & supports continuous fluid drag + sliding trail sparks
 const sliderEl = effortToolbar.children.find(c => c.className === 'dsh-effort-slider')
 check(Boolean(sliderEl), 'reasoning-level slider mounts for 推理等级 segmented buttons')
