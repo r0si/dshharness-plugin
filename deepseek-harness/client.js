@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.1.2'
+    const PLUGIN_VERSION = '2.2.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -2623,49 +2623,29 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // ── 推理等级滑杆（连续流体滑动 + 光轨尾迹 + 刻度星屑 + 弹性回弹） ──
+      // ── 思考/推理等级滑杆（仿 Claude / Codex 极简风：无多余外框 + 全宽细轨 + 逐档可点刻度 + 丝滑能量拖尾） ──
       const EFFORT_SLIDER_CSS = `
         .dsh-effort-slider {
           position: relative; display: inline-flex; align-items: center;
-          width: 192px; height: 30px; margin: 0 6px; padding: 0 11px;
+          width: 196px; height: 26px; margin: 0 4px; padding: 0 8px;
           border-radius: 999px; cursor: grab; touch-action: none; user-select: none;
-          background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.08));
-          border: 1px solid var(--dsh-accent-border, var(--dsh-accent-soft, rgba(128,168,224,0.28)));
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
-          transition: box-shadow 220ms ease, border-color 220ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-          outline: none;
+          background: transparent; border: none; outline: none;
         }
-        .dsh-effort-slider[data-hover="1"] {
-          border-color: var(--effort-c);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 14px -4px var(--effort-c);
-        }
-        .dsh-effort-slider[data-dragging="1"] {
-          cursor: grabbing; transform: scale(1.025);
-          border-color: var(--effort-c);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 0 22px -4px var(--effort-c);
-        }
-        .dsh-effort-slider:focus-visible {
-          box-shadow: 0 0 0 2px var(--dsh-accent-soft), 0 0 18px -2px var(--effort-c);
-          border-color: var(--effort-c);
-        }
-        .dsh-effort-slider::before {
-          content: ''; position: absolute; inset: -5px; border-radius: 999px; pointer-events: none;
-          background: radial-gradient(55% 130% at var(--effort-px, 50%) 50%, var(--effort-c), transparent 72%);
-          opacity: calc(0.10 + var(--effort-boost, 0) * 0.24); filter: blur(8px);
-          transition: opacity 220ms ease;
+        .dsh-effort-slider[data-dragging="1"] { cursor: grabbing; }
+        .dsh-effort-slider:focus-visible .dsh-effort-thumb {
+          box-shadow: 0 0 0 3px var(--dsh-accent-soft, rgba(96,165,250,0.28)), 0 0 14px 1px var(--effort-c);
         }
         .dsh-effort-track {
-          position: absolute; left: 10px; right: 10px; top: 50%; height: 5px; margin-top: -2.5px;
+          position: absolute; left: 8px; right: 8px; top: 50%; height: 4px; margin-top: -2px;
           border-radius: 999px; overflow: hidden;
           background: rgba(128, 150, 180, 0.24);
-          box-shadow: inset 0 1px 2px rgba(0,0,0,0.32);
         }
         .dsh-effort-fill {
           position: absolute; inset: 0 auto 0 0; width: var(--effort-p, 50%);
           border-radius: 999px;
           background: linear-gradient(90deg, var(--dsh-accent, #60a5fa), var(--effort-c));
-          box-shadow: 0 0 12px 0 var(--effort-c);
-          transition: width 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+          box-shadow: 0 0 8px 0 var(--effort-c);
+          transition: width 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .dsh-effort-slider[data-dragging="1"] .dsh-effort-fill { transition: none; }
         .dsh-effort-trail {
@@ -2673,130 +2653,114 @@ window.__ModuleLoader__.load({
           width: var(--effort-trail-w, 0px);
           transform: translateX(var(--effort-trail-tx, -100%));
           border-radius: 999px; pointer-events: none; opacity: 0;
-          background: linear-gradient(var(--effort-trail-dir, 90deg), transparent, rgba(255,255,255,0.9) 65%, var(--effort-c));
-          filter: blur(0.6px);
-          transition: opacity 200ms ease;
+          background: linear-gradient(var(--effort-trail-dir, 90deg), transparent, rgba(255,255,255,0.88) 68%, var(--effort-c));
+          transition: opacity 180ms ease;
         }
-        .dsh-effort-slider[data-sliding="1"] .dsh-effort-trail { opacity: 0.92; }
+        .dsh-effort-slider[data-sliding="1"] .dsh-effort-trail { opacity: 0.9; }
         .dsh-effort-shimmer {
-          position: absolute; top: 0; bottom: 0; width: 48px; left: -52px;
-          background: linear-gradient(100deg, transparent, rgba(255,255,255,0.62), transparent);
-          animation: dsh-effort-sheen 3.2s linear infinite;
-          opacity: 0.55; pointer-events: none;
+          position: absolute; top: 0; bottom: 0; width: 44px; left: -48px;
+          background: linear-gradient(100deg, transparent, rgba(255,255,255,0.48), transparent);
+          animation: dsh-effort-sheen 3.6s linear infinite;
+          opacity: 0.45; pointer-events: none;
         }
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-shimmer { animation-duration: 0.95s; opacity: 0.95; }
+        .dsh-effort-slider[data-dragging="1"] .dsh-effort-shimmer { animation-duration: 1.0s; opacity: 0.85; }
         @keyframes dsh-effort-sheen {
           0% { transform: translateX(0); }
-          100% { transform: translateX(220px); }
+          100% { transform: translateX(240px); }
         }
         .dsh-effort-tick {
           position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
-          border-radius: 50%; background: rgba(200, 214, 232, 0.36); pointer-events: none;
-          transition: background 180ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+          border-radius: 50%; background: rgba(200, 214, 232, 0.42); pointer-events: none;
+          transition: background 160ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        .dsh-effort-tick[data-on="1"] { background: #fff; transform: scale(1.45); box-shadow: 0 0 6px var(--effort-c); }
-        .dsh-effort-tick[data-hit="1"] { transform: scale(2.1); box-shadow: 0 0 10px 2px var(--effort-c); }
+        .dsh-effort-tick[data-on="1"] { background: #fff; transform: scale(1.25); }
+        .dsh-effort-tick[data-hit="1"] { transform: scale(1.85); box-shadow: 0 0 8px 1px var(--effort-c); }
         .dsh-effort-thumb {
-          position: absolute; top: 50%; left: var(--effort-p, 50%); width: 17px; height: 17px;
-          margin: -8.5px 0 0 -8.5px; border-radius: 50%; pointer-events: none;
-          background: radial-gradient(circle at 35% 30%, #fff, var(--effort-c) 76%);
-          box-shadow: 0 0 0 2px rgba(12, 16, 24, 0.45), 0 0 14px 2px var(--effort-c);
+          position: absolute; top: 50%; left: var(--effort-p, 50%); width: 14px; height: 14px;
+          margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+          background: #fff; border: 2px solid var(--effort-c);
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 10px 0 var(--effort-c);
           transform: scale(1);
-          transition: left 280ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: left 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease;
         }
+        .dsh-effort-slider[data-hover="1"] .dsh-effort-thumb { transform: scale(1.1); }
         .dsh-effort-slider[data-dragging="1"] .dsh-effort-thumb {
-          transition: box-shadow 180ms ease, transform 140ms ease;
+          transition: box-shadow 160ms ease, transform 120ms ease;
           transform: scale(1.18);
-          box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 24px 5px var(--effort-c);
+          box-shadow: 0 0 0 3px var(--dsh-accent-soft, rgba(96,165,250,0.22)), 0 0 18px 2px var(--effort-c);
         }
         .dsh-effort-thumb::after {
-          content: ''; position: absolute; inset: -6px; border-radius: 50%;
+          content: ''; position: absolute; inset: -5px; border-radius: 50%;
           border: 1.5px solid var(--effort-c); opacity: 0;
         }
-        .dsh-effort-slider[data-pulse="1"] .dsh-effort-thumb::after { animation: dsh-effort-ring 620ms ease-out; }
+        .dsh-effort-slider[data-pulse="1"] .dsh-effort-thumb::after { animation: dsh-effort-ring 560ms ease-out; }
         @keyframes dsh-effort-ring {
-          0% { opacity: 0.9; transform: scale(0.55); }
-          100% { opacity: 0; transform: scale(2.05); }
+          0% { opacity: 0.85; transform: scale(0.6); }
+          100% { opacity: 0; transform: scale(1.95); }
         }
-        .dsh-effort-bubble {
-          position: absolute; bottom: calc(100% + 7px); left: var(--effort-p, 50%);
-          transform: translateX(-50%) translateY(3px) scale(0.95); opacity: 0; pointer-events: none;
-          padding: 4px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.3; white-space: nowrap;
-          z-index: 3; color: var(--effort-c); background: rgba(10, 13, 20, 0.94); backdrop-filter: blur(8px);
-          border: 1px solid var(--effort-c); box-shadow: 0 6px 18px -6px var(--effort-c);
-          transition: left 280ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 160ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), color 160ms ease, border-color 160ms ease;
-          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
-        }
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-bubble {
-          transition: opacity 160ms ease, transform 140ms ease, color 120ms ease, border-color 120ms ease;
-        }
-        .dsh-effort-slider[data-hover="1"] .dsh-effort-bubble,
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-bubble {
-          opacity: 1; transform: translateX(-50%) translateY(0) scale(1);
-        }
-        .dsh-effort-bubble[data-pop="1"] {
-          transform: translateX(-50%) translateY(-2px) scale(1.12) !important;
-        }
+        .dsh-effort-bubble { display: none; }
         .dsh-effort-spark {
-          position: absolute; top: 50%; left: var(--sx, var(--effort-p, 50%)); width: 3.5px; height: 3.5px;
-          margin: -1.75px 0 0 -1.75px; border-radius: 50%; pointer-events: none;
-          background: var(--sc, var(--effort-c)); box-shadow: 0 0 7px 1.5px var(--sc, var(--effort-c));
-          animation: dsh-effort-spark 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          position: absolute; top: 50%; left: var(--sx, var(--effort-p, 50%)); width: 3px; height: 3px;
+          margin: -1.5px 0 0 -1.5px; border-radius: 50%; pointer-events: none;
+          background: var(--sc, var(--effort-c)); box-shadow: 0 0 6px 1px var(--sc, var(--effort-c));
+          animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         .dsh-effort-spark[data-trail="1"] {
-          width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
-          animation: dsh-effort-trail-spark 440ms ease-out forwards;
+          width: 2.5px; height: 2.5px; margin: -1.25px 0 0 -1.25px;
+          animation: dsh-effort-trail-spark 400ms ease-out forwards;
         }
         @keyframes dsh-effort-spark {
-          0% { opacity: 1; transform: translate(0, 0) scale(1.1); }
+          0% { opacity: 1; transform: translate(0, 0) scale(1); }
           100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
         }
         @keyframes dsh-effort-trail-spark {
-          0% { opacity: 0.95; transform: translate(0, 0) scale(1); }
+          0% { opacity: 0.9; transform: translate(0, 0) scale(1); }
           100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
         }
         .dsh-effort-float-spark {
-          position: fixed; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+          position: fixed; width: 3.5px; height: 3.5px; margin: -1.75px 0 0 -1.75px;
           border-radius: 50%; pointer-events: none; z-index: 2147483644;
           background: var(--sc, var(--dsh-accent, #60a5fa));
-          box-shadow: 0 0 8px 2px var(--sc, var(--dsh-accent, #60a5fa));
-          animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          box-shadow: 0 0 7px 1.5px var(--sc, var(--dsh-accent, #60a5fa));
+          animation: dsh-effort-spark 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         .dsh-effort-popup-card {
-          display: flex; flex-direction: column; gap: 8px;
-          padding: 8px 10px 6px; min-width: 210px; box-sizing: border-box;
+          display: flex; flex-direction: column; gap: 6px;
+          padding: 10px 12px 8px; min-width: 248px; box-sizing: border-box;
           font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
         }
         .dsh-effort-popup-head {
-          display: flex; align-items: center; justify-content: space-between; gap: 10px;
-          font-size: 11.5px; opacity: 0.85;
+          display: flex; align-items: center; justify-content: space-between; gap: 12px;
+          font-size: 12px; line-height: 1.2;
         }
+        .dsh-effort-popup-title { opacity: 0.62; font-weight: 500; }
         .dsh-effort-popup-val {
-          font-weight: 700; color: var(--effort-c, var(--dsh-accent, #60a5fa));
-          padding: 1px 8px; border-radius: 999px;
-          background: var(--dsh-accent-soft, rgba(96,165,250,0.16));
-          border: 1px solid var(--dsh-accent-border, rgba(96,165,250,0.32));
+          font-weight: 600; font-size: 12px;
+          color: var(--effort-c, var(--dsh-accent, #60a5fa));
+          transition: color 140ms ease;
         }
         .dsh-effort-popup-ticks {
-          display: flex; align-items: center; justify-content: space-between; gap: 4px;
-          font-size: 10.5px; opacity: 0.62; padding: 0 2px;
+          display: flex; align-items: center; justify-content: space-between; gap: 2px;
+          margin-top: -2px;
+        }
+        .dsh-effort-tick-btn {
+          appearance: none; border: none; background: transparent; color: inherit;
+          font: inherit; font-size: 11px; line-height: 1.2; padding: 3px 4px;
+          border-radius: 5px; cursor: pointer; opacity: 0.52; white-space: nowrap;
+          transition: opacity 150ms ease, color 150ms ease, background 150ms ease;
+        }
+        .dsh-effort-tick-btn:hover { opacity: 0.92; background: rgba(128, 150, 180, 0.12); }
+        .dsh-effort-tick-btn[data-active="1"] {
+          opacity: 1; font-weight: 600; color: var(--effort-c, var(--dsh-accent, #60a5fa));
         }
         .dsh-effort-slider[data-in-popup="1"] {
-          display: flex; width: 100%; min-width: 186px;
-          margin: 0; box-sizing: border-box;
+          display: flex; width: 100%; min-width: 210px;
+          margin: 0; padding: 0 8px; box-sizing: border-box;
         }
         html[data-dsh-effort-slider="1"] [data-dsh-popup-replaced="1"] > :not(.dsh-effort-popup-card) {
           position: absolute !important; width: 1px !important; height: 1px !important;
           opacity: 0 !important; pointer-events: none !important; overflow: hidden !important;
           clip-path: inset(50%) !important; margin: 0 !important; padding: 0 !important;
-        }
-        .dsh-effort-popup-pill {
-          position: absolute; left: 4px; right: 4px; top: 0; height: 28px;
-          border-radius: 8px; pointer-events: none; z-index: 0; opacity: 0;
-          background: linear-gradient(90deg, var(--dsh-accent-soft, rgba(96,165,250,0.18)), rgba(255,255,255,0.08));
-          border: 1px solid var(--dsh-accent-border, rgba(96,165,250,0.34));
-          box-shadow: 0 0 14px -4px var(--dsh-accent-glow, rgba(96,165,250,0.4));
-          transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), height 180ms ease, opacity 160ms ease;
         }
         html[data-dsh-effort-slider="1"] [data-dsh-effort-source="1"] {
           position: absolute !important; width: 1px !important; height: 1px !important;
@@ -2970,8 +2934,17 @@ window.__ModuleLoader__.load({
         return null
       }
 
-      // 弹出式菜单（Popover/Dropdown）内的推理/思考等级：
-      // 默认把整个选项列表视觉替换为纯滑杆卡片（保留真实 DOM 选项以便松手时直调原生 click() 100% 生效）。
+      function shortEffortTick(label) {
+        const s = String(label || '').trim()
+        const map = {
+          '模型默认': '默认', '关闭推理': '关', '关闭思考': '关', '不思考': '关', '关闭': '关',
+          '深度思考': '深度', 'minimal': 'Min', 'medium': 'Med', 'default': 'Auto',
+        }
+        return map[s] || map[s.toLowerCase()] || (s.length > 4 ? s.slice(0, 4) : s)
+      }
+
+      // 弹出式菜单（Popover/Dropdown）内的思考/推理等级（仿 Claude / Codex 极简风）：
+      // 保留原生菜单外壳，内部替换为无边框细轨滑杆 + 逐档可点击刻度短标签，拖动丝滑、松手直调原生 click() 100% 生效。
       function attachPopupSlidingHighlight(menuEl, readPrefs) {
         const card = document.createElement('div')
         card.className = 'dsh-effort-popup-card'
@@ -2984,6 +2957,7 @@ window.__ModuleLoader__.load({
         const head = document.createElement('div')
         head.className = 'dsh-effort-popup-head'
         const titleEl = document.createElement('span')
+        titleEl.className = 'dsh-effort-popup-title'
         titleEl.textContent = '思考等级'
         const valEl = document.createElement('span')
         valEl.className = 'dsh-effort-popup-val'
@@ -3009,20 +2983,34 @@ window.__ModuleLoader__.load({
 
         const ticksRow = document.createElement('div')
         ticksRow.className = 'dsh-effort-popup-ticks'
-        const firstLbl = document.createElement('span')
-        const lastLbl = document.createElement('span')
-        firstLbl.textContent = popupAdapter.labelOf(0)
-        lastLbl.textContent = popupAdapter.labelOf(Math.max(0, popupAdapter.count - 1))
-        ticksRow.append(firstLbl, lastLbl)
+        const tickBtns = []
+        for (let i = 0; i < popupAdapter.count; i++) {
+          const tb = document.createElement('button')
+          tb.type = 'button'
+          tb.className = 'dsh-effort-tick-btn'
+          tb.textContent = shortEffortTick(popupAdapter.labelOf(i))
+          tb.title = popupAdapter.labelOf(i)
+          tb.addEventListener('click', e => {
+            e.preventDefault()
+            e.stopPropagation?.()
+            slider.select(i)
+            syncHead()
+          })
+          ticksRow.appendChild(tb)
+          tickBtns.push(tb)
+        }
 
         card.append(head, slider.el, ticksRow)
         try { menuEl.insertBefore(card, menuEl.firstChild) } catch { menuEl.appendChild(card) }
 
         const syncHead = () => {
-          const curText = slider.el.getAttribute('aria-valuetext') || popupAdapter.labelOf(popupAdapter.getIndex())
+          const curIdx = Number(slider.el.getAttribute('aria-valuenow'))
+          const safeIdx = Number.isFinite(curIdx) ? curIdx : popupAdapter.getIndex()
+          const curText = slider.el.getAttribute('aria-valuetext') || popupAdapter.labelOf(safeIdx)
           valEl.textContent = curText
           const c = slider.el.style.getPropertyValue('--effort-c')
-          if (c) valEl.style.color = c
+          if (c) card.style.setProperty('--effort-c', c)
+          tickBtns.forEach((tb, k) => tb.setAttribute('data-active', k === safeIdx ? '1' : '0'))
           if (readPrefs().effortHideOriginal !== false) menuEl.setAttribute('data-dsh-popup-replaced', '1')
           else menuEl.removeAttribute('data-dsh-popup-replaced')
         }
@@ -3378,6 +3366,9 @@ window.__ModuleLoader__.load({
 
         return {
           el: wrap,
+          select(i) {
+            commit(i)
+          },
           update() {
             if (dragging) return
             const active = adapter.getIndex()
