@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.5.1'
+    const PLUGIN_VERSION = '2.6.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -238,6 +238,7 @@ window.__ModuleLoader__.load({
       scenic: true,
       surge: true,
       quickActions: true,
+      ghostSuggest: true,
       updateUrl: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
       autoCheck: true,
       lastCheckAt: 0,
@@ -542,15 +543,16 @@ window.__ModuleLoader__.load({
       return candidates[0]
     }
 
-    let lastQuickSendAt = 0
-    let lastQuickText = ''
-    function sendQuickPrompt(text, boxEl) {
-      const now = Date.now()
-      if (text === lastQuickText && now - lastQuickSendAt < 350) return false
-      const input = findComposerInput()
+    function isInputEmpty(input) {
       if (!input) return false
-      lastQuickSendAt = now
-      lastQuickText = text
+      if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
+        return String(input.value || '').trim().length === 0
+      }
+      return String(input.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().length === 0
+    }
+
+    function fillComposerInput(input, text) {
+      if (!input) return false
       try { input.focus?.() } catch {}
       if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
         const proto = input.tagName === 'TEXTAREA'
@@ -563,6 +565,9 @@ window.__ModuleLoader__.load({
         } catch {
           input.value = text
         }
+        try {
+          if (typeof input.setSelectionRange === 'function') input.setSelectionRange(text.length, text.length)
+        } catch {}
         try {
           input.dispatchEvent(new Event('input', { bubbles: true }))
         } catch {}
@@ -591,6 +596,19 @@ window.__ModuleLoader__.load({
           } catch {}
         }
       }
+      return true
+    }
+
+    let lastQuickSendAt = 0
+    let lastQuickText = ''
+    function sendQuickPrompt(text, boxEl) {
+      const now = Date.now()
+      if (text === lastQuickText && now - lastQuickSendAt < 350) return false
+      const input = findComposerInput()
+      if (!input) return false
+      lastQuickSendAt = now
+      lastQuickText = text
+      fillComposerInput(input, text)
       // 等 React 状态刷新启用发送按钮后再触发发送
       setTimeout(() => {
         const scope = (boxEl && boxEl.isConnected ? boxEl : input.parentElement) || document
@@ -620,6 +638,78 @@ window.__ModuleLoader__.load({
         }
       }, 50)
       return true
+    }
+
+    // ── OMP 风格幽灵提示词：基于上一轮回复上下文生成下一步建议 ────────────
+    function readLastTurnSnapshot(composerBox) {
+      try {
+        const selectors = [
+          '[data-message-author-role="assistant"]',
+          '[data-role="assistant"]',
+          '.markdown-body',
+          '.prose',
+          'article',
+          '.turn:not(.user) .body',
+        ]
+        let best = null
+        let bestBottom = -1
+        for (const sel of selectors) {
+          for (const el of document.querySelectorAll(sel)) {
+            if (!el || !el.isConnected) continue
+            if (composerBox && (el === composerBox || (typeof composerBox.contains === 'function' && composerBox.contains(el)))) continue
+            const txt = (el.textContent || '').trim()
+            if (txt.length < 4) continue
+            const r = el.getBoundingClientRect()
+            if (r.width < 80 || r.height < 14 || r.bottom <= 0) continue
+            if (r.bottom >= bestBottom) {
+              bestBottom = r.bottom
+              best = txt
+            }
+          }
+          if (best) break
+        }
+        return best || ''
+      } catch {
+        return ''
+      }
+    }
+
+    function isComposerStreaming(boxEl) {
+      const scope = (boxEl && boxEl.isConnected ? boxEl : document)
+      try {
+        for (const b of scope.querySelectorAll('button')) {
+          if (b.disabled || b.classList?.contains('dsh-quick-btn')) continue
+          const label = `${b.getAttribute?.('aria-label') || ''} ${b.title || ''} ${b.textContent || ''}`.trim()
+          if (/(停止|中止|中断|stop\s*generat|stop\s*stream|^stop$)/i.test(label)) return true
+        }
+      } catch {}
+      return false
+    }
+
+    function buildGhostSuggestions(lastText) {
+      const tail = String(lastText || '').slice(-420)
+      const list = []
+      const push = s => { if (s && !list.includes(s)) list.push(s) }
+      if (/(失败|报错|error|fail|exception|异常|未通过)/i.test(tail)) {
+        push('定位报错原因并修复')
+        push('重新运行测试验证')
+      } else if (/(方案|选项|倾向|建议|要不要|是否|需要我|可以吗|确认|哪一种|哪几项|[?？]\s*$)/i.test(tail)) {
+        if (/方案/.test(tail)) push('按推荐方案开始')
+        else push('开始')
+        push('继续')
+      } else if (/(测试.*通过|PASS|已完成|已修复|已修改|已实现|已落地)/i.test(tail)) {
+        if (/推送|push|github/i.test(tail)) push('继续优化细节')
+        else push('运行测试并提交推送')
+        push('继续')
+      } else if (/(计划|步骤|架构|设计|总结|摘要)/i.test(tail)) {
+        push('开始按步骤实现')
+        push('继续')
+      } else {
+        push('继续')
+      }
+      push('开始')
+      push('检查并修复问题')
+      return list.slice(0, 4)
     }
 
     function findComposerBox() {
@@ -2490,10 +2580,22 @@ window.__ModuleLoader__.load({
         return b
       })
 
+      const ghostEl = document.createElement('div')
+      ghostEl.id = 'dsh-seasonal-ghost-hint'
+      ghostEl.className = 'dsh-ghost-hint'
+      ghostEl.style.display = 'none'
+      const ghostTextEl = document.createElement('span')
+      ghostTextEl.className = 'dsh-ghost-text'
+      const ghostKeysEl = document.createElement('span')
+      ghostKeysEl.className = 'dsh-ghost-keys'
+      ghostKeysEl.innerHTML = '<kbd>Tab</kbd> 补全 · <kbd>Enter</kbd> 发送'
+      ghostEl.append(ghostTextEl, ghostKeysEl)
+
       document.body.appendChild(snowCanvas)
       document.body.appendChild(frostCanvas)
       document.body.appendChild(driftCanvas)
       document.body.appendChild(quickActionsEl)
+      document.body.appendChild(ghostEl)
       document.body.appendChild(toggleBtn)
 
       let viewW = window.innerWidth
@@ -2775,6 +2877,124 @@ window.__ModuleLoader__.load({
       let cachedBoxRect = null
       let cachedFrostKey = ''
       let lastBoxScan = 0
+
+      // ── OMP 幽灵提示词运行时状态 ─────────────────────────────────────────
+      let ghostInputEl = null
+      let ghostSuggestions = []
+      let ghostIdx = 0
+      let ghostVisible = false
+      let ghostDismissedFor = ''
+      let lastTurnText = ''
+      let lastTurnChangedAt = 0
+      let wasStreaming = false
+
+      function hideGhostHint() {
+        ghostVisible = false
+        ghostEl.style.display = 'none'
+        if (ghostInputEl) {
+          ghostInputEl.classList?.remove('dsh-ghost-active')
+          ghostInputEl = null
+        }
+      }
+
+      function syncGhostHint(prefs, box, boxVisible, now, dark) {
+        if (!prefs.enabled || prefs.ghostSuggest === false || !boxVisible) {
+          hideGhostHint()
+          return
+        }
+        const input = findComposerInput()
+        if (!input || !input.isConnected) {
+          hideGhostHint()
+          return
+        }
+        const streaming = isComposerStreaming(box)
+        const snap = readLastTurnSnapshot(box)
+        if (snap !== lastTurnText) {
+          lastTurnText = snap
+          lastTurnChangedAt = now
+          ghostDismissedFor = ''
+          ghostIdx = 0
+        }
+        if (streaming) {
+          wasStreaming = true
+          hideGhostHint()
+          return
+        }
+        if (wasStreaming) {
+          wasStreaming = false
+          ghostDismissedFor = ''
+          ghostIdx = 0
+        }
+        // 等最后一轮输出稳定 ~700ms 且有回复内容、输入框为空、未被手动 Esc 隐藏时显示
+        if (!lastTurnText || (lastTurnChangedAt > 0 && now - lastTurnChangedAt < 700)) {
+          hideGhostHint()
+          return
+        }
+        if (!isInputEmpty(input) || ghostDismissedFor === lastTurnText) {
+          hideGhostHint()
+          return
+        }
+        ghostSuggestions = buildGhostSuggestions(lastTurnText)
+        const currentText = ghostSuggestions[ghostIdx % ghostSuggestions.length] || '继续'
+        const ir = input.getBoundingClientRect()
+        if (ir.width < 120 || ir.height < 16) {
+          hideGhostHint()
+          return
+        }
+        const st = getComputedStyle(input)
+        const padL = parseFloat(st.paddingLeft) || 0
+        const padT = parseFloat(st.paddingTop) || 0
+        ghostEl.style.left = `${(ir.left + padL).toFixed(1)}px`
+        ghostEl.style.top = `${(ir.top + padT).toFixed(1)}px`
+        ghostEl.style.maxWidth = `${Math.max(80, ir.width - padL - 12).toFixed(1)}px`
+        if (st.fontSize) ghostEl.style.fontSize = st.fontSize
+        if (st.lineHeight && st.lineHeight !== 'normal') ghostEl.style.lineHeight = st.lineHeight
+        if (st.fontFamily) ghostEl.style.fontFamily = st.fontFamily
+        ghostEl.style.setProperty('--dsh-ghost-color', dark ? 'rgba(220, 232, 248, 0.44)' : 'rgba(30, 42, 62, 0.42)')
+        if (ghostTextEl.textContent !== currentText) ghostTextEl.textContent = currentText
+        if (ghostInputEl && ghostInputEl !== input) ghostInputEl.classList?.remove('dsh-ghost-active')
+        ghostInputEl = input
+        input.classList?.add('dsh-ghost-active')
+        ghostEl.style.display = 'inline-flex'
+        ghostVisible = true
+      }
+
+      const onGhostKeyDown = e => {
+        if (!ghostVisible || !ghostInputEl) return
+        if (e.isComposing || e.keyCode === 229) return
+        const active = document.activeElement
+        if (active !== ghostInputEl && !(typeof ghostInputEl.contains === 'function' && ghostInputEl.contains(active))) return
+        if (!isInputEmpty(ghostInputEl)) {
+          hideGhostHint()
+          return
+        }
+        const suggestion = ghostSuggestions[ghostIdx % Math.max(1, ghostSuggestions.length)] || ''
+        if (!suggestion) return
+        if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault()
+          e.stopPropagation?.()
+          const targetInput = ghostInputEl
+          hideGhostHint()
+          fillComposerInput(targetInput, suggestion)
+        } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault()
+          e.stopPropagation?.()
+          hideGhostHint()
+          sendQuickPrompt(suggestion, cachedBoxEl)
+        } else if (e.key === 'ArrowRight' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && ghostSuggestions.length > 1) {
+          e.preventDefault()
+          ghostIdx = (ghostIdx + 1) % ghostSuggestions.length
+          ghostTextEl.textContent = ghostSuggestions[ghostIdx]
+        } else if (e.key === 'Escape') {
+          ghostDismissedFor = lastTurnText
+          hideGhostHint()
+        }
+      }
+      const onGhostInput = () => {
+        if (ghostVisible && ghostInputEl && !isInputEmpty(ghostInputEl)) hideGhostHint()
+      }
+      window.addEventListener('keydown', onGhostKeyDown, true)
+      window.addEventListener('input', onGhostInput, true)
       let lastTime = performance.now()
       const snowCtx = snowCanvas.getContext('2d')
 
@@ -2787,10 +3007,12 @@ window.__ModuleLoader__.load({
           frostCanvas.style.display = 'none'
           driftCanvas.style.display = 'none'
           quickActionsEl.style.display = 'none'
+          hideGhostHint()
         } else {
           if (!prefs.frost) frostCanvas.style.display = 'none'
           if (!prefs.drift) driftCanvas.style.display = 'none'
           if (prefs.quickActions === false) quickActionsEl.style.display = 'none'
+          if (prefs.ghostSuggest === false) hideGhostHint()
         }
       }
 
@@ -2817,6 +3039,27 @@ window.__ModuleLoader__.load({
         html[data-dsh-tint="1"] input[type="range"], html[data-dsh-tint="1"] input[type="checkbox"],
         html[data-dsh-tint="1"] input[type="radio"], html[data-dsh-tint="1"] progress { accent-color: var(--dsh-accent); }
         html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
+        .dsh-ghost-hint {
+          position: fixed; z-index: 2147483643; pointer-events: none; user-select: none;
+          display: inline-flex; align-items: baseline; gap: 10px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          color: var(--dsh-ghost-color, rgba(200, 214, 232, 0.44));
+          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+          transition: opacity 160ms ease;
+        }
+        .dsh-ghost-text { opacity: 0.95; }
+        .dsh-ghost-keys {
+          font-size: 10.5px; opacity: 0.72; letter-spacing: 0.01em;
+          display: inline-flex; align-items: center; gap: 3px;
+        }
+        .dsh-ghost-keys kbd {
+          font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+          font-size: 10px; padding: 1px 4px; border-radius: 4px;
+          border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
+          background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14));
+          color: var(--dsh-accent, #60a5fa);
+        }
+        .dsh-ghost-active::placeholder { color: transparent !important; opacity: 0 !important; }
         .dsh-quick-actions {
           position: fixed; z-index: 2147483643; display: flex; flex-direction: column; gap: 6px;
           pointer-events: auto; user-select: none;
@@ -4389,6 +4632,7 @@ ${typoCss}
             driftCanvas.style.display = 'none'
             quickActionsEl.style.display = 'none'
           }
+          syncGhostHint(prefs, box, visible, now, dark)
         }
 
         snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -4804,6 +5048,9 @@ ${typoCss}
         cancelAnimationFrame(rafId)
         window.removeEventListener('resize', resizeSnow)
         window.removeEventListener('keydown', onKeyDown)
+        window.removeEventListener('keydown', onGhostKeyDown, true)
+        window.removeEventListener('input', onGhostInput, true)
+        hideGhostHint()
         window.removeEventListener('pointermove', onPointerMove)
         window.removeEventListener('pointerleave', onPointerLeave)
         window.removeEventListener('pointerdown', onPointerDown)
@@ -4821,6 +5068,7 @@ ${typoCss}
         frostCanvas.remove()
         driftCanvas.remove()
         quickActionsEl.remove()
+        ghostEl.remove()
         toggleBtn.remove()
       }
     }
@@ -5048,6 +5296,7 @@ ${typoCss}
         slider('wallpaperDim', '壁纸暗化遮罩', '调节壁纸上的柔暗/柔白遮罩浓度，保证对话文字清晰可读', 0, 0.85, 0.05, v => `${Math.round(Number(v) * 100)}%`),
         slider('wallpaperBlur', '壁纸模糊度', '给自定义壁纸增加轻微景深虚化（0 为原图清晰）', 0, 20, 1, v => `${Math.round(Number(v))}px`),
         toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
+        toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '每轮回答结束后在空输入框内显示半透明辅助提示词：按 Tab 完整填入、按 Enter 直接发送、按 → 切换建议、按 Esc 隐藏'),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
         toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),

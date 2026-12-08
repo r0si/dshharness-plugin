@@ -1,6 +1,6 @@
 {
   "name": "dsh-seasonal-themes",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "type": "module",
   "description": "Independent seasonal & holiday ambient themes plugin for DeepSeek Harness — 60 FPS Canvas 2D particles with cached sprite rendering, composer corner decorations, UI accent tinting, reasoning-effort slider, starfield & aurora layers, ambient backdrop (fog, bokeh, moonlight, clouds, fireworks, distant lightning), burst events (avalanche, petal storm, squall, ember surge), pointer interaction, startup greeting, and built-in Settings panel.",
   "main": "./index.js",

@@ -160,6 +160,8 @@ const textarea = new Element('textarea')
 textarea._rect = { left: 200, top: 600, width: 720, height: 60, right: 920, bottom: 660 }
 textarea.parentElement = composerWrapper
 composerWrapper.children.push(textarea)
+composerWrapper.isConnected = true
+textarea.isConnected = true
 document._composer = composerWrapper
 
 // reasoning-level segmented control ("推理等级": 低 / 中 / 高)
@@ -188,10 +190,17 @@ effortLabel.isConnected = true
 effortGroup.isConnected = true
 effortButtons.forEach(b => { b.isConnected = true })
 
+const assistantTurn = new Element('div')
+assistantTurn.setAttribute('data-message-author-role', 'assistant')
+assistantTurn.textContent = '已完成核心改造，要不要按推荐方案继续？'
+assistantTurn._rect = { left: 200, top: 200, width: 680, height: 80, right: 880, bottom: 280 }
+assistantTurn.isConnected = true
+
 const originalQSA = document.querySelectorAll
 document.querySelectorAll = sel => {
   const s = String(sel)
   if (s.includes('textarea')) return [textarea]
+  if (s.includes('data-message-author-role="assistant"')) return [assistantTurn]
   if (s.includes('button')) return effortButtons
   if (s.includes('label')) return [effortLabel, effortGroup]
   return []
@@ -350,6 +359,24 @@ if (veilEl) {
   const emblemEl = veilEl.children.find(c => c.className === 'dsh-startup-emblem')
   check(Boolean(emblemEl) && veilEl.children.length === 2, 'startup veil contains aurora layer and icon emblem only (no greeting text)')
   veilEl.dispatch('click')
+}
+
+// verify OMP-style ghost prompt suggestion appears after idle turn, Tab fills it, Enter sends it
+textarea.value = ''
+document.activeElement = textarea
+await runFrames(2, 4200)
+await runFrames(2, 5100)
+const ghostHint = document.body.children.find(c => c.id === 'dsh-seasonal-ghost-hint')
+const ghostShown = ghostHint && ghostHint.style.display === 'inline-flex'
+const ghostSuggestionText = ghostHint && ghostHint.children[0] ? ghostHint.children[0].textContent : ''
+check(Boolean(ghostShown) && ghostSuggestionText.length > 0, `OMP ghost suggestion renders after turn completes (${ghostSuggestionText})`)
+if (ghostShown) {
+  for (const fn of [...(windowListeners.get('keydown') || [])]) fn({ key: 'Tab', preventDefault() {}, stopPropagation() {} })
+  check(textarea.value === ghostSuggestionText, `Tab accepts full ghost suggestion into composer (${textarea.value})`)
+  textarea.value = ''
+  await runFrames(2, 6000)
+  for (const fn of [...(windowListeners.get('keydown') || [])]) fn({ key: 'Enter', preventDefault() {}, stopPropagation() {} })
+  check(textarea.value === ghostSuggestionText, `Enter directly starts ghost suggestion (${textarea.value})`)
 }
 
 // verify quick-action Start / Continue buttons mount and populate composer textarea
