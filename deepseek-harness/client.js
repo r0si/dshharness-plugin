@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.4.0'
+    const PLUGIN_VERSION = '2.5.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -135,6 +135,9 @@ window.__ModuleLoader__.load({
       uiFont: 'default',
       codeFont: 'default',
       fontSize: 0,
+      wallpaperUrl: '',
+      wallpaperDim: 0.45,
+      wallpaperBlur: 0,
       frost: true,
       drift: true,
       density: 42,
@@ -239,6 +242,43 @@ window.__ModuleLoader__.load({
       return `rgba(${r}, ${g}, ${b}, ${Math.max(0.05, Math.min(1, Number(alpha) || 1)).toFixed(2)})`
     }
 
+    function isSafeWallpaperUrl(url) {
+      const s = String(url || '').trim()
+      if (!s || /["'()\r\n]/.test(s)) return ''
+      if (/^https:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(s)) return s
+      return ''
+    }
+
+    function compressWallpaperFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onerror = () => reject(new Error('读取图片失败'))
+        reader.onload = () => {
+          const img = new Image()
+          img.onerror = () => reject(new Error('无法解析该图片格式'))
+          img.onload = () => {
+            const maxDim = 1920
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1))
+            const w = Math.max(1, Math.round(img.width * scale))
+            const h = Math.max(1, Math.round(img.height * scale))
+            const c = document.createElement('canvas')
+            c.width = w
+            c.height = h
+            const g = c.getContext('2d')
+            g.drawImage(img, 0, 0, w, h)
+            let dataUrl = ''
+            try { dataUrl = c.toDataURL('image/webp', 0.82) } catch {}
+            if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+              dataUrl = c.toDataURL('image/jpeg', 0.82)
+            }
+            resolve(dataUrl)
+          }
+          img.src = String(reader.result || '')
+        }
+        reader.readAsDataURL(file)
+      })
+    }
+
     // 运行时扫描页面加载的样式表，自动发现当前 DSH 版本实际定义的所有 --dsw-alias-* 语义 Token
     let cachedDswTokens = null
     function discoverDswTokens() {
@@ -279,15 +319,17 @@ window.__ModuleLoader__.load({
       const glassElevated = hexWithAlpha(baseSkin.bgElevated, Math.min(0.96, surfAlpha + 0.05))
       const codeBg = dark ? hexWithAlpha(baseSkin.bgSurface, 0.92) : hexWithAlpha(baseSkin.bgSurface, 0.78)
       const s = { ...baseSkin, accent, accentHover, accentSoft, border, borderStrong, glassSurface, glassElevated, codeBg }
-      const surface = glass ? s.glassSurface : s.bgSurface
-      const elevated = glass ? s.glassElevated : s.bgElevated
+      const hasWallpaper = !!isSafeWallpaperUrl(prefs && prefs.wallpaperUrl)
+      const baseBg = hasWallpaper ? 'transparent' : s.bgBase
+      const surface = glass || hasWallpaper ? s.glassSurface : s.bgSurface
+      const elevated = glass || hasWallpaper ? s.glassElevated : s.bgElevated
       // 1. 标准核心语义 Token（兼顾各版本 DSH）
       const tokens = {
-        '--dsw-alias-bg-base': s.bgBase,
-        '--dsw-alias-bg-page': s.bgBase,
-        '--dsw-alias-bg-canvas': s.bgBase,
-        '--dsw-alias-bg-primary': s.bgBase,
-        '--dsw-alias-bg-layer-0': s.bgBase,
+        '--dsw-alias-bg-base': baseBg,
+        '--dsw-alias-bg-page': baseBg,
+        '--dsw-alias-bg-canvas': baseBg,
+        '--dsw-alias-bg-primary': baseBg,
+        '--dsw-alias-bg-layer-0': baseBg,
         '--dsw-alias-bg-layer-1': surface,
         '--dsw-alias-bg-layer-2': elevated,
         '--dsw-alias-bg-layer-3': s.bgHover,
@@ -3886,8 +3928,42 @@ window.__ModuleLoader__.load({
           fontSize >= 12 && fontSize <= 20 ? `body { font-size: ${fontSize}px; }` : '',
         ].filter(Boolean).join('\n')
 
+        const wpUrl = isSafeWallpaperUrl(prefs && prefs.wallpaperUrl)
+        const wpDim = Math.max(0, Math.min(0.85, Number(prefs && prefs.wallpaperDim != null ? prefs.wallpaperDim : 0.45)))
+        const wpBlur = Math.max(0, Math.min(20, Number(prefs && prefs.wallpaperBlur != null ? prefs.wallpaperBlur : 0)))
+        const wpInset = wpBlur > 0 ? -(wpBlur + 8) : 0
+        const wpVeil = dark ? `rgba(6, 10, 18, ${wpDim.toFixed(2)})` : `rgba(250, 252, 255, ${wpDim.toFixed(2)})`
+        const wallpaperCss = wpUrl
+          ? `
+html[data-dsh-wp="1"] body {
+  background-color: transparent !important;
+  position: relative;
+  z-index: 0;
+}
+html[data-dsh-wp="1"] body::before {
+  content: '';
+  position: fixed;
+  inset: ${wpInset}px;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url("${wpUrl}");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  ${wpBlur > 0 ? `filter: blur(${wpBlur}px);` : ''}
+}
+html[data-dsh-wp="1"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: ${wpVeil};
+}`
+          : ''
+
         if (!enabled) {
-          nativeSkinStyle.textContent = typoCss
+          nativeSkinStyle.textContent = [wallpaperCss, typoCss].filter(Boolean).join('\n')
           return
         }
         const { skin, tokens } = buildNativeTokenOverrides(themeId, dark, glass, prefs)
@@ -3921,7 +3997,7 @@ ${decls}
   --border-subtle: ${skin.border};
 }
 :root[data-dsh-skin="1"] body {
-  background-color: ${skin.bgBase} !important;
+  background-color: ${wpUrl ? 'transparent' : skin.bgBase} !important;
   color: ${skin.fg};
   transition: background-color 360ms ease, color 260ms ease;
 }
@@ -3950,6 +4026,7 @@ ${decls}
   border-color: ${skin.border} !important;
 }
 ${glassCss}
+${wallpaperCss}
 ${typoCss}
 `
       }
@@ -3960,10 +4037,11 @@ ${typoCss}
         const tint = on && prefs.tint !== false
         const nativeSkinOn = on && prefs.nativeSkin !== false
         const glassOn = nativeSkinOn && prefs.glass !== false
+        const wpActive = on && !!isSafeWallpaperUrl(prefs.wallpaperUrl)
         const effortThemeOn = on && prefs.effortTheme !== false
         const effortSliderOn = on && prefs.effortSlider !== false
         const effortAny = effortThemeOn || effortSliderOn
-        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${prefs.glassBlur}|${prefs.surfaceOpacity}|${prefs.customAccent || ''}|${prefs.uiFont || ''}|${prefs.codeFont || ''}|${prefs.fontSize || 0}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
+        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${prefs.glassBlur}|${prefs.surfaceOpacity}|${prefs.customAccent || ''}|${prefs.uiFont || ''}|${prefs.codeFont || ''}|${prefs.fontSize || 0}|${wpActive ? (prefs.wallpaperUrl.length + ':' + prefs.wallpaperDim + ':' + prefs.wallpaperBlur) : ''}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
         if (key !== themingKey) {
           themingKey = key
           const skinEntry = THEME_SKINS[themeId] || THEME_SKINS.winter
@@ -3980,6 +4058,7 @@ ${typoCss}
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
           root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
+          root.setAttribute('data-dsh-wp', wpActive ? '1' : '0')
           root.setAttribute('data-dsh-effort', effortThemeOn ? '1' : '0')
           applyNativeSkin(themeId, dark, nativeSkinOn, glassOn, prefs)
           toggleBtn.style.borderColor = `rgba(${rgb}, 0.36)`
@@ -4034,6 +4113,7 @@ ${typoCss}
         root.removeAttribute('data-dsh-season')
         root.removeAttribute('data-dsh-tint')
         root.removeAttribute('data-dsh-skin')
+        root.removeAttribute('data-dsh-wp')
         root.removeAttribute('data-dsh-effort')
         root.removeAttribute('data-dsh-effort-slider')
       }
@@ -4822,6 +4902,50 @@ ${typoCss}
         selectRow('uiFont', '界面正文字体', '切换对话与界面正文字体栈', UI_FONT_PRESETS),
         selectRow('codeFont', '代码等宽字体', '切换代码块与行内代码的等宽字体栈', CODE_FONT_PRESETS),
         slider('fontSize', '基础阅读字号', '微调正文字号（0 为跟随客户端默认）', 0, 18, 1, v => (Number(v) >= 12 ? `${Math.round(Number(v))}px` : '默认')),
+        h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
+          h('div', { style: { fontWeight: 500, fontSize: '14px' } }, '自定义背景壁纸'),
+          h('div', { style: { fontSize: '12px', opacity: 0.7 } }, '粘贴 https 图片链接或选择本地图片（自动压缩保存），铺在毛玻璃界面与季节粒子之下。'),
+          h('input', {
+            type: 'text',
+            value: /^data:/i.test(prefs.wallpaperUrl || '') ? '' : (prefs.wallpaperUrl || ''),
+            placeholder: /^data:/i.test(prefs.wallpaperUrl || '') ? '已使用本地图片壁纸（可粘贴 https:// 链接覆盖或点击清除）' : 'https://example.com/wallpaper.jpg',
+            onChange: e => updatePrefs({ ...prefs, wallpaperUrl: e.target.value.trim() }),
+            style: { width: '100%', padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px', boxSizing: 'border-box' },
+          }),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+            h('label', {
+              style: {
+                padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '12.5px',
+                border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))',
+                background: 'var(--dsh-accent-soft, rgba(128,168,224,0.12))',
+              },
+            },
+              '🖼️ 选择本地图片',
+              h('input', {
+                type: 'file',
+                accept: 'image/*',
+                style: { display: 'none' },
+                onChange: async e => {
+                  const file = e.target && e.target.files && e.target.files[0]
+                  if (!file) return
+                  try {
+                    const dataUrl = await compressWallpaperFile(file)
+                    updatePrefs({ ...prefs, wallpaperUrl: dataUrl })
+                  } catch (err) {
+                    console.warn('[seasonal-themes] 加载本地壁纸失败：', err)
+                  }
+                },
+              }),
+            ),
+            prefs.wallpaperUrl ? h('button', {
+              type: 'button',
+              onClick: () => updatePrefs({ ...prefs, wallpaperUrl: '' }),
+              style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px' },
+            }, '清除壁纸') : null,
+          ),
+        ),
+        slider('wallpaperDim', '壁纸暗化遮罩', '调节壁纸上的柔暗/柔白遮罩浓度，保证对话文字清晰可读', 0, 0.85, 0.05, v => `${Math.round(Number(v) * 100)}%`),
+        slider('wallpaperBlur', '壁纸模糊度', '给自定义壁纸增加轻微景深虚化（0 为原图清晰）', 0, 20, 1, v => `${Math.round(Number(v))}px`),
         toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
