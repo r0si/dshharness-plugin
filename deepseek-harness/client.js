@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '1.6.0'
+    const PLUGIN_VERSION = '1.6.1'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -201,7 +201,7 @@ window.__ModuleLoader__.load({
         document.querySelectorAll('textarea, [contenteditable="true"][role="textbox"], [contenteditable="true"]'),
       ).filter(el => {
         const r = el.getBoundingClientRect()
-        return r.width > 200 && r.height >= 18 && r.bottom > window.innerHeight * 0.40
+        return r.width > 180 && r.height >= 18 && r.bottom > window.innerHeight * 0.40
       })
       if (candidates.length === 0) return null
       candidates.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)
@@ -209,14 +209,20 @@ window.__ModuleLoader__.load({
       const leafRect = leaf.getBoundingClientRect()
       let el = leaf
       let best = leaf
-      for (let i = 0; i < 8 && el && el.parentElement && el.parentElement !== document.body && el.parentElement !== document.documentElement; i++) {
+      let bestRect = leafRect
+      let foundCard = false
+      for (let i = 0; i < 6 && el && el.parentElement && el.parentElement !== document.body && el.parentElement !== document.documentElement; i++) {
         el = el.parentElement
         const r = el.getBoundingClientRect()
-        if (r.width <= 240 || r.width >= window.innerWidth * 0.98) continue
-        if (r.height < 40 || r.height > Math.min(480, window.innerHeight * 0.62)) continue
-        // 避免爬到整个聊天主区或侧边栏容器
-        if (r.height > leafRect.height + 260 && r.top < window.innerHeight * 0.35) break
+        if (r.width <= 200 || r.width >= window.innerWidth * 0.96) break
+        if (r.height < 36 || r.height > Math.min(420, window.innerHeight * 0.55)) break
+        // 一旦已找到圆角输入框卡片，若再往外明显变宽（如底部整行外栏）或失去圆角，立即停止，避免套到外层壳上
+        if (foundCard && (r.width > bestRect.width + 48 || r.height > bestRect.height + 90)) break
         const st = getComputedStyle(el)
+        const tl = parseFloat(st.borderTopLeftRadius) || 0
+        const bl = parseFloat(st.borderBottomLeftRadius) || 0
+        const hasRadius = tl >= 6 || bl >= 6
+        if (foundCard && !hasRadius) break
         const hasBorder =
           (parseFloat(st.borderTopWidth) > 0 && st.borderTopColor !== 'rgba(0, 0, 0, 0)') ||
           (parseFloat(st.borderBottomWidth) > 0 && st.borderBottomColor !== 'rgba(0, 0, 0, 0)') ||
@@ -227,12 +233,30 @@ window.__ModuleLoader__.load({
         const hasShadowOrBlur =
           (st.boxShadow && st.boxShadow !== 'none') ||
           (st.backdropFilter && st.backdropFilter !== 'none')
-        const hasRadius = (parseFloat(st.borderTopLeftRadius) || 0) >= 4 || (parseFloat(st.borderBottomLeftRadius) || 0) >= 4
-        if (hasBorder || hasBg || (hasShadowOrBlur && hasRadius)) {
+        if (hasRadius && (hasBorder || hasBg || hasShadowOrBlur)) {
           best = el
+          bestRect = r
+          foundCard = true
+        } else if (!foundCard && (hasBorder || hasBg) && r.width <= leafRect.width + 180) {
+          best = el
+          bestRect = r
         }
       }
       return best
+    }
+
+    function isComposerVisible(box, rect) {
+      if (!box || !box.isConnected || rect.width < 100 || rect.height < 20) return false
+      if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return false
+      if (typeof document.elementFromPoint === 'function') {
+        const cx = Math.max(1, Math.min(window.innerWidth - 2, rect.left + rect.width * 0.5))
+        const cy = Math.max(1, Math.min(window.innerHeight - 2, rect.top + rect.height * 0.5))
+        const topEl = document.elementFromPoint(cx, cy)
+        if (topEl && topEl !== box && !(typeof box.contains === 'function' && box.contains(topEl))) {
+          return false
+        }
+      }
+      return true
     }
 
     // ── Corner Artwork Helpers ──────────────────────────────────────────────
@@ -2078,6 +2102,7 @@ window.__ModuleLoader__.load({
         driftDirty = false
       }
 
+      let cachedBoxEl = null
       let cachedBoxRect = null
       let cachedFrostKey = ''
       let lastBoxScan = 0
@@ -2121,6 +2146,15 @@ window.__ModuleLoader__.load({
         html[data-dsh-tint="1"] input[type="range"], html[data-dsh-tint="1"] input[type="checkbox"],
         html[data-dsh-tint="1"] input[type="radio"], html[data-dsh-tint="1"] progress { accent-color: var(--dsh-accent); }
         html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
+        html[data-dsh-tint="1"] .dsh-season-composer {
+          border-color: var(--dsh-accent-border, var(--dsh-accent-soft)) !important;
+          box-shadow: inset 0 0 22px -12px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 18px -8px var(--dsh-accent-soft) !important;
+          transition: border-color 240ms ease, box-shadow 260ms ease !important;
+        }
+        html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
+          border-color: var(--dsh-accent, #60a5fa) !important;
+          box-shadow: inset 0 0 26px -10px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 24px -6px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
+        }
         html[data-dsh-effort="1"] .dsh-season-effort {
           box-shadow: 0 0 0 1px var(--dsh-accent-border, var(--dsh-accent-soft)), 0 0 14px -2px var(--dsh-accent-soft) !important;
           border-radius: 999px;
@@ -2441,7 +2475,19 @@ window.__ModuleLoader__.load({
           box-shadow: 0 0 8px 2px var(--sc, var(--dsh-accent, #60a5fa));
           animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        html[data-dsh-effort-slider="1"] [data-dsh-effort-source="1"] { display: none !important; }
+        .dsh-effort-popup-pill {
+          position: absolute; left: 4px; right: 4px; top: 0; height: 28px;
+          border-radius: 8px; pointer-events: none; z-index: 0; opacity: 0;
+          background: linear-gradient(90deg, var(--dsh-accent-soft, rgba(96,165,250,0.18)), rgba(255,255,255,0.08));
+          border: 1px solid var(--dsh-accent-border, rgba(96,165,250,0.34));
+          box-shadow: 0 0 14px -4px var(--dsh-accent-glow, rgba(96,165,250,0.4));
+          transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), height 180ms ease, opacity 160ms ease;
+        }
+        html[data-dsh-effort-slider="1"] [data-dsh-effort-source="1"] {
+          position: absolute !important; width: 1px !important; height: 1px !important;
+          opacity: 0 !important; pointer-events: none !important; overflow: hidden !important;
+          clip-path: inset(50%) !important; margin: 0 !important; padding: 0 !important;
+        }
         @media (prefers-reduced-motion: reduce) {
           .dsh-effort-shimmer { animation: none; }
           .dsh-effort-spark, .dsh-effort-float-spark { animation-duration: 1ms; }
@@ -2504,6 +2550,44 @@ window.__ModuleLoader__.load({
         } catch {}
       }
 
+      function isInsidePopup(el) {
+        let cur = el
+        for (let i = 0; i < 8 && cur && cur !== document.body && cur !== document.documentElement; i++) {
+          const role = (cur.getAttribute?.('role') || '').toLowerCase()
+          if (role === 'menu' || role === 'listbox' || role === 'dialog' || role === 'tooltip') return true
+          if (
+            cur.getAttribute?.('data-radix-popper-content-wrapper') != null ||
+            cur.getAttribute?.('data-radix-menu-content') != null ||
+            cur.getAttribute?.('data-floating-ui-portal') != null
+          ) return true
+          try {
+            const st = getComputedStyle(cur)
+            if ((st.position === 'fixed' || st.position === 'absolute') && (parseInt(st.zIndex, 10) || 0) >= 10) return true
+          } catch {}
+          cur = cur.parentElement
+        }
+        return false
+      }
+
+      function triggerRealClick(btn) {
+        if (!btn || !btn.isConnected) return
+        try {
+          if (typeof PointerEvent !== 'undefined') {
+            btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, button: 0 }))
+          }
+          if (typeof MouseEvent !== 'undefined') {
+            btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
+          }
+          if (typeof PointerEvent !== 'undefined') {
+            btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, isPrimary: true, button: 0 }))
+          }
+          if (typeof MouseEvent !== 'undefined') {
+            btn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }))
+          }
+        } catch {}
+        if (typeof btn.click === 'function') btn.click()
+      }
+
       function makeEffortAdapter(el) {
         if (!el || !el.isConnected) return null
         if (el.tagName === 'SELECT') {
@@ -2513,10 +2597,17 @@ window.__ModuleLoader__.load({
             kind: 'select',
             el,
             count: opts.length,
-            labelOf: i => (opts[i] ? (opts[i].textContent || '').trim() : ''),
-            getIndex: () => Math.max(0, Math.min(opts.length - 1, el.selectedIndex >= 0 ? el.selectedIndex : 0)),
+            labelOf: i => {
+              const live = Array.from(el.options || el.children || [])
+              return live[i] ? (live[i].textContent || '').trim() : ''
+            },
+            getIndex: () => {
+              const live = Array.from(el.options || el.children || [])
+              return Math.max(0, Math.min(live.length - 1, el.selectedIndex >= 0 ? el.selectedIndex : 0))
+            },
             setIndex: i => {
-              const opt = opts[i]
+              const live = Array.from(el.options || el.children || [])
+              const opt = live[i]
               if (!opt) return
               setNativeValue(el, typeof HTMLSelectElement !== 'undefined' ? HTMLSelectElement.prototype : null, opt.value)
             },
@@ -2543,19 +2634,90 @@ window.__ModuleLoader__.load({
         }
         const buttons = readEffortButtons(el)
         if (buttons.length >= 2) {
+          if (isInsidePopup(el)) {
+            return { kind: 'popup-menu', el, count: buttons.length }
+          }
           return {
             kind: 'buttons',
             el,
             count: buttons.length,
-            labelOf: i => (buttons[i] ? (buttons[i].textContent || '').trim() : ''),
-            getIndex: () => Math.max(0, readActiveIndex(buttons)),
+            labelOf: i => {
+              const live = readEffortButtons(el)
+              return live[i] ? (live[i].textContent || '').trim() : ''
+            },
+            getIndex: () => Math.max(0, readActiveIndex(readEffortButtons(el))),
             setIndex: i => {
-              const btn = buttons[i]
-              if (btn && typeof btn.click === 'function') btn.click()
+              const live = readEffortButtons(el)
+              triggerRealClick(live[i])
             },
           }
         }
         return null
+      }
+
+      // 弹出式菜单（Popover/Dropdown）内的推理等级选项：不隐藏原选项，注入平滑滑动高亮条 + 点击迸散粒子，保证原生点击 100% 生效
+      function attachPopupSlidingHighlight(menuEl, readPrefs) {
+        const prevPos = menuEl.style.position
+        try {
+          if (getComputedStyle(menuEl).position === 'static') menuEl.style.position = 'relative'
+        } catch {}
+        const pill = document.createElement('div')
+        pill.className = 'dsh-effort-popup-pill'
+        menuEl.appendChild(pill)
+
+        const moveTo = btn => {
+          if (!btn || !menuEl.isConnected) return
+          const mr = menuEl.getBoundingClientRect()
+          const br = btn.getBoundingClientRect()
+          if (br.height <= 0) return
+          const top = br.top - mr.top
+          pill.style.transform = `translateY(${top.toFixed(1)}px)`
+          pill.style.height = `${br.height.toFixed(1)}px`
+          pill.style.opacity = '1'
+        }
+        const syncActive = () => {
+          const btns = readEffortButtons(menuEl)
+          const idx = readActiveIndex(btns)
+          if (idx >= 0) moveTo(btns[idx])
+        }
+        const onOver = e => {
+          const btns = readEffortButtons(menuEl)
+          const hit = btns.find(b => b === e.target || (typeof b.contains === 'function' && b.contains(e.target)))
+          if (hit) moveTo(hit)
+        }
+        const onDown = e => {
+          if (readPrefs().effortParticles === false) return
+          const btns = readEffortButtons(menuEl)
+          const idx = btns.findIndex(b => b === e.target || (typeof b.contains === 'function' && b.contains(e.target)))
+          if (idx < 0) return
+          const color = effortLevelColor(idx, btns.length)
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2 + Math.random() * 0.5
+            const dist = 10 + Math.random() * 18
+            const s = document.createElement('span')
+            s.className = 'dsh-effort-float-spark'
+            s.style.left = `${e.clientX}px`
+            s.style.top = `${e.clientY}px`
+            s.style.setProperty('--sc', color)
+            s.style.setProperty('--dx', `${(Math.cos(a) * dist).toFixed(1)}px`)
+            s.style.setProperty('--dy', `${(Math.sin(a) * dist).toFixed(1)}px`)
+            document.body.appendChild(s)
+            setTimeout(() => s.remove(), 540)
+          }
+        }
+        menuEl.addEventListener('pointerover', onOver, { passive: true })
+        menuEl.addEventListener('pointerdown', onDown, { passive: true })
+        syncActive()
+        return {
+          el: menuEl,
+          update: syncActive,
+          destroy() {
+            menuEl.removeEventListener('pointerover', onOver)
+            menuEl.removeEventListener('pointerdown', onDown)
+            pill.remove()
+            if (!prevPos) menuEl.style.position = ''
+          },
+        }
       }
 
       // 为应用自带的 [role="slider"] 无侵入注入滑动星屑与光晕脉冲特效
@@ -2789,6 +2951,7 @@ window.__ModuleLoader__.load({
         const onPointerDown = e => {
           if (e.button != null && e.button !== 0) return
           e.preventDefault()
+          e.stopPropagation?.()
           dragging = true
           wrap.setAttribute('data-dragging', '1')
           wrap.style.setProperty('--effort-boost', '1')
@@ -2865,7 +3028,10 @@ window.__ModuleLoader__.load({
         const onEnter = () => wrap.setAttribute('data-hover', '1')
         const onLeave = () => wrap.removeAttribute('data-hover')
 
+        const onStopClick = e => { e.stopPropagation?.() }
         wrap.addEventListener('pointerdown', onPointerDown)
+        wrap.addEventListener('mousedown', onStopClick)
+        wrap.addEventListener('click', onStopClick)
         wrap.addEventListener('pointermove', onPointerMove)
         wrap.addEventListener('pointerup', onPointerUp)
         wrap.addEventListener('pointercancel', onPointerUp)
@@ -2891,6 +3057,8 @@ window.__ModuleLoader__.load({
             clearTimeout(slideTimer)
             clearTimeout(popTimer)
             wrap.removeEventListener('pointerdown', onPointerDown)
+            wrap.removeEventListener('mousedown', onStopClick)
+            wrap.removeEventListener('click', onStopClick)
             wrap.removeEventListener('pointermove', onPointerMove)
             wrap.removeEventListener('pointerup', onPointerUp)
             wrap.removeEventListener('pointercancel', onPointerUp)
@@ -3069,6 +3237,8 @@ window.__ModuleLoader__.load({
           effortSliderContainer = best.el
           if (best.kind === 'role-slider') {
             effortSlider = attachRoleSliderEffects(best.el, getPrefs)
+          } else if (best.kind === 'popup-menu') {
+            effortSlider = attachPopupSlidingHighlight(best.el, getPrefs)
           } else {
             effortSlider = buildEffortSlider(best, getPrefs)
             const host = best.el.parentElement || document.body
@@ -3076,7 +3246,7 @@ window.__ModuleLoader__.load({
           }
         }
         root.setAttribute('data-dsh-effort-slider', '1')
-        if (best.kind === 'role-slider' || prefs.effortHideOriginal === false) {
+        if (best.kind === 'role-slider' || best.kind === 'popup-menu' || prefs.effortHideOriginal === false) {
           best.el.removeAttribute('data-dsh-effort-source')
         } else {
           best.el.setAttribute('data-dsh-effort-source', '1')
@@ -3260,8 +3430,17 @@ window.__ModuleLoader__.load({
           diag.scans++
           diag.last = box ? `${Math.round(box.getBoundingClientRect().width)}x${Math.round(box.getBoundingClientRect().height)}` : 'null'
           if (box) diag.found++
-          if (box && (prefs.frost || prefs.drift)) {
-            const rect = box.getBoundingClientRect()
+          const rect = box ? box.getBoundingClientRect() : null
+          const visible = box && rect && isComposerVisible(box, rect)
+          if (cachedBoxEl && cachedBoxEl !== box) {
+            cachedBoxEl.classList?.remove('dsh-season-composer')
+            cachedBoxEl = null
+          }
+          if (visible && (prefs.frost || prefs.drift)) {
+            if (cachedBoxEl !== box) {
+              cachedBoxEl = box
+              box.classList?.add('dsh-season-composer')
+            }
             const st = getComputedStyle(box)
             const radii = parseCornerRadii(st, rect.width, rect.height)
             cachedBoxRect = { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius: radii }
@@ -3287,6 +3466,10 @@ window.__ModuleLoader__.load({
               driftCanvas.style.display = 'none'
             }
           } else {
+            if (cachedBoxEl) {
+              cachedBoxEl.classList?.remove('dsh-season-composer')
+              cachedBoxEl = null
+            }
             cachedBoxRect = null
             frostCanvas.style.display = 'none'
             driftCanvas.style.display = 'none'
@@ -3709,6 +3892,10 @@ window.__ModuleLoader__.load({
         window.removeEventListener('pointermove', onPointerMove)
         window.removeEventListener('pointerleave', onPointerLeave)
         window.removeEventListener('pointerdown', onPointerDown)
+        if (cachedBoxEl) {
+          cachedBoxEl.classList?.remove('dsh-season-composer')
+          cachedBoxEl = null
+        }
         disposeTheming()
         toggleBtn.removeEventListener('mouseenter', onEnter)
         toggleBtn.removeEventListener('mouseleave', onLeave)
