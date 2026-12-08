@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.2.0'
+    const PLUGIN_VERSION = '2.3.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -129,6 +129,12 @@ window.__ModuleLoader__.load({
       theme: 'auto',
       nativeSkin: true,
       glass: true,
+      glassBlur: 14,
+      surfaceOpacity: 0.82,
+      customAccent: '',
+      uiFont: 'default',
+      codeFont: 'default',
+      fontSize: 0,
       frost: true,
       drift: true,
       density: 42,
@@ -208,6 +214,30 @@ window.__ModuleLoader__.load({
       },
     }
 
+    const UI_FONT_PRESETS = [
+      { id: 'default', name: '跟随客户端默认', stack: '' },
+      { id: 'system', name: '系统无衬线 (Segoe / YaHei)', stack: '"Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif' },
+      { id: 'noto', name: '思源黑体 / Inter', stack: '"Inter", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif' },
+      { id: 'harmony', name: '鸿蒙黑体 / MiSans', stack: '"HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif' },
+      { id: 'serif', name: '阅读衬线 (思源宋体 / Georgia)', stack: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif' },
+    ]
+    const CODE_FONT_PRESETS = [
+      { id: 'default', name: '跟随客户端默认', stack: '' },
+      { id: 'jetbrains', name: 'JetBrains Mono', stack: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace' },
+      { id: 'fira', name: 'Fira Code', stack: '"Fira Code", "JetBrains Mono", Consolas, monospace' },
+      { id: 'cascadia', name: 'Cascadia Code / Mono', stack: '"Cascadia Code", "Cascadia Mono", Consolas, monospace' },
+      { id: 'consolas', name: 'Consolas / Menlo', stack: 'Consolas, Menlo, Monaco, "Courier New", monospace' },
+    ]
+    function hexWithAlpha(hex, alpha) {
+      const m = String(hex || '').trim().match(/^#([0-9a-f]{6})$/i)
+      if (!m) return hex
+      const h = m[1]
+      const r = parseInt(h.slice(0, 2), 16)
+      const g = parseInt(h.slice(2, 4), 16)
+      const b = parseInt(h.slice(4, 6), 16)
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0.05, Math.min(1, Number(alpha) || 1)).toFixed(2)})`
+    }
+
     // 运行时扫描页面加载的样式表，自动发现当前 DSH 版本实际定义的所有 --dsw-alias-* 语义 Token
     let cachedDswTokens = null
     function discoverDswTokens() {
@@ -234,9 +264,20 @@ window.__ModuleLoader__.load({
       return cachedDswTokens
     }
 
-    function buildNativeTokenOverrides(themeId, dark, glass) {
+    function buildNativeTokenOverrides(themeId, dark, glass, prefs) {
       const entry = THEME_SKINS[themeId] || THEME_SKINS.winter
-      const s = dark ? entry.dark : entry.light
+      const baseSkin = dark ? entry.dark : entry.light
+      const custom = prefs && /^#[0-9a-f]{6}$/i.test(String(prefs.customAccent || '').trim()) ? String(prefs.customAccent).trim() : ''
+      const accent = custom || baseSkin.accent
+      const accentHover = custom || baseSkin.accentHover
+      const accentSoft = custom ? hexWithAlpha(custom, dark ? 0.18 : 0.12) : baseSkin.accentSoft
+      const border = custom ? hexWithAlpha(custom, dark ? 0.16 : 0.14) : baseSkin.border
+      const borderStrong = custom ? hexWithAlpha(custom, dark ? 0.32 : 0.28) : baseSkin.borderStrong
+      const surfAlpha = Math.max(0.55, Math.min(1, Number(prefs && prefs.surfaceOpacity) || 0.82))
+      const glassSurface = hexWithAlpha(baseSkin.bgSurface, surfAlpha)
+      const glassElevated = hexWithAlpha(baseSkin.bgElevated, Math.min(0.96, surfAlpha + 0.05))
+      const codeBg = dark ? hexWithAlpha(baseSkin.bgSurface, 0.92) : hexWithAlpha(baseSkin.bgSurface, 0.78)
+      const s = { ...baseSkin, accent, accentHover, accentSoft, border, borderStrong, glassSurface, glassElevated, codeBg }
       const surface = glass ? s.glassSurface : s.bgSurface
       const elevated = glass ? s.glassElevated : s.bgElevated
       // 1. 标准核心语义 Token（兼顾各版本 DSH）
@@ -259,6 +300,8 @@ window.__ModuleLoader__.load({
         '--dsw-alias-bg-composer': elevated,
         '--dsw-alias-bg-popover': elevated,
         '--dsw-alias-bg-float': elevated,
+        '--dsw-alias-bg-code': s.codeBg,
+        '--dsw-alias-code-bg': s.codeBg,
         '--dsw-alias-bg-hover': s.bgHover,
         '--dsw-alias-bg-active': s.accentSoft,
         '--dsw-alias-border-primary': s.borderStrong,
@@ -287,7 +330,12 @@ window.__ModuleLoader__.load({
       for (const name of discoverDswTokens()) {
         if (tokens[name]) continue
         const low = name.toLowerCase()
-        if (low.includes('danger') || low.includes('error') || low.includes('warn') || low.includes('success') || low.includes('red') || low.includes('green') || low.includes('code') || low.includes('syntax')) continue
+        if (low.includes('danger') || low.includes('error') || low.includes('warn') || low.includes('success') || low.includes('red') || low.includes('green') || low.includes('syntax')) continue
+        if (low.includes('code') && (low.includes('bg') || low.includes('surface'))) {
+          tokens[name] = s.codeBg
+          continue
+        }
+        if (low.includes('code')) continue
         if (low.includes('brand') || low.includes('accent')) {
           if (low.includes('soft') || low.includes('subtle') || low.includes('tint') || low.includes('light')) tokens[name] = s.accentSoft
           else if (low.includes('hover')) tokens[name] = s.accentHover
@@ -3592,16 +3640,25 @@ window.__ModuleLoader__.load({
         }
       }
 
-      function applyNativeSkin(themeId, dark, enabled, glass) {
+      function applyNativeSkin(themeId, dark, enabled, glass, prefs) {
         if (typeof disposeNativeTokens === 'function') {
           try { disposeNativeTokens() } catch {}
           disposeNativeTokens = null
         }
+        const uiFontObj = UI_FONT_PRESETS.find(f => f.id === (prefs && prefs.uiFont))
+        const codeFontObj = CODE_FONT_PRESETS.find(f => f.id === (prefs && prefs.codeFont))
+        const fontSize = Number(prefs && prefs.fontSize) || 0
+        const typoCss = [
+          uiFontObj && uiFontObj.stack ? `body { font-family: ${uiFontObj.stack} !important; }` : '',
+          codeFontObj && codeFontObj.stack ? `pre, code, kbd, samp { font-family: ${codeFontObj.stack} !important; }` : '',
+          fontSize >= 12 && fontSize <= 20 ? `body { font-size: ${fontSize}px; }` : '',
+        ].filter(Boolean).join('\n')
+
         if (!enabled) {
-          nativeSkinStyle.textContent = ''
+          nativeSkinStyle.textContent = typoCss
           return
         }
-        const { skin, tokens } = buildNativeTokenOverrides(themeId, dark, glass)
+        const { skin, tokens } = buildNativeTokenOverrides(themeId, dark, glass, prefs)
         // 1. 优先调用 DSH 官方主题服务扩展点 ctx.theme.overrideTokens（如可用）
         const themeSvc = hostCtx && hostCtx.theme
         if (themeSvc && typeof themeSvc.overrideTokens === 'function') {
@@ -3611,16 +3668,19 @@ window.__ModuleLoader__.load({
             else if (ret && typeof ret.dispose === 'function') disposeNativeTokens = () => ret.dispose()
           } catch {}
         }
-        // 2. 同时通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token 与底色/毛玻璃质感，确保全界面原生融为一体
+        // 2. 通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token、代码块/引用块/链接/表格、毛玻璃与排版
         const decls = Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')
-        const glassCss = glass
+        const blurPx = Math.max(0, Math.min(24, Number(prefs && prefs.glassBlur != null ? prefs.glassBlur : 14)))
+        const glassCss = glass && blurPx > 0
           ? `
 html[data-dsh-skin="1"] .dsh-season-composer {
   background: ${skin.glassElevated} !important;
-  backdrop-filter: blur(14px) saturate(1.18) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.18) !important;
+  backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
+  -webkit-backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
 }`
-          : ''
+          : glass
+            ? `html[data-dsh-skin="1"] .dsh-season-composer { background: ${skin.glassElevated} !important; }`
+            : ''
         nativeSkinStyle.textContent = `
 :root[data-dsh-skin="1"],
 :root[data-dsh-skin="1"] body,
@@ -3633,7 +3693,32 @@ ${decls}
   color: ${skin.fg};
   transition: background-color 360ms ease, color 260ms ease;
 }
+:root[data-dsh-skin="1"] pre {
+  background-color: ${skin.codeBg} !important;
+  border: 1px solid ${skin.border} !important;
+  border-radius: 10px;
+}
+:root[data-dsh-skin="1"] :not(pre) > code {
+  background-color: ${skin.accentSoft} !important;
+  border: 1px solid ${skin.border};
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+}
+:root[data-dsh-skin="1"] blockquote {
+  border-left: 3px solid ${skin.accent} !important;
+  background-color: ${skin.accentSoft};
+  border-radius: 0 8px 8px 0;
+}
+:root[data-dsh-skin="1"] a:not([class]) {
+  color: ${skin.accent};
+}
+:root[data-dsh-skin="1"] hr,
+:root[data-dsh-skin="1"] table th,
+:root[data-dsh-skin="1"] table td {
+  border-color: ${skin.border} !important;
+}
 ${glassCss}
+${typoCss}
 `
       }
 
@@ -3646,24 +3731,25 @@ ${glassCss}
         const effortThemeOn = on && prefs.effortTheme !== false
         const effortSliderOn = on && prefs.effortSlider !== false
         const effortAny = effortThemeOn || effortSliderOn
-        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
+        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${prefs.glassBlur}|${prefs.surfaceOpacity}|${prefs.customAccent || ''}|${prefs.uiFont || ''}|${prefs.codeFont || ''}|${prefs.fontSize || 0}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
         if (key !== themingKey) {
           themingKey = key
           const skinEntry = THEME_SKINS[themeId] || THEME_SKINS.winter
           const skinPal = dark ? skinEntry.dark : skinEntry.light
-          const accent = skinPal.accent || (THEME_MAP[themeId] || THEMES[1]).accent
+          const custom = /^#[0-9a-f]{6}$/i.test(String(prefs.customAccent || '').trim()) ? String(prefs.customAccent).trim() : ''
+          const accent = custom || skinPal.accent || (THEME_MAP[themeId] || THEMES[1]).accent
           const hex = accent.replace('#', '')
           const rgb = `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`
           root.style.setProperty('--dsh-accent', accent)
           root.style.setProperty('--dsh-accent-soft', `rgba(${rgb}, 0.18)`)
           root.style.setProperty('--dsh-accent-border', `rgba(${rgb}, 0.30)`)
           root.style.setProperty('--dsh-accent-glow', `rgba(${rgb}, 0.38)`)
-          root.style.setProperty('--dsh-quick-bg', dark ? skinPal.glassElevated : skinPal.glassElevated)
+          root.style.setProperty('--dsh-quick-bg', hexWithAlpha(skinPal.bgElevated, Math.max(0.55, Math.min(0.96, Number(prefs.surfaceOpacity) || 0.82))))
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
           root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
           root.setAttribute('data-dsh-effort', effortThemeOn ? '1' : '0')
-          applyNativeSkin(themeId, dark, nativeSkinOn, glassOn)
+          applyNativeSkin(themeId, dark, nativeSkinOn, glassOn, prefs)
           toggleBtn.style.borderColor = `rgba(${rgb}, 0.36)`
           toggleBtn.style.background = `rgba(${rgb}, 0.12)`
           toggleBtn.style.color = accent
@@ -4376,6 +4462,23 @@ ${glassCss}
         )
 
       const autoResolved = THEME_MAP[resolveAutoTheme()] || THEMES[1]
+      const darkNow = isDarkMode()
+      const selectRow = (key, title, desc, options) =>
+        h('div', { style: rowStyle },
+          h('div', null,
+            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, title),
+            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, desc),
+          ),
+          h('select', {
+            value: prefs[key] || 'default',
+            onChange: e => updatePrefs({ ...prefs, [key]: e.target.value }),
+            style: {
+              padding: '5px 8px', borderRadius: '8px', fontSize: '12.5px', cursor: 'pointer',
+              border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))',
+              background: 'transparent', color: 'inherit', maxWidth: '190px',
+            },
+          }, options.map(o => h('option', { key: o.id, value: o.id, style: { background: darkNow ? '#181c26' : '#ffffff', color: darkNow ? '#eef2f8' : '#18202c' } }, o.name))),
+        )
       const slider = (key, title, desc, min, max, step, fmt) =>
         h('div', { style: rowStyle },
           h('div', null,
@@ -4410,6 +4513,9 @@ ${glassCss}
                 const active = prefs.theme === theme.id
                 const isAuto = theme.id === 'auto'
                 const shownName = isAuto ? `${autoResolved.icon} ${theme.name}` : `${theme.icon} ${theme.name}`
+                const skinRef = THEME_SKINS[isAuto ? autoResolved.id : theme.id] || THEME_SKINS.winter
+                const pal = darkNow ? skinRef.dark : skinRef.light
+                const swatches = [pal.bgBase, pal.bgSurface, pal.bgElevated, pal.accent]
                 return h('button', {
                   key: theme.id,
                   type: 'button',
@@ -4443,7 +4549,13 @@ ${glassCss}
                     h('span', null, shownName),
                     active ? h('span', { style: { marginLeft: 'auto', fontSize: '11px', opacity: 0.85, color: theme.accent } }, '使用中') : null,
                   ),
-                  h('div', { style: { fontSize: '11.5px', opacity: 0.68, marginTop: '4px', lineHeight: 1.45 } },
+                  h('div', {
+                    style: {
+                      display: 'flex', height: '7px', borderRadius: '999px', overflow: 'hidden',
+                      marginTop: '7px', border: '1px solid rgba(128,128,128,0.22)',
+                    },
+                  }, swatches.map((c, si) => h('span', { key: si, style: { flex: si === 3 ? '0.65' : '1', background: c } }))),
+                  h('div', { style: { fontSize: '11.5px', opacity: 0.68, marginTop: '5px', lineHeight: 1.45 } },
                     isAuto ? `当前：${autoResolved.name}（${autoResolved.icon}）` : theme.desc,
                   ),
                 )
@@ -4454,6 +4566,30 @@ ${glassCss}
         toggle('enabled', '开启特效', '全窗口 60 FPS 动态粒子特效'),
         toggle('nativeSkin', '原生全界面换肤', '接入 DSH 官方 --dsw-alias-* 语义 Token，让背景、侧边栏、卡片、输入框、强调色与滚动条真正随季节主题整体换肤（支持深浅色）'),
         toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊，让主题背景光雾自然透出'),
+        slider('glassBlur', '毛玻璃模糊度', '调节输入框与浮层的毛玻璃模糊半径（0 为关闭模糊）', 0, 24, 1, v => `${Math.round(Number(v))}px`),
+        slider('surfaceOpacity', '面板不透明度', '调节侧边栏、卡片与输入框的半透明通透度', 0.55, 1.0, 0.03, v => `${Math.round(Number(v) * 100)}%`),
+        h('div', { style: rowStyle },
+          h('div', null,
+            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `自定义强调色：${prefs.customAccent || '跟随主题'}`),
+            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, '覆盖当前主题的品牌主色、按钮高亮、引用条与链接色'),
+          ),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+            h('input', {
+              type: 'color',
+              value: /^#[0-9a-f]{6}$/i.test(prefs.customAccent || '') ? prefs.customAccent : ((THEME_MAP[resolveEffectiveTheme(prefs.theme)] || THEMES[1]).accent),
+              onChange: e => updatePrefs({ ...prefs, customAccent: e.target.value }),
+              style: { width: '32px', height: '26px', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 },
+            }),
+            prefs.customAccent ? h('button', {
+              type: 'button',
+              onClick: () => updatePrefs({ ...prefs, customAccent: '' }),
+              style: { padding: '4px 9px', borderRadius: '6px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '11.5px' },
+            }, '跟随主题') : null,
+          ),
+        ),
+        selectRow('uiFont', '界面正文字体', '切换对话与界面正文字体栈', UI_FONT_PRESETS),
+        selectRow('codeFont', '代码等宽字体', '切换代码块与行内代码的等宽字体栈', CODE_FONT_PRESETS),
+        slider('fontSize', '基础阅读字号', '微调正文字号（0 为跟随客户端默认）', 0, 18, 1, v => (Number(v) >= 12 ? `${Math.round(Number(v))}px` : '默认')),
         toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
