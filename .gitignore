@@ -1,0 +1,3 @@
+# rendered theme previews (test/render.ps1 output)
+**/test/out/
+node_modules/

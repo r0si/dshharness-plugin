@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>seasonal-themes preview</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 700px at 50% -10%, #1b2230, #0e1116 60%);
+    color: #e7edf5;
+    font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+  }
+  #shell { display: grid; grid-template-columns: 232px 1fr; width: 1246px; height: 623px; overflow: hidden; }
+  #side { border-right: 1px solid rgba(255,255,255,0.07); padding: 16px 14px; background: rgba(255,255,255,0.015); }
+  #side h1 { font-size: 13px; letter-spacing: .08em; opacity: .55; margin: 0 0 14px; font-weight: 600; }
+  .srow { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 8px; font-size: 13px; opacity: .72; }
+  .srow.on { background: rgba(120,170,255,0.10); opacity: 1; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #7ba7ff; }
+  #main { display: flex; flex-direction: column; height: 100%; padding: 22px 26px 0; }  #thread { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+  .turn { max-width: 720px; }
+  .turn .who { font-size: 11.5px; opacity: .5; margin-bottom: 6px; letter-spacing: .04em; }
+  .turn .body { font-size: 13.5px; line-height: 1.75; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 12px 14px; }
+  .turn.user .body { background: rgba(96,165,250,0.10); border-color: rgba(96,165,250,0.18); }
+  #composerWrap { position: relative; margin: 0 auto 26px; width: min(780px, 100%); }
+  #toolbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-left: 4px; font-size: 12px; color: #b9c6d8; }
+  #toolbar .tb-label { opacity: .55; }
+  #effortGroup { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+  #effortGroup button {
+    appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
+    padding: 3px 10px; border-radius: 6px; cursor: pointer;
+  }
+  #effortGroup button.active { background: rgba(120,170,255,0.22); color: #cfe2ff; }
+  #effortEcho { opacity: .45; font-size: 11.5px; }
+  #composer {
+    display: flex; align-items: flex-end; gap: 10px;
+    border-radius: 18px; padding: 12px 14px;
+    background: rgba(24,29,39,0.92);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 16px 40px -22px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  #composer textarea {
+    flex: 1; resize: none; border: 0; outline: none; background: transparent;
+    color: #e7edf5; font: inherit; font-size: 13.5px; line-height: 1.6; height: 64px;
+  }
+  #composer .send {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: rgba(96,165,250,0.16); border: 1px solid rgba(96,165,250,0.28); color: #9dc3ff; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <aside id="side">
+    <h1>DEEPSEEK HARNESS</h1>
+    <div class="srow on"><span class="dot"></span>新对话</div>
+    <div class="srow"><span class="dot" style="background:#566"></span>重构粒子渲染管线</div>
+    <div class="srow"><span class="dot" style="background:#566"></span>插件设置面板</div>
+    <div class="srow"><span class="dot" style="background:#566"></span>秋日主题配色</div>
+  </aside>
+  <main id="main">
+    <div id="thread">
+      <div class="turn user"><div class="who">YOU</div><div class="body">优化和提升下特效和主题</div></div>
+      <div class="turn"><div class="who">DEEPSEEK</div><div class="body">
+        好的：这次把渲染管线换成了精灵缓存，新增七夕星河、极光之夜与梅雨听雨三套主题，并补上鼠标柔光、点击迸散与流星。下面是改动摘要。
+      </div></div>
+    </div>
+    <div id="composerWrap">
+      <div id="composer">
+        <textarea placeholder="给 DeepSeek 发送消息…"></textarea>
+        <div class="send">➤</div>
+      </div>
+      <div id="toolbar">
+        <span class="tb-label">推理等级</span>
+        <div id="effortGroup" role="radiogroup" aria-label="推理等级">
+          <button type="button" role="radio" aria-checked="false" data-state="unchecked">低</button>
+          <button type="button" role="radio" aria-checked="true" data-state="checked" class="active">中</button>
+          <button type="button" role="radio" aria-checked="false" data-state="unchecked">高</button>
+        </div>
+        <span id="effortEcho">effort=medium</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ── Minimal React + Cordis loader stubs so client.js can boot standalone ──
+  const h = (type, props, ...children) => ({ type, props: props || {}, children })
+  const React = {
+    createElement: h,
+    useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useEffect: () => {},
+    useRef: v => ({ current: v }),
+    useMemo: fn => fn(),
+    useCallback: fn => fn,
+  }
+  window.__ModuleLoader__ = {
+    load({ id, factory }) {
+      window.__plugin = { id, mod: factory(name => (name === 'react' ? React : (() => ({})))) }
+    },
+  }
+</script>
+<script>
+  const params = new URLSearchParams(location.search)
+  if (params.get('nostars') === '1') window.__dshNoStars = true
+  const theme = params.get('theme') || 'auto'
+  const density = Number(params.get('density') || 62)
+  const lowPower = params.get('low') === '1'
+  // prefs must exist before client.js loads: loadPrefs() runs at module init
+  localStorage.setItem('dsh_seasonal_themes_prefs_v1', JSON.stringify({
+    enabled: true,
+    theme,
+    frost: true,
+    drift: true,
+    density,
+    speed: 1,
+    opacity: 1,
+    wind: 0.8,
+    lowPower,
+    adaptive: false,
+    tint: true,
+    effortTheme: true,
+    effortSlider: true,
+    effortParticles: true,
+    effortHideOriginal: true,
+    splash: Boolean(params.get('splash')),
+  }))
+</script>
+<script>
+  // ?src= lets the harness render an alternate build (e.g. the previous release)
+  const __src = new URLSearchParams(location.search).get('src')
+  document.write('<script src="' + (__src || '../client.js') + '"><\/script>')
+</script>
+<script>
+  // Headless Chrome/Edge barely advances rAF under --virtual-time-budget, so the
+  // preview drives animation frames from timers with a synthetic clock instead.
+  let __vt = 0
+  let __frameCount = 0
+  const __perf = { n: 0, total: 0, max: 0 }
+  window.__framePerf = __perf
+  const __args = new URLSearchParams(location.search)
+  const __surgeAt = __args.get('surge') === '1' ? Number(__args.get('surgeFrame') || 178) : -1
+  const __freezeAt = __args.get('freeze') === '1' ? __surgeAt + Number(__args.get('freezeFrames') || 110) : -1
+  window.requestAnimationFrame = fn => setTimeout(() => {
+    if (__freezeAt > 0 && __frameCount >= __freezeAt) return // 冻结在指定帧，方便截图
+    __vt += 16.7
+    if (__frameCount === __surgeAt) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', ctrlKey: true, shiftKey: true }))
+    }
+    __frameCount++
+    const t0 = performance.now()
+    fn(__vt)
+    const cost = performance.now() - t0
+    if (cost < 200) { __perf.n++; __perf.total += cost; if (cost > __perf.max) __perf.max = cost }
+  }, 0)
+  window.cancelAnimationFrame = id => clearTimeout(id)
+  // The capture step resizes the viewport once more; ignore that resize so the
+  // last painted frame survives into the screenshot.
+  const __realAdd = window.addEventListener.bind(window)
+  window.addEventListener = (type, fn, opts) => {
+    if (type === 'resize') { window.__resizeHandler = fn; return }
+    __realAdd(type, fn, opts)
+  }
+</script>
+<script>
+  const ctx = {
+    effect(fn) { const d = fn(); (window.__disposers = window.__disposers || []).push(d) },
+    slots: {
+      inject(name, cb) { if (typeof cb === 'function') cb() },
+      register(info, render) { (window.__sections = window.__sections || []).push({ info, render }) },
+    },
+  }
+  window.__plugin.mod.apply(ctx)
+  window.__ready = true
+  // fake segmented control behaves like the real one: clicking a level moves the active state
+  const __levels = ['low', 'medium', 'high']
+  const __group = document.getElementById('effortGroup')
+  __group.addEventListener('click', e => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    for (const b of __group.querySelectorAll('button')) {
+      b.setAttribute('aria-checked', String(b === btn))
+      b.setAttribute('data-state', b === btn ? 'checked' : 'unchecked')
+      b.classList.toggle('active', b === btn)
+    }
+    document.getElementById('effortEcho').textContent = 'effort=' + __levels[[...__group.children].indexOf(btn)]
+  })
+  if (params.get('tracecss') === '1') {
+    const proto = CanvasRenderingContext2D.prototype
+    const fd = Object.getOwnPropertyDescriptor(proto, 'fillStyle')
+    const sd = Object.getOwnPropertyDescriptor(proto, 'strokeStyle')
+    const seen = new Map()
+    Object.defineProperty(proto, 'fillStyle', {
+      get() { return fd.get.call(this) },
+      set(v) { if (typeof v === 'string') seen.set(v, (seen.get(v) || 0) + 1); fd.set.call(this, v) },
+    })
+    Object.defineProperty(proto, 'strokeStyle', {
+      get() { return sd.get.call(this) },
+      set(v) { if (typeof v === 'string') seen.set('S:' + v, (seen.get('S:' + v) || 0) + 1); sd.set.call(this, v) },
+    })
+    setTimeout(() => {
+      const pre = document.createElement('pre')
+      pre.id = 'styles'
+      pre.textContent = [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${v}\t${k}`).join('\n')
+      document.body.appendChild(pre)
+    }, 3200)
+  }
+  if (params.get('hidesnow') === '1') {
+    setTimeout(() => { const c = document.getElementById('dsh-seasonal-particle-canvas'); if (c) c.style.visibility = 'hidden' }, 3000)
+  }
+  if (params.get('perf') === '1') {
+    setTimeout(() => {
+      const p = window.__framePerf
+      const pre = document.createElement('pre')
+      pre.id = 'perf'
+      pre.textContent = `frames=${p.n} avgMs=${(p.total / Math.max(1, p.n)).toFixed(3)} maxMs=${p.max.toFixed(2)} particles=${window.__dshSeasonDiag ? '' : ''}`
+      document.body.appendChild(pre)
+    }, 3500)
+  }
+  if (params.get('panel') === '1') {
+    // Render the plugin's real settings section with a tiny React-to-DOM shim
+    // so the settings UI can be reviewed as an image.
+    const renderNode = node => {
+      if (node == null || node === false) return document.createTextNode('')
+      if (typeof node === 'string' || typeof node === 'number') return document.createTextNode(String(node))
+      if (Array.isArray(node)) {
+        const frag = document.createDocumentFragment()
+        node.forEach(n => frag.appendChild(renderNode(n)))
+        return frag
+      }
+      if (typeof node.type === 'function') return renderNode(node.type(node.props))
+      const el = document.createElement(node.type)
+      const p = node.props || {}
+      for (const [k, v] of Object.entries(p)) {
+        if (k === 'children' || k === 'key') continue
+        if (k === 'style' && v && typeof v === 'object') Object.assign(el.style, v)
+        else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v)
+        else if (k === 'checked' || k === 'disabled') el[k] = !!v
+        else if (k === 'value' || k === 'placeholder' || k === 'title' || k === 'type') el[k] = v
+        else el.setAttribute(k, v)
+      }
+      for (const c of node.children || []) el.appendChild(renderNode(c))
+      return el
+    }
+    setTimeout(() => {
+      const sec = (window.__sections || [])[0]
+      if (!sec) return
+      document.getElementById('shell').style.height = 'auto'
+      const body = document.getElementById('thread')
+      body.innerHTML = ''
+      body.style.overflow = 'visible'
+      body.appendChild(renderNode(sec.render()))
+      document.getElementById('composerWrap').style.display = 'none'
+    }, 600)
+  }
+  if (params.get('sliderdrag') === '1') {
+    setTimeout(() => {
+      const el = document.querySelector('.dsh-effort-slider')
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      el.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+      el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + r.width * 0.22, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
+      el.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.55, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
+      el.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.78, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
+    }, 1200)
+  }
+  if (params.get('slidertest') === '1') {
+    setTimeout(() => {
+      const el = document.querySelector('.dsh-effort-slider')
+      const pre = document.createElement('pre')
+      pre.id = 'slidertest'
+      if (!el) {
+        pre.textContent = 'slider missing'
+      } else {
+        const r = el.getBoundingClientRect()
+        const ev = (type, x) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
+        const before = el.getAttribute('aria-valuenow')
+        ev('pointerdown', r.left + 4)
+        ev('pointermove', r.right - 4)
+        ev('pointerup', r.right - 4)
+        const after = el.getAttribute('aria-valuenow')
+        const echo = document.getElementById('effortEcho')
+        const bubble = el.querySelector('.dsh-effort-bubble')
+        const cs = bubble ? getComputedStyle(bubble) : null
+        pre.textContent = `before=${before} after=${after} echo=${echo ? echo.textContent : 'n/a'} ticks=${el.querySelectorAll('.dsh-effort-tick').length} sparks=${el.querySelectorAll('.dsh-effort-spark').length}`
+          + (cs ? ` bubbleBg=${cs.backgroundColor} bubbleColor=${cs.color} bubbleBorder=${cs.borderTopColor}` : ' no-bubble')
+      }
+      document.body.appendChild(pre)
+    }, 2600)
+  }
+  if (params.get('count') === '1') {
+    const proto = CanvasRenderingContext2D.prototype
+    const counts = Object.create(null)
+    for (const name of ['createRadialGradient', 'createLinearGradient', 'drawImage', 'fill', 'stroke', 'beginPath', 'fillRect', 'arc', 'ellipse', 'save', 'restore', 'clearRect']) {
+      const orig = proto[name]
+      if (typeof orig !== 'function') continue
+      proto[name] = function (...args) { counts[name] = (counts[name] || 0) + 1; return orig.apply(this, args) }
+    }
+    setTimeout(() => {
+      const pre = document.createElement('pre')
+      pre.id = 'counts'
+      const frames = (window.__dshSeasonDiag && window.__dshSeasonDiag.frames) || 1
+      pre.textContent = `frames=${frames} ` + Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${(v / frames).toFixed(2)}/f`).join(' ')
+      document.body.appendChild(pre)
+    }, 3500)
+  }
+  if (params.get('canvasdata') === '1') {
+    setTimeout(() => {
+      const c = document.getElementById('dsh-seasonal-particle-canvas')
+      const pre = document.createElement('pre')
+      pre.id = 'canvasdata'
+      pre.textContent = c ? c.toDataURL('image/png') : 'missing'
+      document.body.appendChild(pre)
+    }, 3000)
+  }
+  if (params.get('only') === 'snow') {
+    setTimeout(() => {
+      document.body.style.background = '#000'
+      document.getElementById('shell').style.visibility = 'hidden'
+      for (const el of document.body.children) {
+        if (el.tagName === 'CANVAS' && el.id !== 'dsh-seasonal-particle-canvas') el.style.display = 'none'
+      }
+    }, 2000)
+  }
+
+  if (params.get('debug') === '1') {
+    const logs = []
+    const origWarn = console.warn.bind(console)
+    console.warn = (...a) => { logs.push(a.map(x => (x && x.stack) ? x.stack.split('\n').slice(0, 4).join(' | ') : String(x)).join(' ')); origWarn(...a) }
+    const box = document.createElement('pre')
+    box.id = 'diag'
+    box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:9999999;font:11px/1.5 monospace;color:#9f9;background:#000c;padding:8px;max-width:520px;white-space:pre-wrap'
+    document.body.appendChild(box)
+    setTimeout(() => {
+      const lines = []
+      const cv = document.getElementById('dsh-seasonal-particle-canvas')
+      const snap = () => { try { return cv ? cv.toDataURL().length : -1 } catch (e) { return 'err:' + e.message } }
+      lines.push('hidden=' + document.hidden + ' vis=' + document.visibilityState + ' rafRan=' + (window.__rafTicks || 0))
+      lines.push('diag=' + JSON.stringify(window.__dshSeasonDiag || null))
+      lines.push('snow=' + (cv ? `${cv.width}x${cv.height} len=${snap()}` : 'missing'))
+      const q = document.querySelectorAll('textarea, [contenteditable="true"][role="textbox"], [contenteditable="true"]')
+      lines.push('candidates=' + q.length + ' innerH=' + window.innerHeight)
+      q.forEach((el, i) => {
+        const r = el.getBoundingClientRect()
+        lines.push(` c${i} ${el.tagName} w=${Math.round(r.width)} h=${Math.round(r.height)} bottom=${Math.round(r.bottom)} pass=${r.width > 220 && r.height >= 20 && r.bottom > window.innerHeight * 0.45}`)
+      })
+      let el = q[0]
+      for (let i = 0; i < 6 && el && el.parentElement && el.parentElement !== document.body; i++) {
+        el = el.parentElement
+        const r = el.getBoundingClientRect()
+        const st = getComputedStyle(el)
+        const radius = parseFloat(st.borderTopLeftRadius) || 0
+        const has = (parseFloat(st.borderTopWidth) > 0 && st.borderTopColor !== 'rgba(0, 0, 0, 0)') || (st.backgroundColor && st.backgroundColor !== 'rgba(0, 0, 0, 0)') || (st.boxShadow && st.boxShadow !== 'none')
+        lines.push(` p${i} <${el.id || el.className || el.tagName}> w=${Math.round(r.width)} h=${Math.round(r.height)} r=${radius} has=${has} ok=${r.width > 260 && r.width < window.innerWidth * 0.96 && r.height >= 44 && r.height <= 320 && radius >= 8 && has}`)
+      }
+      const fc = document.getElementById('dsh-seasonal-corner-canvas')
+      const tc = document.getElementById('dsh-seasonal-top-canvas')
+      lines.push('frost=' + (fc ? `${fc.style.display} ${fc.width}x${fc.height} @${fc.style.left},${fc.style.top}` : 'missing'))
+      lines.push('top=' + (tc ? `${tc.style.display} ${tc.width}x${tc.height} @${tc.style.left},${tc.style.top}` : 'missing'))
+      lines.push('logs=' + logs.length)
+      for (const l of logs.slice(0, 3)) lines.push('  ! ' + l)
+      box.textContent = lines.join('\n')
+    }, 1200)
+  }
+</script>
+</body>
+</html>

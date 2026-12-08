@@ -1,24 +1,32 @@
 $ErrorActionPreference = "Stop"
 
+$pkgNames = @("dsh-seasonal-themes", "dsh-antigravity-snow")
 $profileDir = Join-Path $env:USERPROFILE ".dsh\profiles\desktop"
 $pkgJsonPath = Join-Path $profileDir "package.json"
-$pluginDst = Join-Path $profileDir "node_modules\dsh-antigravity-snow"
 
 if (Test-Path $pkgJsonPath) {
     $json = Get-Content $pkgJsonPath -Raw | ConvertFrom-Json
     if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
-        $json.dsh.profile.bundles = @($json.dsh.profile.bundles | Where-Object { $_ -ne "dsh-antigravity-snow" })
+        $json.dsh.profile.bundles = @($json.dsh.profile.bundles | Where-Object { $pkgNames -notcontains $_ })
     }
-    if ($json.dependencies -and ($json.dependencies.PSObject.Properties.Name -contains "dsh-antigravity-snow")) {
-        $json.dependencies.PSObject.Properties.Remove("dsh-antigravity-snow")
+    if ($json.dependencies) {
+        foreach ($name in $pkgNames) {
+            if ($json.dependencies.PSObject.Properties.Name -contains $name) {
+                $json.dependencies.PSObject.Properties.Remove($name)
+            }
+        }
     }
-    $json | ConvertTo-Json -Depth 32 | Set-Content -Path $pkgJsonPath -Encoding UTF8
-    Write-Host "Removed dsh-antigravity-snow from $pkgJsonPath"
+    $outJson = ($json | ConvertTo-Json -Depth 32) + "`n"
+    [System.IO.File]::WriteAllText($pkgJsonPath, $outJson, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "Removed plugin entries from $pkgJsonPath"
 }
 
-if (Test-Path $pluginDst) {
-    Remove-Item $pluginDst -Recurse -Force
-    Write-Host "Deleted $pluginDst"
+foreach ($name in $pkgNames) {
+    $pluginDst = Join-Path $profileDir ("node_modules\" + $name)
+    if (Test-Path $pluginDst) {
+        Remove-Item $pluginDst -Recurse -Force
+        Write-Host "Deleted $pluginDst"
+    }
 }
 
 Write-Host "Done! Restart DeepSeek Harness to complete uninstallation."
