@@ -13,10 +13,10 @@ window.__ModuleLoader__.load({
     const module = { exports: {} }
     const exports = module.exports
     const React = require('react')
-    const { createElement: h, useState, useEffect } = React
+    const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.5.0'
+    const PLUGIN_VERSION = '2.5.1'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -74,6 +74,87 @@ window.__ModuleLoader__.load({
     let lastUpdate = { state: 'idle' }
 
     const THEME_MAP = Object.fromEntries(THEMES.map(t => [t.id, t]))
+
+    // ── 官方主题 token 桥接（ctx.theme.overrideTokens） ────────────────────
+    // 不再只在 <html> 上写自有变量：把季节色接进官方 --dsw-alias-* token 管线，
+    // 这样和用户自选主题、亮/暗切换、以及官方派生的按钮/边框/选中态能一起合成。
+    let themeService = null
+    let tokenDisposer = null
+    let tokenKey = ''
+
+    const ACCENT_TOKEN_MAP = [
+      '--dsw-alias-brand-primary',
+      '--dsw-alias-border-selected',
+      '--dsw-focus-ring-color',
+      '--dsw-alias-bg-multi-select',
+      '--dsw-alias-bg-document-selection',
+      '--dsw-alias-interactive-bg-hover-accent',
+      '--dsw-alias-trajectory-accent',
+      '--dsw-specific-sidebar-nav-item-active-accent',
+      '--dsw-alias-link',
+    ]
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '').replace('#', '')
+      if (!/^[0-9a-f]{6}$/i.test(clean)) return `rgba(96, 165, 250, ${alpha})`
+      const r = parseInt(clean.slice(0, 2), 16)
+      const g = parseInt(clean.slice(2, 4), 16)
+      const b = parseInt(clean.slice(4, 6), 16)
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`
+    }
+
+    function buildAccentTokens(accent, dark) {
+      const pair = value => ({ light: value, dark: value })
+      const soft = hexToRgba(accent, dark ? 0.20 : 0.15)
+      const hover = hexToRgba(accent, dark ? 0.14 : 0.10)
+      const ring = hexToRgba(accent, dark ? 0.58 : 0.46)
+      const thinkFill = dark ? hexToRgba(accent, 0.13) : hexToRgba(accent, 0.10)
+      const tokens = {}
+      for (const name of ACCENT_TOKEN_MAP) {
+        tokens[name] = pair(
+          name === '--dsw-focus-ring-color' ? ring
+            : name === '--dsw-alias-bg-multi-select' ? soft
+              : name === '--dsw-alias-bg-document-selection' ? hover
+                : name === '--dsw-alias-interactive-bg-hover-accent' ? hover
+                  : accent,
+        )
+      }
+      // 推理/思考选择区的底色渐变，跟着季节色走
+      tokens['--dsw-linear-think-select'] = pair(
+        `linear-gradient(180deg, ${thinkFill} 20.19%, ${hexToRgba(accent, 0)} 100%)`,
+      )
+      return tokens
+    }
+
+    function markTokenState(state, extra) {
+      const host = typeof window !== 'undefined' ? window : null
+      if (!host) return
+      const d = host.__dshSeasonDiag || (host.__dshSeasonDiag = {})
+      d.themeTokens = state
+      if (extra) d.themeTokensDetail = String(extra)
+    }
+
+    // accent / 明暗 / 开关 变化时才重建覆盖层，避免每帧调用 publish()
+    function syncAccentTokens(accent, dark, on) {
+      if (!themeService || typeof themeService.overrideTokens !== 'function') {
+        markTokenState('unavailable')
+        return
+      }
+      const safe = /^#[0-9a-f]{6}$/i.test(String(accent || '')) ? accent : '#60a5fa'
+      const key = on ? `${safe}|${dark ? 'd' : 'l'}` : 'off'
+      if (key === tokenKey) return
+      tokenKey = key
+      try {
+        if (tokenDisposer) { try { tokenDisposer() } catch {} tokenDisposer = null }
+        if (!on) { markTokenState('off'); return }
+        tokenDisposer = themeService.overrideTokens('seasonal-themes', buildAccentTokens(safe, dark))
+        markTokenState('applied', safe)
+      } catch (err) {
+        markTokenState('error', err && err.message)
+        console.info('[seasonal-themes] 官方主题 token 覆盖失败，已回落到自有 CSS 变量：', err && err.message)
+      }
+    }
+
 
     function getLunarMonthDay(date) {
       try {
@@ -461,9 +542,15 @@ window.__ModuleLoader__.load({
       return candidates[0]
     }
 
+    let lastQuickSendAt = 0
+    let lastQuickText = ''
     function sendQuickPrompt(text, boxEl) {
+      const now = Date.now()
+      if (text === lastQuickText && now - lastQuickSendAt < 350) return false
       const input = findComposerInput()
       if (!input) return false
+      lastQuickSendAt = now
+      lastQuickText = text
       try { input.focus?.() } catch {}
       if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
         const proto = input.tagName === 'TEXTAREA'
@@ -477,29 +564,30 @@ window.__ModuleLoader__.load({
           input.value = text
         }
         try {
-          if (typeof InputEvent !== 'undefined') {
-            input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
-          } else {
-            input.dispatchEvent(new Event('input', { bubbles: true }))
-          }
-          input.dispatchEvent(new Event('change', { bubbles: true }))
+          input.dispatchEvent(new Event('input', { bubbles: true }))
         } catch {}
       } else {
+        // 先选中当前输入框内部全部内容，避免重复追加；execCommand 成功后不再二次写入或派发重复 InputEvent
         let inserted = false
         try {
+          if (typeof window.getSelection === 'function' && typeof document.createRange === 'function') {
+            const range = document.createRange()
+            range.selectNodeContents(input)
+            const sel = window.getSelection()
+            if (sel) {
+              sel.removeAllRanges()
+              sel.addRange(range)
+            }
+          }
           if (typeof document.execCommand === 'function') {
-            document.execCommand('selectAll', false)
             inserted = document.execCommand('insertText', false, text)
           }
         } catch {}
-        if (!inserted || (input.textContent || '').trim() !== text) {
+        const cleanNow = (input.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+        if (!inserted && !cleanNow) {
           input.textContent = text
           try {
-            if (typeof InputEvent !== 'undefined') {
-              input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
-            } else {
-              input.dispatchEvent(new Event('input', { bubbles: true }))
-            }
+            input.dispatchEvent(new Event('input', { bubbles: true }))
           } catch {}
         }
       }
@@ -3723,6 +3811,10 @@ window.__ModuleLoader__.load({
       let splashTimers = []
       const startupFx = { active: false, t: 0, dur: 1.35, themeId: 'winter', rgb: '96, 165, 250', particles: [] }
 
+      // 把滑杆工厂交给官方插槽（conversation.input.right）使用
+      engineSliderFactory = adapter => buildEffortSlider(adapter, getPrefs)
+      engineSliderFactoryReady = true
+
       function hexToRgbStr(hex) {
         const clean = (hex || '#60a5fa').replace('#', '')
         return `${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)}`
@@ -3864,6 +3956,13 @@ window.__ModuleLoader__.load({
           root.removeAttribute('data-dsh-effort-slider')
         }
         if (!on) { teardown(); return }
+        // 官方插槽已经挂上滑杆时不再做 DOM 猜测，避免出现两个滑杆
+        if (effortSeatState.mounted > 0) {
+          teardown()
+          diag.effortSeat = 'slot'
+          return
+        }
+        diag.effortSeat = 'dom'
         let best = null
         let bestScore = Infinity
         for (const el of markedEffort) {
@@ -4054,6 +4153,8 @@ ${typoCss}
           root.style.setProperty('--dsh-accent-soft', `rgba(${rgb}, 0.18)`)
           root.style.setProperty('--dsh-accent-border', `rgba(${rgb}, 0.30)`)
           root.style.setProperty('--dsh-accent-glow', `rgba(${rgb}, 0.38)`)
+          // 同步到官方主题 token 管线（不可用时静默回落）
+          syncAccentTokens(accent, dark, tint)
           root.style.setProperty('--dsh-quick-bg', hexWithAlpha(skinPal.bgElevated, Math.max(0.55, Math.min(0.96, Number(prefs.surfaceOpacity) || 0.82))))
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
@@ -5051,6 +5152,123 @@ ${typoCss}
 
     const inject = ['slots']
 
+    // ── 推理等级「座位」：走官方 slot + modelDirectories 服务 ──────────────
+    // DOM 启发式在真实 DSH 里经常找不到控件（模型选择是个弹出菜单），
+    // 这里直接用 model selection 服务读档位、写档位，并渲染到输入栏右侧插槽。
+    let engineSliderFactory = null
+    let engineSliderFactoryReady = false
+    const effortSeatState = { mounted: 0, lastError: '', lastWrite: '' }
+
+    function findModelEntry(snap, cur) {
+      if (!snap || !cur) return null
+      const groups = Array.isArray(snap.groups) ? snap.groups : []
+      for (const g of groups) {
+        if (!g || g.id !== cur.provider) continue
+        const models = Array.isArray(g.models) ? g.models : []
+        for (const m of models) if (m && m.id === cur.model) return m
+      }
+      return null
+    }
+
+    function readSeatEfforts(snap) {
+      const cur = snap && snap.current ? snap.current : null
+      const model = findModelEntry(snap, cur)
+      const reasoning = model && model.reasoning ? model.reasoning : null
+      const efforts = reasoning && Array.isArray(reasoning.efforts) ? reasoning.efforts.filter(Boolean) : []
+      const activeId = (cur && cur.reasoningEffort) || (reasoning && reasoning.defaultEffort) || ''
+      let index = efforts.findIndex(e => e && e.id === activeId)
+      if (index < 0) index = 0
+      return { cur, efforts, index, activeId }
+    }
+
+    function EffortSeat(props) {
+      const store = props && props.store
+      const hostRef = useRef(null)
+      const ctlRef = useRef(null)
+      const snapRef = useRef(null)
+      const [version, setVersion] = useState(0)
+
+      useEffect(() => {
+        if (!store || typeof store.subscribe !== 'function') return undefined
+        try { if (typeof props.load === 'function') props.load() } catch {}
+        const bump = () => setVersion(v => v + 1)
+        let unsub = null
+        try { unsub = store.subscribe(bump) } catch {}
+        bump()
+        return () => { if (typeof unsub === 'function') { try { unsub() } catch {} } }
+      }, [store])
+
+      let snap = null
+      try { snap = store ? store.getSnapshot() : null } catch { snap = null }
+      snapRef.current = snap
+      const seat = readSeatEfforts(snap)
+      const efforts = seat.efforts
+      const levelsKey = efforts.map(e => (e && (e.id || e.name)) || '').join('|')
+      const provider = seat.cur ? seat.cur.provider : ''
+      const modelId = seat.cur ? seat.cur.model : ''
+
+      useEffect(() => {
+        const host = hostRef.current
+        if (!host || !engineSliderFactory || efforts.length < 2) return undefined
+        const levels = efforts
+        const adapter = {
+          kind: 'service',
+          el: host,
+          count: levels.length,
+          getIndex() {
+            const s = snapRef.current
+            const cur = s && s.current ? s.current : null
+            const m = findModelEntry(s, cur)
+            const r = m && m.reasoning ? m.reasoning : null
+            const list = r && Array.isArray(r.efforts) ? r.efforts : []
+            const id = (cur && cur.reasoningEffort) || (r && r.defaultEffort) || ''
+            const i = list.findIndex(x => x && x.id === id)
+            return i < 0 ? 0 : i
+          },
+          labelOf(i) {
+            const l = levels[i]
+            if (!l) return ''
+            return String(l.name || l.id || '')
+          },
+          setIndex(i) {
+            const level = levels[i]
+            const s = snapRef.current
+            const cur = s && s.current ? s.current : null
+            if (!level || !cur || typeof props.select !== 'function') return
+            const selection = { provider: cur.provider, model: cur.model, reasoningEffort: level.id }
+            effortSeatState.lastWrite = `${cur.provider}/${cur.model}:${level.id}`
+            try {
+              const res = props.select(selection)
+              if (res && typeof res.catch === 'function') {
+                res.catch(err => { effortSeatState.lastError = String((err && err.message) || err) })
+              }
+            } catch (err) {
+              effortSeatState.lastError = String((err && err.message) || err)
+            }
+          },
+        }
+        let ctl = null
+        try { ctl = engineSliderFactory(adapter) } catch (err) { effortSeatState.lastError = String((err && err.message) || err) }
+        if (!ctl) return undefined
+        ctlRef.current = ctl
+        host.appendChild(ctl.el)
+        effortSeatState.mounted++
+        return () => {
+          effortSeatState.mounted = Math.max(0, effortSeatState.mounted - 1)
+          ctlRef.current = null
+          try { ctl.destroy() } catch {}
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [levelsKey, provider, modelId])
+
+      useEffect(() => {
+        if (ctlRef.current) { try { ctlRef.current.update() } catch {} }
+      }, [version, seat.index])
+
+      if (!seat.cur || efforts.length < 2) return null
+      return h('div', { className: 'dsh-effort-seat', ref: hostRef })
+    }
+
     function apply(ctx) {
       ctx.effect(() => {
         let disposed = false
@@ -5177,6 +5395,76 @@ ${typoCss}
         order: 85,
         label: () => '✨ 季节特效',
       }, () => h(SettingsPage)))
+
+      // 官方主题服务：拿到后把季节色接进 --dsw-alias-* token
+      ctx.effect(() => {
+        let inner = null
+        try {
+          if (typeof ctx.inject === 'function') {
+            inner = ctx.inject(['theme'], scope => {
+              themeService = scope.theme || null
+              tokenKey = ''
+              const themeId = resolveEffectiveTheme(currentPrefs.theme)
+              const skin = THEME_SKINS[themeId] || THEME_SKINS.winter
+              const dark = isDarkMode()
+              const custom = /^#[0-9a-f]{6}$/i.test(String(currentPrefs.customAccent || '').trim())
+                ? String(currentPrefs.customAccent).trim() : ''
+              const accent = custom || (dark ? skin.dark.accent : skin.light.accent) || (THEME_MAP[themeId] || THEMES[1]).accent
+              syncAccentTokens(accent, dark, currentPrefs.enabled !== false && currentPrefs.tint !== false)
+              // 用户切换亮/暗或换官方主题后，下一帧 applyTheming 会按新 key 重算
+              if (typeof scope.on === 'function') {
+                try { scope.on('theme/change', () => { tokenKey = '' }) } catch {}
+              }
+            })
+          }
+        } catch (err) {
+          console.info('[seasonal-themes] 未拿到 ctx.theme，主题 token 回落为自有变量：', err && err.message)
+        }
+        return () => {
+          try { if (inner && typeof inner.dispose === 'function') inner.dispose() } catch {}
+          inner = null
+          themeService = null
+          tokenKey = ''
+          if (tokenDisposer) { try { tokenDisposer() } catch {} tokenDisposer = null }
+          markTokenState('off')
+        }
+      }, 'seasonal-themes: official theme tokens')
+
+      // 推理等级滑杆：优先挂到官方输入栏插槽（读 modelDirectories 的真实档位）
+      ctx.effect(() => {
+        let inner = null
+        const mount = () => {
+          try {
+            if (!ctx.slots || typeof ctx.inject !== 'function') return
+            inner = ctx.inject(['slots', 'modelDirectories'], scope => {
+              try {
+                scope.slots.inject('conversation.input.right', () => scope.slots.register({
+                  name: 'conversation.input.right',
+                  id: 'seasonal-effort-slider',
+                  order: 40,
+                  inject: sessionId => {
+                    const dir = scope.modelDirectories.directoryFor(sessionId)
+                    return {
+                      store: dir.store,
+                      load: () => { try { return dir.load() } catch { return undefined } },
+                      select: selection => dir.select(selection),
+                    }
+                  },
+                }, () => EffortSeat))
+              } catch (err) {
+                console.info('[seasonal-themes] 推理滑杆插槽不可用，回落到 DOM 识别：', err && err.message)
+              }
+            })
+          } catch (err) {
+            console.info('[seasonal-themes] 未拿到 modelDirectories，回落到 DOM 识别：', err && err.message)
+          }
+        }
+        mount()
+        return () => {
+          try { if (inner && typeof inner.dispose === 'function') inner.dispose() } catch {}
+          inner = null
+        }
+      }, 'seasonal-themes: effort slider slot')
     }
 
     exports.apply = apply
