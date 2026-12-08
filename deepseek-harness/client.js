@@ -2443,11 +2443,6 @@ window.__ModuleLoader__.load({
           border-color: var(--dsh-accent, #60a5fa) !important;
           box-shadow: inset 0 0 26px -10px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 24px -6px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
         }
-        html[data-dsh-effort="1"] .dsh-season-effort {
-          box-shadow: 0 0 0 1px var(--dsh-accent-border, var(--dsh-accent-soft)), 0 0 14px -2px var(--dsh-accent-soft) !important;
-          border-radius: 999px;
-          transition: box-shadow 0.3s ease;
-        }
         html[data-dsh-effort="1"] .dsh-season-effort [aria-checked="true"],
         html[data-dsh-effort="1"] .dsh-season-effort [aria-selected="true"],
         html[data-dsh-effort="1"] .dsh-season-effort [aria-pressed="true"],
@@ -2455,8 +2450,7 @@ window.__ModuleLoader__.load({
         html[data-dsh-effort="1"] .dsh-season-effort [data-state="active"] {
           background: var(--dsh-accent-soft) !important;
           color: var(--dsh-accent) !important;
-          box-shadow: 0 0 10px -2px var(--dsh-accent-glow, var(--dsh-accent-soft));
-          transition: background 220ms ease, color 220ms ease, box-shadow 220ms ease;
+          transition: background 220ms ease, color 220ms ease;
         }
         html[data-dsh-effort-slider="1"] .dsh-effort-enhanced {
           position: relative;
