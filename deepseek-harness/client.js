@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.1.1'
+    const PLUGIN_VERSION = '2.1.2'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -2768,9 +2768,33 @@ window.__ModuleLoader__.load({
           box-shadow: 0 0 8px 2px var(--sc, var(--dsh-accent, #60a5fa));
           animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+        .dsh-effort-popup-card {
+          display: flex; flex-direction: column; gap: 8px;
+          padding: 8px 10px 6px; min-width: 210px; box-sizing: border-box;
+          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+        }
+        .dsh-effort-popup-head {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          font-size: 11.5px; opacity: 0.85;
+        }
+        .dsh-effort-popup-val {
+          font-weight: 700; color: var(--effort-c, var(--dsh-accent, #60a5fa));
+          padding: 1px 8px; border-radius: 999px;
+          background: var(--dsh-accent-soft, rgba(96,165,250,0.16));
+          border: 1px solid var(--dsh-accent-border, rgba(96,165,250,0.32));
+        }
+        .dsh-effort-popup-ticks {
+          display: flex; align-items: center; justify-content: space-between; gap: 4px;
+          font-size: 10.5px; opacity: 0.62; padding: 0 2px;
+        }
         .dsh-effort-slider[data-in-popup="1"] {
-          display: flex; width: calc(100% - 16px); min-width: 156px;
-          margin: 6px 8px 8px; box-sizing: border-box;
+          display: flex; width: 100%; min-width: 186px;
+          margin: 0; box-sizing: border-box;
+        }
+        html[data-dsh-effort-slider="1"] [data-dsh-popup-replaced="1"] > :not(.dsh-effort-popup-card) {
+          position: absolute !important; width: 1px !important; height: 1px !important;
+          opacity: 0 !important; pointer-events: none !important; overflow: hidden !important;
+          clip-path: inset(50%) !important; margin: 0 !important; padding: 0 !important;
         }
         .dsh-effort-popup-pill {
           position: absolute; left: 4px; right: 4px; top: 0; height: 28px;
@@ -2953,15 +2977,23 @@ window.__ModuleLoader__.load({
       }
 
       // 弹出式菜单（Popover/Dropdown）内的推理/思考等级：
-      // 在菜单顶部直接嵌入可丝滑拖动的滑杆（拦截冒泡防止拖动误关弹窗），松手时直接触发对应原生选项的 click() 确保 100% 生效；同时保留下方原选项与平滑滑动高亮条。
+      // 默认把整个选项列表视觉替换为纯滑杆卡片（保留真实 DOM 选项以便松手时直调原生 click() 100% 生效）。
       function attachPopupSlidingHighlight(menuEl, readPrefs) {
-        const prevPos = menuEl.style.position
-        try {
-          if (getComputedStyle(menuEl).position === 'static') menuEl.style.position = 'relative'
-        } catch {}
-        const pill = document.createElement('div')
-        pill.className = 'dsh-effort-popup-pill'
-        menuEl.appendChild(pill)
+        const card = document.createElement('div')
+        card.className = 'dsh-effort-popup-card'
+        const stopProp = e => { e.stopPropagation?.() }
+        card.addEventListener('pointerdown', stopProp)
+        card.addEventListener('mousedown', stopProp)
+        card.addEventListener('mouseup', stopProp)
+        card.addEventListener('click', stopProp)
+
+        const head = document.createElement('div')
+        head.className = 'dsh-effort-popup-head'
+        const titleEl = document.createElement('span')
+        titleEl.textContent = '思考等级'
+        const valEl = document.createElement('span')
+        valEl.className = 'dsh-effort-popup-val'
+        head.append(titleEl, valEl)
 
         const popupAdapter = {
           kind: 'popup-menu',
@@ -2980,61 +3012,48 @@ window.__ModuleLoader__.load({
         }
         const slider = buildEffortSlider(popupAdapter, readPrefs)
         slider.el.setAttribute('data-in-popup', '1')
-        try { menuEl.insertBefore(slider.el, menuEl.firstChild) } catch { menuEl.appendChild(slider.el) }
 
-        const moveTo = btn => {
-          if (!btn || !menuEl.isConnected) return
-          const mr = menuEl.getBoundingClientRect()
-          const br = btn.getBoundingClientRect()
-          if (br.height <= 0) return
-          const top = br.top - mr.top
-          pill.style.transform = `translateY(${top.toFixed(1)}px)`
-          pill.style.height = `${br.height.toFixed(1)}px`
-          pill.style.opacity = '1'
+        const ticksRow = document.createElement('div')
+        ticksRow.className = 'dsh-effort-popup-ticks'
+        const firstLbl = document.createElement('span')
+        const lastLbl = document.createElement('span')
+        firstLbl.textContent = popupAdapter.labelOf(0)
+        lastLbl.textContent = popupAdapter.labelOf(Math.max(0, popupAdapter.count - 1))
+        ticksRow.append(firstLbl, lastLbl)
+
+        card.append(head, slider.el, ticksRow)
+        try { menuEl.insertBefore(card, menuEl.firstChild) } catch { menuEl.appendChild(card) }
+
+        const syncHead = () => {
+          const curText = slider.el.getAttribute('aria-valuetext') || popupAdapter.labelOf(popupAdapter.getIndex())
+          valEl.textContent = curText
+          const c = slider.el.style.getPropertyValue('--effort-c')
+          if (c) valEl.style.color = c
+          if (readPrefs().effortHideOriginal !== false) menuEl.setAttribute('data-dsh-popup-replaced', '1')
+          else menuEl.removeAttribute('data-dsh-popup-replaced')
         }
-        const syncActive = () => {
-          slider.update()
-          const btns = readEffortButtons(menuEl)
-          const idx = readActiveIndex(btns)
-          if (idx >= 0) moveTo(btns[idx])
-        }
-        const onOver = e => {
-          const btns = readEffortButtons(menuEl)
-          const hit = btns.find(b => b === e.target || (typeof b.contains === 'function' && b.contains(e.target)))
-          if (hit) moveTo(hit)
-        }
-        const onDown = e => {
-          if (readPrefs().effortParticles === false) return
-          const btns = readEffortButtons(menuEl)
-          const idx = btns.findIndex(b => b === e.target || (typeof b.contains === 'function' && b.contains(e.target)))
-          if (idx < 0) return
-          const color = effortLevelColor(idx, btns.length)
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2 + Math.random() * 0.5
-            const dist = 10 + Math.random() * 18
-            const s = document.createElement('span')
-            s.className = 'dsh-effort-float-spark'
-            s.style.left = `${e.clientX}px`
-            s.style.top = `${e.clientY}px`
-            s.style.setProperty('--sc', color)
-            s.style.setProperty('--dx', `${(Math.cos(a) * dist).toFixed(1)}px`)
-            s.style.setProperty('--dy', `${(Math.sin(a) * dist).toFixed(1)}px`)
-            document.body.appendChild(s)
-            setTimeout(() => s.remove(), 540)
-          }
-        }
-        menuEl.addEventListener('pointerover', onOver, { passive: true })
-        menuEl.addEventListener('pointerdown', onDown, { passive: true })
-        syncActive()
+        slider.el.addEventListener('pointermove', syncHead)
+        slider.el.addEventListener('pointerdown', syncHead)
+        slider.el.addEventListener('pointerup', syncHead)
+        syncHead()
+
         return {
-          el: slider.el,
-          update: syncActive,
+          el: card,
+          update() {
+            slider.update()
+            syncHead()
+          },
           destroy() {
-            menuEl.removeEventListener('pointerover', onOver)
-            menuEl.removeEventListener('pointerdown', onDown)
+            menuEl.removeAttribute('data-dsh-popup-replaced')
+            card.removeEventListener('pointerdown', stopProp)
+            card.removeEventListener('mousedown', stopProp)
+            card.removeEventListener('mouseup', stopProp)
+            card.removeEventListener('click', stopProp)
+            slider.el.removeEventListener('pointermove', syncHead)
+            slider.el.removeEventListener('pointerdown', syncHead)
+            slider.el.removeEventListener('pointerup', syncHead)
             slider.destroy()
-            pill.remove()
-            if (!prevPos) menuEl.style.position = ''
+            card.remove()
           },
         }
       }
