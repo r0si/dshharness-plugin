@@ -269,8 +269,18 @@ if (!plugin) {
 // ── Fake ctx to run the plugin ────────────────────────────────────────────
 const effects = []
 const sections = []
+let overrideCalls = 0
+let overrideTokensLast = null
+let overrideDisposed = 0
 const ctx = {
   effect(fn) { const d = fn(); effects.push(d) },
+  theme: {
+    overrideTokens(id, tokens) {
+      overrideCalls++
+      overrideTokensLast = tokens
+      return () => { overrideDisposed++ }
+    },
+  },
   slots: {
     inject(name, fn) { fn() },
     register(info, render) { sections.push({ info, render }) },
@@ -388,7 +398,9 @@ for (const fn of keydown) fn({ ctrlKey: true, shiftKey: true, key: 'S', preventD
 await runFrames(8, 3000)
 
 // dispose everything
+check(overrideCalls >= 1 && Boolean(overrideTokensLast && overrideTokensLast['--dsw-alias-bg-base'] && overrideTokensLast['--dsw-alias-brand-primary']), `native DSH theme tokens applied via ctx.theme.overrideTokens (${overrideCalls} calls)`)
 for (const d of effects) if (typeof d === 'function') d()
+check(overrideDisposed >= 1, 'native DSH theme token override disposed cleanly')
 check(document.body.children.length === 0, 'engine removes all injected DOM nodes on dispose')
 
 if (failures.length) {

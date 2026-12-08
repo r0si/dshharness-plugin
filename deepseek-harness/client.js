@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '1.6.1'
+    const PLUGIN_VERSION = '2.0.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -127,6 +127,8 @@ window.__ModuleLoader__.load({
     const DEFAULT_PREFS = {
       enabled: true,
       theme: 'auto',
+      nativeSkin: true,
+      glass: true,
       frost: true,
       drift: true,
       density: 42,
@@ -147,6 +149,163 @@ window.__ModuleLoader__.load({
       updateUrl: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
       autoCheck: true,
       lastCheckAt: 0,
+    }
+
+    // 13 套季节/节日原生全界面配色（深色 + 浅色）：覆盖 DSH 官方 --dsw-alias-* 语义 Token
+    const THEME_SKINS = {
+      sakura: {
+        dark:  { bgBase: '#140f17', bgSurface: '#1c1521', bgElevated: '#251c2c', bgHover: '#30243a', border: 'rgba(249,168,212,0.14)', borderStrong: 'rgba(249,168,212,0.28)', fg: '#f7edf4', fg2: '#bfa9b9', accent: '#f472b6', accentHover: '#f9a8d4', accentSoft: 'rgba(244,114,182,0.18)', glassSurface: 'rgba(28,21,33,0.78)', glassElevated: 'rgba(37,28,44,0.82)' },
+        light: { bgBase: '#fff7fa', bgSurface: '#fceef4', bgElevated: '#ffffff', bgHover: '#f7dfe9', border: 'rgba(219,39,119,0.12)', borderStrong: 'rgba(219,39,119,0.26)', fg: '#2b1822', fg2: '#755365', accent: '#db2777', accentHover: '#be185d', accentSoft: 'rgba(219,39,119,0.12)', glassSurface: 'rgba(252,238,244,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      summer: {
+        dark:  { bgBase: '#0b1517', bgSurface: '#111f23', bgElevated: '#172a2f', bgHover: '#1f373d', border: 'rgba(74,222,128,0.14)', borderStrong: 'rgba(74,222,128,0.28)', fg: '#e9f6f2', fg2: '#96b5ae', accent: '#4ade80', accentHover: '#86efac', accentSoft: 'rgba(74,222,128,0.16)', glassSurface: 'rgba(17,31,35,0.78)', glassElevated: 'rgba(23,42,47,0.82)' },
+        light: { bgBase: '#f3fbf7', bgSurface: '#e7f5ee', bgElevated: '#ffffff', bgHover: '#d7eee2', border: 'rgba(22,163,74,0.13)', borderStrong: 'rgba(22,163,74,0.26)', fg: '#13261d', fg2: '#4c6d5d', accent: '#16a34a', accentHover: '#15803d', accentSoft: 'rgba(22,163,74,0.12)', glassSurface: 'rgba(231,245,238,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      autumn: {
+        dark:  { bgBase: '#17110d', bgSurface: '#211812', bgElevated: '#2c2018', bgHover: '#38291f', border: 'rgba(251,146,60,0.15)', borderStrong: 'rgba(251,146,60,0.30)', fg: '#f7efe8', fg2: '#bfa898', accent: '#fb923c', accentHover: '#fdba74', accentSoft: 'rgba(251,146,60,0.18)', glassSurface: 'rgba(33,24,18,0.78)', glassElevated: 'rgba(44,32,24,0.82)' },
+        light: { bgBase: '#fdf8f3', bgSurface: '#f6ebe0', bgElevated: '#ffffff', bgHover: '#eedcc9', border: 'rgba(234,88,12,0.13)', borderStrong: 'rgba(234,88,12,0.26)', fg: '#2b1b11', fg2: '#755844', accent: '#ea580c', accentHover: '#c2410c', accentSoft: 'rgba(234,88,12,0.12)', glassSurface: 'rgba(246,235,224,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      winter: {
+        dark:  { bgBase: '#0c131d', bgSurface: '#121c2b', bgElevated: '#192639', bgHover: '#22334c', border: 'rgba(122,184,245,0.15)', borderStrong: 'rgba(122,184,245,0.30)', fg: '#ebf3fc', fg2: '#9ab0c9', accent: '#7ab8f5', accentHover: '#a5cff9', accentSoft: 'rgba(122,184,245,0.18)', glassSurface: 'rgba(18,28,43,0.78)', glassElevated: 'rgba(25,38,57,0.82)' },
+        light: { bgBase: '#f4f9ff', bgSurface: '#e8f1fc', bgElevated: '#ffffff', bgHover: '#d8e7f9', border: 'rgba(37,99,235,0.12)', borderStrong: 'rgba(37,99,235,0.24)', fg: '#122033', fg2: '#4e6480', accent: '#2563eb', accentHover: '#1d4ed8', accentSoft: 'rgba(37,99,235,0.11)', glassSurface: 'rgba(232,241,252,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      lunar: {
+        dark:  { bgBase: '#180d10', bgSurface: '#231317', bgElevated: '#2f1a1f', bgHover: '#3d2228', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#fbf0ec', fg2: '#c5a5a0', accent: '#f87171', accentHover: '#fbbf24', accentSoft: 'rgba(239,68,68,0.20)', glassSurface: 'rgba(35,19,23,0.78)', glassElevated: 'rgba(47,26,31,0.82)' },
+        light: { bgBase: '#fff8f5', bgSurface: '#fcedea', bgElevated: '#ffffff', bgHover: '#f7dad5', border: 'rgba(220,38,38,0.13)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#2d1414', fg2: '#7a5250', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 'rgba(220,38,38,0.12)', glassSurface: 'rgba(252,237,234,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      midautumn: {
+        dark:  { bgBase: '#0f1320', bgSurface: '#171c2e', bgElevated: '#20273e', bgHover: '#2a3350', border: 'rgba(253,224,71,0.15)', borderStrong: 'rgba(253,224,71,0.30)', fg: '#f6f3e8', fg2: '#b3b0a2', accent: '#fde047', accentHover: '#fef08a', accentSoft: 'rgba(253,224,71,0.16)', glassSurface: 'rgba(23,28,46,0.78)', glassElevated: 'rgba(32,39,62,0.82)' },
+        light: { bgBase: '#fdfbf2', bgSurface: '#f5f0dc', bgElevated: '#ffffff', bgHover: '#ece4c5', border: 'rgba(202,138,4,0.14)', borderStrong: 'rgba(202,138,4,0.28)', fg: '#262112', fg2: '#6d6448', accent: '#ca8a04', accentHover: '#a16207', accentSoft: 'rgba(202,138,4,0.12)', glassSurface: 'rgba(245,240,220,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      qixi: {
+        dark:  { bgBase: '#0f0d1e', bgSurface: '#18142e', bgElevated: '#211c3e', bgHover: '#2c2552', border: 'rgba(192,132,252,0.16)', borderStrong: 'rgba(192,132,252,0.32)', fg: '#f2edfc', fg2: '#afa5c9', accent: '#c084fc', accentHover: '#d8b4fe', accentSoft: 'rgba(192,132,252,0.18)', glassSurface: 'rgba(24,20,46,0.78)', glassElevated: 'rgba(33,28,62,0.82)' },
+        light: { bgBase: '#faf7ff', bgSurface: '#f0e9fe', bgElevated: '#ffffff', bgHover: '#e4d8fd', border: 'rgba(147,51,234,0.13)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#211533', fg2: '#645180', accent: '#9333ea', accentHover: '#7e22ce', accentSoft: 'rgba(147,51,234,0.12)', glassSurface: 'rgba(240,233,254,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      valentine: {
+        dark:  { bgBase: '#180e15', bgSurface: '#241520', bgElevated: '#301c2b', bgHover: '#3e2437', border: 'rgba(244,114,182,0.16)', borderStrong: 'rgba(244,114,182,0.32)', fg: '#fbedf4', fg2: '#c2a4b4', accent: '#f472b6', accentHover: '#fb7185', accentSoft: 'rgba(244,114,182,0.18)', glassSurface: 'rgba(36,21,32,0.78)', glassElevated: 'rgba(48,28,43,0.82)' },
+        light: { bgBase: '#fff6f9', bgSurface: '#fceaf1', bgElevated: '#ffffff', bgHover: '#f7d8e5', border: 'rgba(225,29,72,0.13)', borderStrong: 'rgba(225,29,72,0.26)', fg: '#2d1420', fg2: '#7a4f62', accent: '#e11d48', accentHover: '#be123c', accentSoft: 'rgba(225,29,72,0.12)', glassSurface: 'rgba(252,234,241,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      newyear: {
+        dark:  { bgBase: '#10121b', bgSurface: '#181c29', bgElevated: '#212638', bgHover: '#2b3248', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#f8f5ec', fg2: '#b6b1a3', accent: '#fbbf24', accentHover: '#fde047', accentSoft: 'rgba(251,191,36,0.18)', glassSurface: 'rgba(24,28,41,0.78)', glassElevated: 'rgba(33,38,56,0.82)' },
+        light: { bgBase: '#fefcf5', bgSurface: '#f6f0de', bgElevated: '#ffffff', bgHover: '#ece3c8', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#251e10', fg2: '#6c5f45', accent: '#d97706', accentHover: '#b45309', accentSoft: 'rgba(217,119,6,0.12)', glassSurface: 'rgba(246,240,222,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      christmas: {
+        dark:  { bgBase: '#0d1613', bgSurface: '#14211c', bgElevated: '#1c2d27', bgHover: '#253b33', border: 'rgba(248,196,112,0.16)', borderStrong: 'rgba(229,107,111,0.32)', fg: '#eef6f2', fg2: '#9fb5aa', accent: '#e56b6f', accentHover: '#f4a261', accentSoft: 'rgba(229,107,111,0.18)', glassSurface: 'rgba(20,33,28,0.78)', glassElevated: 'rgba(28,45,39,0.82)' },
+        light: { bgBase: '#f6fbf8', bgSurface: '#e9f3ed', bgElevated: '#ffffff', bgHover: '#daeae0', border: 'rgba(22,163,74,0.14)', borderStrong: 'rgba(220,38,38,0.26)', fg: '#14261c', fg2: '#4d6b5a', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 'rgba(220,38,38,0.12)', glassSurface: 'rgba(233,243,237,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      halloween: {
+        dark:  { bgBase: '#140e1c', bgSurface: '#1e152a', bgElevated: '#281d38', bgHover: '#35264a', border: 'rgba(245,158,11,0.16)', borderStrong: 'rgba(245,158,11,0.32)', fg: '#f6effb', fg2: '#b6a4c6', accent: '#f59e0b', accentHover: '#fbbf24', accentSoft: 'rgba(245,158,11,0.18)', glassSurface: 'rgba(30,21,42,0.78)', glassElevated: 'rgba(40,29,56,0.82)' },
+        light: { bgBase: '#fbf8ff', bgSurface: '#f1eafc', bgElevated: '#ffffff', bgHover: '#e5daf9', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#231630', fg2: '#66537a', accent: '#d97706', accentHover: '#b45309', accentSoft: 'rgba(217,119,6,0.12)', glassSurface: 'rgba(241,234,252,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      aurora: {
+        dark:  { bgBase: '#081317', bgSurface: '#0e1f26', bgElevated: '#152b34', bgHover: '#1d3945', border: 'rgba(52,211,153,0.16)', borderStrong: 'rgba(52,211,153,0.32)', fg: '#e8faf6', fg2: '#92b8b3', accent: '#34d399', accentHover: '#67e8f9', accentSoft: 'rgba(52,211,153,0.18)', glassSurface: 'rgba(14,31,38,0.76)', glassElevated: 'rgba(21,43,52,0.80)' },
+        light: { bgBase: '#f2fcf9', bgSurface: '#e3f6f0', bgElevated: '#ffffff', bgHover: '#d1efe6', border: 'rgba(5,150,105,0.13)', borderStrong: 'rgba(5,150,105,0.26)', fg: '#0f2622', fg2: '#466c65', accent: '#059669', accentHover: '#047857', accentSoft: 'rgba(5,150,105,0.12)', glassSurface: 'rgba(227,246,240,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+      plumrain: {
+        dark:  { bgBase: '#0e151d', bgSurface: '#15202b', bgElevated: '#1d2b39', bgHover: '#26384a', border: 'rgba(56,189,248,0.15)', borderStrong: 'rgba(56,189,248,0.28)', fg: '#eaf2f8', fg2: '#95adc2', accent: '#38bdf8', accentHover: '#7dd3fc', accentSoft: 'rgba(56,189,248,0.17)', glassSurface: 'rgba(21,32,43,0.78)', glassElevated: 'rgba(29,43,57,0.82)' },
+        light: { bgBase: '#f3f8fb', bgSurface: '#e6eff6', bgElevated: '#ffffff', bgHover: '#d7e6f1', border: 'rgba(2,132,199,0.13)', borderStrong: 'rgba(2,132,199,0.25)', fg: '#142330', fg2: '#4d6578', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 'rgba(2,132,199,0.12)', glassSurface: 'rgba(230,239,246,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+      },
+    }
+
+    // 运行时扫描页面加载的样式表，自动发现当前 DSH 版本实际定义的所有 --dsw-alias-* 语义 Token
+    let cachedDswTokens = null
+    function discoverDswTokens() {
+      if (cachedDswTokens) return cachedDswTokens
+      const found = new Set()
+      try {
+        for (const sheet of Array.from(document.styleSheets || [])) {
+          let rules
+          try { rules = sheet.cssRules } catch { continue }
+          if (!rules) continue
+          for (const rule of Array.from(rules)) {
+            const st = rule && rule.style
+            if (!st) continue
+            for (let i = 0; i < st.length; i++) {
+              const name = st[i]
+              if (name && (name.startsWith('--dsw-alias-') || name.startsWith('--dsw-bg-') || name.startsWith('--dsw-brand-'))) {
+                found.add(name)
+              }
+            }
+          }
+        }
+      } catch {}
+      cachedDswTokens = Array.from(found)
+      return cachedDswTokens
+    }
+
+    function buildNativeTokenOverrides(themeId, dark, glass) {
+      const entry = THEME_SKINS[themeId] || THEME_SKINS.winter
+      const s = dark ? entry.dark : entry.light
+      const surface = glass ? s.glassSurface : s.bgSurface
+      const elevated = glass ? s.glassElevated : s.bgElevated
+      // 1. 标准核心语义 Token（兼顾各版本 DSH）
+      const tokens = {
+        '--dsw-alias-bg-base': s.bgBase,
+        '--dsw-alias-bg-page': s.bgBase,
+        '--dsw-alias-bg-canvas': s.bgBase,
+        '--dsw-alias-bg-primary': s.bgBase,
+        '--dsw-alias-bg-layer-0': s.bgBase,
+        '--dsw-alias-bg-layer-1': surface,
+        '--dsw-alias-bg-layer-2': elevated,
+        '--dsw-alias-bg-layer-3': s.bgHover,
+        '--dsw-alias-bg-secondary': surface,
+        '--dsw-alias-bg-subtle': surface,
+        '--dsw-alias-bg-sidebar': surface,
+        '--dsw-alias-bg-sider': surface,
+        '--dsw-alias-bg-elevated': elevated,
+        '--dsw-alias-bg-card': elevated,
+        '--dsw-alias-bg-input': elevated,
+        '--dsw-alias-bg-composer': elevated,
+        '--dsw-alias-bg-popover': elevated,
+        '--dsw-alias-bg-float': elevated,
+        '--dsw-alias-bg-hover': s.bgHover,
+        '--dsw-alias-bg-active': s.accentSoft,
+        '--dsw-alias-border-primary': s.borderStrong,
+        '--dsw-alias-border-secondary': s.border,
+        '--dsw-alias-border-subtle': s.border,
+        '--dsw-alias-border-l1': s.border,
+        '--dsw-alias-border-l2': s.borderStrong,
+        '--dsw-alias-border-focus': s.accent,
+        '--dsw-alias-brand-primary': s.accent,
+        '--dsw-alias-brand-primary-hover': s.accentHover,
+        '--dsw-alias-brand-primary-active': s.accent,
+        '--dsw-alias-brand-primary-soft': s.accentSoft,
+        '--dsw-alias-brand-bg': s.accent,
+        '--dsw-alias-brand-text': s.accent,
+        '--dsw-alias-interactive-primary': s.accent,
+        '--dsw-alias-interactive-bg-hover': s.bgHover,
+        '--dsw-alias-interactive-bg-selected': s.accentSoft,
+        '--dsw-alias-label-primary': s.fg,
+        '--dsw-alias-label-secondary': s.fg2,
+        '--dsw-alias-text-primary': s.fg,
+        '--dsw-alias-text-secondary': s.fg2,
+        '--dsw-alias-scrollbar-thumb': s.borderStrong,
+        '--dsw-alias-scrollbar-thumb-hover': s.accent,
+      }
+      // 2. 动态匹配当前客户端样式表中实际存在的所有 --dsw-alias-* Token，确保不同版本 DSH 都能 100% 命中
+      for (const name of discoverDswTokens()) {
+        if (tokens[name]) continue
+        const low = name.toLowerCase()
+        if (low.includes('danger') || low.includes('error') || low.includes('warn') || low.includes('success') || low.includes('red') || low.includes('green') || low.includes('code') || low.includes('syntax')) continue
+        if (low.includes('brand') || low.includes('accent')) {
+          if (low.includes('soft') || low.includes('subtle') || low.includes('tint') || low.includes('light')) tokens[name] = s.accentSoft
+          else if (low.includes('hover')) tokens[name] = s.accentHover
+          else if (!low.includes('on-') && !low.includes('inverse')) tokens[name] = s.accent
+        } else if (low.includes('scrollbar')) {
+          if (low.includes('thumb')) tokens[name] = low.includes('hover') ? s.accent : s.borderStrong
+        } else if (low.includes('border') || low.includes('divider') || low.includes('stroke')) {
+          if (low.includes('focus') || low.includes('active') || low.includes('brand')) tokens[name] = s.accent
+          else if (low.includes('strong') || low.includes('hover') || low.includes('l2')) tokens[name] = s.borderStrong
+          else tokens[name] = s.border
+        } else if (low.includes('bg') || low.includes('surface') || low.includes('fill')) {
+          if (low.includes('hover') || low.includes('pressed')) tokens[name] = s.bgHover
+          else if (low.includes('selected') || low.includes('active')) tokens[name] = s.accentSoft
+          else if (low.includes('base') || low.includes('page') || low.includes('canvas') || low.includes('layer-0') || low.includes('root')) tokens[name] = s.bgBase
+          else if (low.includes('elevated') || low.includes('card') || low.includes('input') || low.includes('composer') || low.includes('modal') || low.includes('popover') || low.includes('float') || low.includes('layer-2') || low.includes('layer-3')) tokens[name] = elevated
+          else if (low.includes('sider') || low.includes('sidebar') || low.includes('subtle') || low.includes('secondary') || low.includes('layer-1') || low.includes('muted')) tokens[name] = surface
+        }
+      }
+      return { skin: s, tokens }
     }
 
     function loadPrefs() {
@@ -170,6 +329,8 @@ window.__ModuleLoader__.load({
     function isDarkMode() {
       const html = document.documentElement
       const body = document.body
+      // DeepSeek Harness 官方深色主题标记
+      if (body && (body.getAttribute?.('data-ds-dark-theme') != null || body.classList?.contains('ds-dark-theme'))) return true
       const themeAttr = (html.getAttribute('data-theme') || body?.getAttribute('data-theme') || '').toLowerCase()
       if (themeAttr.includes('dark')) return true
       if (themeAttr.includes('light')) return false
@@ -508,18 +669,12 @@ window.__ModuleLoader__.load({
       ]
       for (const c of corners) {
         const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.rad)
-        g.addColorStop(0, `rgba(${pal.mist}, ${c.a})`)
-        g.addColorStop(0.55, `rgba(${pal.mist}, ${c.a * 0.35})`)
+        g.addColorStop(0, `rgba(${pal.mist}, ${c.a * 0.85})`)
+        g.addColorStop(0.55, `rgba(${pal.mist}, ${c.a * 0.28})`)
         g.addColorStop(1, `rgba(${pal.mist}, 0)`)
         ctx.fillStyle = g
         ctx.fillRect(0, padTop, width, height)
       }
-
-      ctx.strokeStyle = pal.rim
-      ctx.lineWidth = 1.35
-      ctx.beginPath()
-      ctx.roundRect(0.65, padTop + 0.65, width - 1.3, height - 1.3, radii)
-      ctx.stroke()
 
       ctx.restore()
     }
@@ -1737,7 +1892,7 @@ window.__ModuleLoader__.load({
 
     // ── Main Engine ─────────────────────────────────────────────────────────
 
-    function startEngine(getPrefs, onPrefsChange) {
+    function startEngine(getPrefs, onPrefsChange, hostCtx) {
       let disposed = false
       let rafId = 0
 
@@ -2244,6 +2399,11 @@ window.__ModuleLoader__.load({
       themingStyle.id = 'dsh-season-theming'
       themingStyle.textContent = THEMING_CSS
       document.head.appendChild(themingStyle)
+
+      const nativeSkinStyle = document.createElement('style')
+      nativeSkinStyle.id = 'dsh-season-native-skin'
+      document.head.appendChild(nativeSkinStyle)
+      let disposeNativeTokens = null
 
       const EFFORT_LABEL = /(推理|思考|思维)(等级|强度|程度|深度|力度|模式)|reasoning\s*(effort|level)|thinking\s*(effort|level|budget)|^effort$/i
       const EFFORT_LEVELS = /^(off|none|minimal|min|low|medium|med|mid|normal|standard|balanced|high|xhigh|max|ultra|auto|default|关闭|无|极低|低|较弱|弱|轻|中|中等|均衡|标准|默认|自动|高|较强|强|极高|最高|深度|极致)$/i
@@ -3253,17 +3413,66 @@ window.__ModuleLoader__.load({
         }
       }
 
-      function applyTheming(prefs, themeId) {
+      function applyNativeSkin(themeId, dark, enabled, glass) {
+        if (typeof disposeNativeTokens === 'function') {
+          try { disposeNativeTokens() } catch {}
+          disposeNativeTokens = null
+        }
+        if (!enabled) {
+          nativeSkinStyle.textContent = ''
+          return
+        }
+        const { skin, tokens } = buildNativeTokenOverrides(themeId, dark, glass)
+        // 1. 优先调用 DSH 官方主题服务扩展点 ctx.theme.overrideTokens（如可用）
+        const themeSvc = hostCtx && hostCtx.theme
+        if (themeSvc && typeof themeSvc.overrideTokens === 'function') {
+          try {
+            const ret = themeSvc.overrideTokens('dsh-seasonal-themes', tokens)
+            if (typeof ret === 'function') disposeNativeTokens = ret
+            else if (ret && typeof ret.dispose === 'function') disposeNativeTokens = () => ret.dispose()
+          } catch {}
+        }
+        // 2. 同时通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token 与底色/毛玻璃质感，确保全界面原生融为一体
+        const decls = Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')
+        const glassCss = glass
+          ? `
+html[data-dsh-skin="1"] .dsh-season-composer {
+  background: ${skin.glassElevated} !important;
+  backdrop-filter: blur(14px) saturate(1.18) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.18) !important;
+}`
+          : ''
+        nativeSkinStyle.textContent = `
+:root[data-dsh-skin="1"],
+:root[data-dsh-skin="1"] body,
+:root[data-dsh-skin="1"] body[data-ds-dark-theme] {
+${decls}
+  --border-subtle: ${skin.border};
+}
+:root[data-dsh-skin="1"] body {
+  background-color: ${skin.bgBase} !important;
+  color: ${skin.fg};
+  transition: background-color 360ms ease, color 260ms ease;
+}
+${glassCss}
+`
+      }
+
+      function applyTheming(prefs, themeId, dark) {
         const root = document.documentElement
         const on = !!prefs.enabled
         const tint = on && prefs.tint !== false
+        const nativeSkinOn = on && prefs.nativeSkin !== false
+        const glassOn = nativeSkinOn && prefs.glass !== false
         const effortThemeOn = on && prefs.effortTheme !== false
         const effortSliderOn = on && prefs.effortSlider !== false
         const effortAny = effortThemeOn || effortSliderOn
-        const key = `${themeId}|${tint}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
+        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
         if (key !== themingKey) {
           themingKey = key
-          const accent = (THEME_MAP[themeId] || THEMES[1]).accent
+          const skinEntry = THEME_SKINS[themeId] || THEME_SKINS.winter
+          const skinPal = dark ? skinEntry.dark : skinEntry.light
+          const accent = skinPal.accent || (THEME_MAP[themeId] || THEMES[1]).accent
           const hex = accent.replace('#', '')
           const rgb = `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`
           root.style.setProperty('--dsh-accent', accent)
@@ -3272,7 +3481,9 @@ window.__ModuleLoader__.load({
           root.style.setProperty('--dsh-accent-glow', `rgba(${rgb}, 0.38)`)
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
+          root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
           root.setAttribute('data-dsh-effort', effortThemeOn ? '1' : '0')
+          applyNativeSkin(themeId, dark, nativeSkinOn, glassOn)
           toggleBtn.style.borderColor = `rgba(${rgb}, 0.36)`
           toggleBtn.style.background = `rgba(${rgb}, 0.12)`
           toggleBtn.style.color = accent
@@ -3303,7 +3514,12 @@ window.__ModuleLoader__.load({
         if (effortSlider) { effortSlider.destroy(); effortSlider = null }
         if (effortSliderContainer) effortSliderContainer.removeAttribute('data-dsh-effort-source')
         effortSliderContainer = null
+        if (typeof disposeNativeTokens === 'function') {
+          try { disposeNativeTokens() } catch {}
+          disposeNativeTokens = null
+        }
         themingStyle.remove()
+        nativeSkinStyle.remove()
         effortStyle.remove()
         clearSplash()
         startupFx.active = false
@@ -3316,6 +3532,7 @@ window.__ModuleLoader__.load({
         root.style.removeProperty('--dsh-accent-glow')
         root.removeAttribute('data-dsh-season')
         root.removeAttribute('data-dsh-tint')
+        root.removeAttribute('data-dsh-skin')
         root.removeAttribute('data-dsh-effort')
         root.removeAttribute('data-dsh-effort-slider')
       }
@@ -3368,8 +3585,13 @@ window.__ModuleLoader__.load({
         const opStr = String(Number((baseOp * (0.25 + 0.75 * themeFade)).toFixed(3)))
         if (snowCanvas.style.opacity !== opStr) snowCanvas.style.opacity = opStr
         const themeId = prefs.theme === 'auto' || !THEME_MAP[prefs.theme] ? cachedAutoTheme : prefs.theme
+        if (now - lastDarkCheck > 600) {
+          lastDarkCheck = now
+          cachedDark = isDarkMode()
+        }
+        const dark = cachedDark
         syncVisibility(prefs, themeId)
-        applyTheming(prefs, themeId)
+        applyTheming(prefs, themeId, dark)
         if (!prefs.enabled) return
 
         if (prefs.adaptive !== false) {
@@ -3417,11 +3639,6 @@ window.__ModuleLoader__.load({
         syncParticles(Math.max(10, Math.round(surgeTarget * perfQuality)), themeId)
         const reduced = reduceMotionMQ && reduceMotionMQ.matches ? 0.35 : 1 // 尊重系统「减少动态效果」
         const speedMul = Math.max(0.3, Math.min(2.5, Number(prefs.speed) || 1.0)) * reduced * (1 + 1.7 * surgeI)
-        if (now - lastDarkCheck > 600) {
-          lastDarkCheck = now
-          cachedDark = isDarkMode()
-        }
-        const dark = cachedDark
         const tSec = now / 1000
 
         if (now - lastBoxScan > 120) {
@@ -4035,6 +4252,8 @@ window.__ModuleLoader__.load({
           )
         }),
         toggle('enabled', '开启特效', '全窗口 60 FPS 动态粒子特效'),
+        toggle('nativeSkin', '原生全界面换肤', '接入 DSH 官方 --dsw-alias-* 语义 Token，让背景、侧边栏、卡片、输入框、强调色与滚动条真正随季节主题整体换肤（支持深浅色）'),
+        toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊，让主题背景光雾自然透出'),
         toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
         toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),
@@ -4255,7 +4474,7 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => {
         if (!document.body) return () => {}
-        return startEngine(() => currentPrefs, updatePrefs)
+        return startEngine(() => currentPrefs, updatePrefs, ctx)
       }, 'seasonal-themes: seasonal canvas overlay')
 
       ctx.slots.inject('settings.section', () => ctx.slots.register({
