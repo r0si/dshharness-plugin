@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.3.0'
+    const PLUGIN_VERSION = '2.4.0'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -151,6 +151,7 @@ window.__ModuleLoader__.load({
       interact: true,
       adaptive: true,
       ambient: true,
+      scenic: true,
       surge: true,
       quickActions: true,
       updateUrl: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
@@ -1487,8 +1488,234 @@ window.__ModuleLoader__.load({
       return c
     }
 
-    // 静态底色：顶部/底部光雾 + 四角暗角，尺寸/主题/明暗不变时直接复用
-    function buildAmbientBase(viewW, viewH, dark, themeId) {
+    // ── 13 套主题专属「远景剪影 + 流动光影画卷」（离屏缓存一次，每帧仅一次 drawImage） ──
+    function drawRidge(g, w, h, baseY, amp, freq, phase, color, rimColor) {
+      g.save()
+      g.beginPath()
+      g.moveTo(0, h)
+      const steps = 42
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps
+        const x = t * w
+        const y = baseY - Math.sin(t * Math.PI * freq + phase) * amp - Math.sin(t * Math.PI * freq * 2.3 + phase * 1.7) * (amp * 0.36)
+        g.lineTo(x, y)
+      }
+      g.lineTo(w, h)
+      g.closePath()
+      g.fillStyle = color
+      g.fill()
+      if (rimColor) {
+        g.beginPath()
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps
+          const x = t * w
+          const y = baseY - Math.sin(t * Math.PI * freq + phase) * amp - Math.sin(t * Math.PI * freq * 2.3 + phase * 1.7) * (amp * 0.36)
+          if (i === 0) g.moveTo(x, y)
+          else g.lineTo(x, y)
+        }
+        g.strokeStyle = rimColor
+        g.lineWidth = 1.2
+        g.stroke()
+      }
+      g.restore()
+    }
+
+    function drawPineTree(g, x, baseY, h, color) {
+      g.save()
+      g.fillStyle = color
+      for (let tier = 0; tier < 3; tier++) {
+        const ty = baseY - h * (0.28 + tier * 0.25)
+        const tw = h * (0.34 - tier * 0.08)
+        const th = h * 0.42
+        g.beginPath()
+        g.moveTo(x, ty - th)
+        g.lineTo(x - tw, ty)
+        g.lineTo(x + tw, ty)
+        g.closePath()
+        g.fill()
+      }
+      g.restore()
+    }
+
+    function drawScenicBackdrop(g, w, h, dark, themeId) {
+      const a = dark ? 1 : 0.72
+      g.save()
+      if (themeId === 'winter' || themeId === 'christmas') {
+        // 雪岭远山 + 两侧松林剪影（圣诞附带暖光小屋微点）
+        drawRidge(g, w, h, h * 0.84, h * 0.11, 1.8, 0.5, dark ? `rgba(18, 34, 58, ${0.32 * a})` : `rgba(130, 168, 210, ${0.18 * a})`, dark ? 'rgba(186, 224, 255, 0.14)' : 'rgba(255, 255, 255, 0.35)')
+        drawRidge(g, w, h, h * 0.91, h * 0.075, 2.4, 2.1, dark ? `rgba(11, 22, 38, ${0.44 * a})` : `rgba(104, 146, 192, ${0.22 * a})`, dark ? 'rgba(160, 212, 255, 0.12)' : 'rgba(255, 255, 255, 0.28)')
+        const pineCol = dark ? 'rgba(10, 22, 34, 0.52)' : 'rgba(72, 108, 140, 0.24)'
+        for (const [px, ph] of [[0.04, 0.13], [0.09, 0.17], [0.14, 0.11], [0.86, 0.12], [0.91, 0.18], [0.96, 0.14]]) {
+          drawPineTree(g, w * px, h, h * ph, pineCol)
+        }
+        if (themeId === 'christmas') {
+          // 暖光小屋窗点
+          for (const [wx, wy] of [[0.885, 0.945], [0.896, 0.945], [0.072, 0.955]]) {
+            const glow = g.createRadialGradient(w * wx, h * wy, 0, w * wx, h * wy, 14)
+            glow.addColorStop(0, 'rgba(255, 216, 128, 0.72)')
+            glow.addColorStop(1, 'rgba(255, 190, 90, 0)')
+            g.fillStyle = glow
+            g.beginPath()
+            g.arc(w * wx, h * wy, 14, 0, Math.PI * 2)
+            g.fill()
+          }
+        }
+      } else if (themeId === 'sakura') {
+        // 远山薄雾 + 右上角斜探樱花枝影
+        drawRidge(g, w, h, h * 0.88, h * 0.09, 1.5, 0.9, dark ? `rgba(48, 26, 52, ${0.30 * a})` : `rgba(232, 164, 194, ${0.16 * a})`, null)
+        drawRidge(g, w, h, h * 0.94, h * 0.055, 2.2, 2.6, dark ? `rgba(34, 18, 38, ${0.38 * a})` : `rgba(218, 142, 178, ${0.18 * a})`, null)
+        g.strokeStyle = dark ? 'rgba(128, 82, 106, 0.30)' : 'rgba(148, 92, 114, 0.22)'
+        g.lineWidth = 3.2
+        g.lineCap = 'round'
+        g.beginPath()
+        g.moveTo(w + 10, h * 0.08)
+        g.quadraticCurveTo(w * 0.86, h * 0.16, w * 0.74, h * 0.24)
+        g.moveTo(w * 0.88, h * 0.15)
+        g.quadraticCurveTo(w * 0.82, h * 0.24, w * 0.78, h * 0.31)
+        g.stroke()
+        const blooms = [[0.92, 0.12, 22], [0.85, 0.17, 26], [0.78, 0.22, 18], [0.74, 0.24, 14], [0.81, 0.27, 17], [0.95, 0.19, 16]]
+        for (const [bx, by, br] of blooms) {
+          const bg = g.createRadialGradient(w * bx, h * by, 0, w * bx, h * by, br)
+          bg.addColorStop(0, dark ? 'rgba(255, 196, 222, 0.22)' : 'rgba(244, 143, 177, 0.22)')
+          bg.addColorStop(1, 'rgba(255, 196, 222, 0)')
+          g.fillStyle = bg
+          g.beginPath()
+          g.arc(w * bx, h * by, br, 0, Math.PI * 2)
+          g.fill()
+        }
+      } else if (themeId === 'summer') {
+        // 夏夜远丘 + 静谧湖面倒影 + 荷叶芦苇剪影
+        drawRidge(g, w, h, h * 0.84, h * 0.08, 1.6, 1.2, dark ? `rgba(14, 42, 46, ${0.38 * a})` : `rgba(88, 158, 132, ${0.16 * a})`, null)
+        g.fillStyle = dark ? 'rgba(10, 28, 36, 0.34)' : 'rgba(72, 148, 128, 0.12)'
+        g.fillRect(0, h * 0.87, w, h * 0.13)
+        g.strokeStyle = dark ? 'rgba(134, 239, 172, 0.22)' : 'rgba(34, 140, 84, 0.20)'
+        g.lineWidth = 1.6
+        for (const [rx, rh, lean] of [[0.06, 0.15, 0.02], [0.09, 0.19, -0.01], [0.12, 0.13, 0.025], [0.89, 0.16, -0.02], [0.93, 0.20, -0.015]]) {
+          g.beginPath()
+          g.moveTo(w * rx, h)
+          g.quadraticCurveTo(w * (rx + lean), h * (1 - rh * 0.6), w * (rx + lean * 1.4), h * (1 - rh))
+          g.stroke()
+        }
+      } else if (themeId === 'autumn') {
+        // 层林秋山 + 暖阳低照
+        drawRidge(g, w, h, h * 0.84, h * 0.10, 1.7, 0.4, dark ? `rgba(62, 30, 16, ${0.34 * a})` : `rgba(210, 126, 68, ${0.18 * a})`, dark ? 'rgba(251, 146, 60, 0.14)' : null)
+        drawRidge(g, w, h, h * 0.92, h * 0.065, 2.3, 1.9, dark ? `rgba(42, 20, 11, ${0.44 * a})` : `rgba(186, 98, 46, ${0.20 * a})`, null)
+      } else if (themeId === 'lunar') {
+        // 宫阙飞檐剪影 + 底部淡金祥云弧线
+        const roofCol = dark ? 'rgba(42, 14, 18, 0.56)' : 'rgba(176, 62, 52, 0.18)'
+        g.fillStyle = roofCol
+        // 右下角古建筑飞檐
+        g.beginPath()
+        g.moveTo(w * 0.72, h)
+        g.lineTo(w * 0.75, h * 0.87)
+        g.quadraticCurveTo(w * 0.86, h * 0.84, w * 0.98, h * 0.78)
+        g.quadraticCurveTo(w * 0.94, h * 0.86, w, h * 0.88)
+        g.lineTo(w, h)
+        g.closePath()
+        g.fill()
+        // 顶部柔和灯笼暖晕
+        for (const lx of [0.12, 0.88]) {
+          const lg = g.createRadialGradient(w * lx, h * 0.06, 0, w * lx, h * 0.06, Math.min(w, h) * 0.18)
+          lg.addColorStop(0, dark ? 'rgba(255, 138, 76, 0.18)' : 'rgba(239, 68, 68, 0.12)')
+          lg.addColorStop(1, 'rgba(255, 138, 76, 0)')
+          g.fillStyle = lg
+          g.beginPath()
+          g.arc(w * lx, h * 0.06, Math.min(w, h) * 0.18, 0, Math.PI * 2)
+          g.fill()
+        }
+      } else if (themeId === 'midautumn') {
+        // 水墨远山云海 + 右上桂枝剪影
+        drawRidge(g, w, h, h * 0.85, h * 0.095, 1.6, 0.8, dark ? `rgba(22, 28, 52, ${0.38 * a})` : `rgba(156, 142, 102, ${0.16 * a})`, dark ? 'rgba(253, 224, 71, 0.10)' : null)
+        drawRidge(g, w, h, h * 0.92, h * 0.06, 2.5, 2.3, dark ? `rgba(14, 18, 36, ${0.46 * a})` : `rgba(132, 118, 82, ${0.18 * a})`, null)
+        g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.16)' : 'rgba(162, 124, 42, 0.18)'
+        g.lineWidth = 2.4
+        g.beginPath()
+        g.moveTo(w, h * 0.24)
+        g.quadraticCurveTo(w * 0.88, h * 0.20, w * 0.78, h * 0.27)
+        g.stroke()
+      } else if (themeId === 'qixi') {
+        // 星野远山 + 银河下方的鹊桥弧光
+        drawRidge(g, w, h, h * 0.89, h * 0.075, 1.9, 1.1, dark ? `rgba(24, 18, 48, ${0.42 * a})` : `rgba(138, 102, 198, ${0.16 * a})`, null)
+        const bridge = g.createLinearGradient(w * 0.18, h * 0.62, w * 0.82, h * 0.62)
+        bridge.addColorStop(0, 'rgba(192, 132, 252, 0)')
+        bridge.addColorStop(0.5, dark ? 'rgba(232, 188, 255, 0.20)' : 'rgba(147, 51, 234, 0.16)')
+        bridge.addColorStop(1, 'rgba(253, 230, 138, 0)')
+        g.strokeStyle = bridge
+        g.lineWidth = 2.2
+        g.beginPath()
+        g.moveTo(w * 0.18, h * 0.78)
+        g.quadraticCurveTo(w * 0.50, h * 0.52, w * 0.82, h * 0.76)
+        g.stroke()
+      } else if (themeId === 'valentine') {
+        // 暮色柔丘 + 梦幻花径弧光
+        drawRidge(g, w, h, h * 0.89, h * 0.07, 1.4, 0.6, dark ? `rgba(48, 20, 38, ${0.34 * a})` : `rgba(232, 148, 182, ${0.16 * a})`, null)
+        g.strokeStyle = dark ? 'rgba(249, 168, 212, 0.12)' : 'rgba(225, 29, 72, 0.10)'
+        g.lineWidth = 2
+        g.beginPath()
+        g.arc(w * 0.5, h * 0.92, Math.min(w, h) * 0.48, Math.PI * 1.12, Math.PI * 1.88)
+        g.stroke()
+      } else if (themeId === 'newyear') {
+        // 午夜城市天际线剪影 + 香槟金微光窗点
+        const skyCol = dark ? 'rgba(14, 18, 30, 0.55)' : 'rgba(128, 118, 96, 0.18)'
+        const rand = seededRandom(20260101)
+        let bx = 0
+        g.fillStyle = skyCol
+        while (bx < w) {
+          const bw = 22 + Math.floor(rand() * 38)
+          const bh = h * (0.045 + rand() * 0.11)
+          g.fillRect(bx, h - bh, bw - 2, bh)
+          // 少量暖金窗光
+          g.fillStyle = dark ? 'rgba(253, 224, 128, 0.28)' : 'rgba(217, 119, 6, 0.22)'
+          for (let wy = h - bh + 8; wy < h - 8; wy += 10) {
+            for (let wx = bx + 5; wx < bx + bw - 8; wx += 8) {
+              if (rand() < 0.26) g.fillRect(wx, wy, 2.5, 3.5)
+            }
+          }
+          g.fillStyle = skyCol
+          bx += bw
+        }
+      } else if (themeId === 'halloween') {
+        // 哥特尖塔远山 + 右侧枯枝剪影
+        drawRidge(g, w, h, h * 0.87, h * 0.095, 2.2, 0.3, dark ? `rgba(26, 14, 42, ${0.46 * a})` : `rgba(116, 86, 152, ${0.18 * a})`, null)
+        // 左侧远山尖塔剪影
+        g.fillStyle = dark ? 'rgba(22, 10, 36, 0.55)' : 'rgba(98, 72, 132, 0.22)'
+        const cx = w * 0.14
+        const cy = h * 0.82
+        g.fillRect(cx - 12, cy, 24, h * 0.18)
+        g.beginPath()
+        g.moveTo(cx - 15, cy)
+        g.lineTo(cx, cy - 34)
+        g.lineTo(cx + 15, cy)
+        g.closePath()
+        g.fill()
+      } else if (themeId === 'aurora') {
+        // 北欧峡湾尖峰剪影 + 冰湖倒影微光带
+        g.fillStyle = dark ? 'rgba(7, 20, 26, 0.56)' : 'rgba(64, 122, 118, 0.20)'
+        g.beginPath()
+        g.moveTo(0, h)
+        const peaks = [[0, 0.86], [0.11, 0.74], [0.22, 0.84], [0.35, 0.71], [0.49, 0.83], [0.64, 0.75], [0.78, 0.69], [0.91, 0.82], [1, 0.77]]
+        for (const [px, py] of peaks) g.lineTo(w * px, h * py)
+        g.lineTo(w, h)
+        g.closePath()
+        g.fill()
+        const lake = g.createLinearGradient(0, h * 0.86, 0, h)
+        lake.addColorStop(0, dark ? 'rgba(52, 211, 153, 0.10)' : 'rgba(16, 185, 129, 0.08)')
+        lake.addColorStop(1, 'rgba(6, 182, 212, 0)')
+        g.fillStyle = lake
+        g.fillRect(0, h * 0.86, w, h * 0.14)
+      } else if (themeId === 'plumrain') {
+        // 江南远山 + 黛瓦马头墙阶梯剪影
+        drawRidge(g, w, h, h * 0.84, h * 0.085, 1.5, 1.4, dark ? `rgba(18, 30, 44, ${0.38 * a})` : `rgba(104, 126, 148, ${0.18 * a})`, null)
+        g.fillStyle = dark ? 'rgba(14, 24, 34, 0.52)' : 'rgba(78, 96, 116, 0.22)'
+        // 左下角徽派马头墙剪影
+        const steps = [[0, 0.86, 0.06], [0.06, 0.89, 0.05], [0.11, 0.92, 0.06], [0.84, 0.92, 0.05], [0.89, 0.88, 0.06], [0.95, 0.85, 0.05]]
+        for (const [sx, sy, sw] of steps) g.fillRect(w * sx, h * sy, w * sw + 1, h * (1 - sy))
+      }
+      g.restore()
+    }
+
+    // 静态底色：顶部/底部光雾 + 13 套主题专属意境剪影画卷 + 四角暗角，尺寸/主题/明暗不变时直接复用
+    function buildAmbientBase(viewW, viewH, dark, themeId, scenic) {
       const cfg = AMBIENT[themeId] || AMBIENT.winter
       const k = dark ? 1 : 0.62
       const c = document.createElement('canvas')
@@ -1505,6 +1732,7 @@ window.__ModuleLoader__.load({
       bot.addColorStop(1, `rgba(${cfg.bot}, 0)`)
       g.fillStyle = bot
       g.fillRect(0, viewH * 0.35, viewW, viewH * 0.65)
+      if (scenic !== false) drawScenicBackdrop(g, viewW, viewH, dark, themeId)
       // 柔和暗角，让内容区更聚焦
       const vig = g.createRadialGradient(viewW * 0.5, viewH * 0.46, Math.min(viewW, viewH) * 0.28, viewW * 0.5, viewH * 0.46, Math.max(viewW, viewH) * 0.72)
       vig.addColorStop(0, 'rgba(0, 0, 0, 0)')
@@ -1600,7 +1828,11 @@ window.__ModuleLoader__.load({
       const cfg = AMBIENT[themeId]
       if (!cfg) return
       const k = dark ? 1 : 0.62
-      if (!state.base) state.base = buildAmbientBase(viewW, viewH, dark, themeId)
+      const scenicOn = prefs.scenic !== false
+      if (!state.base || state.scenic !== scenicOn) {
+        state.scenic = scenicOn
+        state.base = buildAmbientBase(viewW, viewH, dark, themeId, scenicOn)
+      }
       ctx.drawImage(state.base, 0, 0, viewW, viewH)
 
       // 光束（樱花 / 夏日斜射晨光）
@@ -4595,6 +4827,7 @@ ${typoCss}
         toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
         toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),
         toggle('ambient', '背景氛围', '主题光雾与暗角、漂浮光斑、月光云雾、斜射光束、烟花与远雷'),
+        toggle('scenic', '主题意境剪影画卷', '为 13 套主题叠加专属远景剪影（雪岭松林、樱枝远山、飞檐宫灯、江南黛瓦、极夜雪峰、城市天际线等，离屏缓存零损耗）'),
         toggle('surge', '突发特效（雪崩等）', '每隔 20~50 秒来一波：雪崩/花瓣暴风/骤雨/荧火升腾… Ctrl+Shift+A 手动触发'),
         toggle('tint', '界面主题着色', '选区、光标、滚动条、滑块与焦点框跟随节日主题色'),
         toggle('effortTheme', '推理强度控件主题化', '为「推理/思考强度」选择器加上主题色光晕与高亮（启发式识别）'),
