@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.14.2'
+    const PLUGIN_VERSION = '2.14.3'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -4468,33 +4468,76 @@ ${typoCss}
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '12px 14px',
+        gap: '12px',
+        padding: '10px 14px',
         borderRadius: '10px',
         border: '1px solid var(--border-subtle, rgba(128,128,128,0.2))',
+        marginBottom: '8px',
+      }
+      const detailsStyle = {
+        borderRadius: '10px',
+        border: '1px solid var(--border-subtle, rgba(128,128,128,0.2))',
+        padding: '10px 14px',
         marginBottom: '10px',
+      }
+      const summaryStyle = {
+        cursor: 'pointer',
+        fontWeight: 500,
+        fontSize: '13.5px',
+        userSelect: 'none',
+        listStyle: 'none',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
       }
 
       const toggle = (key, title, desc) =>
         h('div', { style: rowStyle },
           h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, title),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, desc),
+            h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, title),
+            desc ? h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, desc) : null,
           ),
           h('input', {
             type: 'checkbox',
             checked: !!prefs[key],
             onChange: e => updatePrefs({ ...prefs, [key]: e.target.checked }),
-            style: { width: '16px', height: '16px', cursor: 'pointer' },
+            style: { width: '16px', height: '16px', cursor: 'pointer', flex: '0 0 auto' },
           }),
         )
 
+      const toggleGroup = (keys, title, desc) => {
+        const checked = keys.some(k => !!prefs[k])
+        return h('div', { style: rowStyle },
+          h('div', null,
+            h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, title),
+            desc ? h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, desc) : null,
+          ),
+          h('input', {
+            type: 'checkbox',
+            checked,
+            onChange: e => {
+              const patch = {}
+              for (const k of keys) patch[k] = e.target.checked
+              updatePrefs({ ...prefs, ...patch })
+            },
+            style: { width: '16px', height: '16px', cursor: 'pointer', flex: '0 0 auto' },
+          }),
+        )
+      }
+
       const autoResolved = THEME_MAP[resolveAutoTheme()] || THEMES[1]
       const darkNow = isDarkMode()
+      const intensityKey = prefs.density <= 42 ? 'soft' : prefs.density >= 82 ? 'rich' : 'standard'
+      const intensityPresets = [
+        { id: 'soft', label: '轻柔', density: 34, opacity: 0.72, speed: 0.85 },
+        { id: 'standard', label: '标准', density: 58, opacity: 0.9, speed: 1.0 },
+        { id: 'rich', label: '浓郁', density: 92, opacity: 1.0, speed: 1.15 },
+      ]
       const selectRow = (key, title, desc, options) =>
         h('div', { style: rowStyle },
           h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, title),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, desc),
+            h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, title),
+            desc ? h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, desc) : null,
           ),
           h('select', {
             value: prefs[key] || 'default',
@@ -4509,8 +4552,8 @@ ${typoCss}
       const slider = (key, title, desc, min, max, step, fmt) =>
         h('div', { style: rowStyle },
           h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `${title}：${fmt(prefs[key])}`),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, desc),
+            h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, `${title}：${fmt(prefs[key])}`),
+            desc ? h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, desc) : null,
           ),
           h('input', {
             type: 'range', min, max, step, value: prefs[key],
@@ -4571,20 +4614,33 @@ ${typoCss}
 
       return h('div', { style: { padding: '20px', maxWidth: '660px' } },
         h('h2', { style: { fontSize: '18px', fontWeight: 600, marginBottom: '6px' } }, '✨ 季节与节日特效'),
-        h('p', { style: { fontSize: '13px', opacity: 0.72, marginBottom: '16px' } },
-          `DeepSeek Harness 独立季节与节日氛围主题插件（默认按季节/节日自动切换，当前自动匹配：${autoResolved.icon} ${autoResolved.name}；快捷键 Ctrl+Shift+S 开关）。`,
+        h('p', { style: { fontSize: '13px', opacity: 0.72, marginBottom: '14px' } },
+          `当前自动匹配：${autoResolved.icon} ${autoResolved.name} · 快捷键 Ctrl+Shift+S 一键开关`,
         ),
-        statusCard,
+        upd.state === 'available' ? h('div', {
+          style: {
+            ...rowStyle,
+            borderColor: 'rgba(251, 191, 36, 0.5)',
+            background: 'rgba(251, 191, 36, 0.08)',
+            marginBottom: '12px',
+          },
+        },
+          h('div', { style: { fontSize: '12.5px' } },
+            h('span', { style: { color: '#fbbf24', fontWeight: 600 } }, `🆕 发现新版本 v${upd.version}`),
+            upd.notes ? h('div', { style: { opacity: 0.8, marginTop: '2px' } }, upd.notes.length > 90 ? upd.notes.slice(0, 90) + '…' : upd.notes) : null,
+          ),
+          upd.page ? h('a', { href: upd.page, target: '_blank', rel: 'noopener noreferrer', style: { color: '#60a5fa', fontSize: '12.5px', flex: '0 0 auto' } }, '查看更新 →') : null,
+        ) : null,
         THEME_GROUPS.map(group => {
           const items = THEMES.filter(t => t.group === group)
           if (!items.length) return null
-          return h('div', { key: `g-${group}`, style: { marginBottom: '14px' } },
-            h('div', { style: { fontSize: '12px', letterSpacing: '0.06em', opacity: 0.55, margin: '0 0 8px 2px' } }, group),
+          return h('div', { key: `g-${group}`, style: { marginBottom: '12px' } },
+            h('div', { style: { fontSize: '12px', letterSpacing: '0.06em', opacity: 0.55, margin: '0 0 6px 2px' } }, group),
             h('div', {
               style: {
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-                gap: '10px',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
+                gap: '8px',
               },
             },
               items.map(theme => {
@@ -4603,7 +4659,7 @@ ${typoCss}
                     position: 'relative',
                     overflow: 'hidden',
                     textAlign: 'left',
-                    padding: '11px 12px',
+                    padding: '9px 11px',
                     borderRadius: '10px',
                     cursor: 'pointer',
                     border: active ? `1.5px solid ${theme.accent}` : '1px solid var(--border-subtle, rgba(128,128,128,0.22))',
@@ -4622,18 +4678,18 @@ ${typoCss}
                       pointerEvents: 'none',
                     },
                   }),
-                  h('div', { style: { fontWeight: 600, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '6px' } },
+                  h('div', { style: { fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' } },
                     h('span', { style: { width: '7px', height: '7px', borderRadius: '50%', background: theme.accent, boxShadow: `0 0 8px ${theme.accent}`, flex: '0 0 auto' } }),
                     h('span', null, shownName),
                     active ? h('span', { style: { marginLeft: 'auto', fontSize: '11px', opacity: 0.85, color: theme.accent } }, '使用中') : null,
                   ),
                   h('div', {
                     style: {
-                      display: 'flex', height: '7px', borderRadius: '999px', overflow: 'hidden',
-                      marginTop: '7px', border: '1px solid rgba(128,128,128,0.22)',
+                      display: 'flex', height: '6px', borderRadius: '999px', overflow: 'hidden',
+                      marginTop: '6px', border: '1px solid rgba(128,128,128,0.22)',
                     },
                   }, swatches.map((c, si) => h('span', { key: si, style: { flex: si === 3 ? '0.65' : '1', background: c } }))),
-                  h('div', { style: { fontSize: '11.5px', opacity: 0.68, marginTop: '5px', lineHeight: 1.45 } },
+                  h('div', { style: { fontSize: '11px', opacity: 0.66, marginTop: '4px', lineHeight: 1.4 } },
                     isAuto ? `当前：${autoResolved.name}（${autoResolved.icon}）` : theme.desc,
                   ),
                 )
@@ -4641,187 +4697,203 @@ ${typoCss}
             ),
           )
         }),
-        toggle('enabled', '开启特效', '全窗口 60 FPS 动态粒子特效'),
-        toggle('safeMode', '安全模式', '一键静默粒子、壁纸、换肤、推理滑杆与快捷按钮；关闭后恢复全部效果'),
-        toggle('nativeSkin', '原生全界面换肤', '接入 DSH 官方 --dsw-alias-* 语义 Token，让背景、侧边栏、卡片、输入框、强调色与滚动条真正随季节主题整体换肤（支持深浅色）'),
-        toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊，让主题背景光雾自然透出'),
-        slider('glassBlur', '毛玻璃模糊度', '调节输入框与浮层的毛玻璃模糊半径（0 为关闭模糊）', 0, 24, 1, v => `${Math.round(Number(v))}px`),
-        slider('surfaceOpacity', '面板不透明度', '调节侧边栏、卡片与输入框的半透明通透度', 0.55, 1.0, 0.03, v => `${Math.round(Number(v) * 100)}%`),
+
+        // ── 核心高频项（精简主面板） ──
+        toggle('enabled', '开启主题特效', '全窗口季节粒子、背景氛围与意境画卷'),
+        toggleGroup(['nativeSkin', 'tint'], '全界面主题换肤', '背景、侧边栏、输入框、强调色与滚动条随所选主题自动配色'),
         h('div', { style: rowStyle },
           h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `自定义强调色：${prefs.customAccent || '跟随主题'}`),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, '覆盖当前主题的品牌主色、按钮高亮、引用条与链接色'),
+            h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '特效强度'),
+            h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '一键切换粒子数量、透明度与飘动节奏'),
           ),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-            h('input', {
-              type: 'color',
-              value: /^#[0-9a-f]{6}$/i.test(prefs.customAccent || '') ? prefs.customAccent : ((THEME_MAP[resolveEffectiveTheme(prefs.theme)] || THEMES[1]).accent),
-              onChange: e => updatePrefs({ ...prefs, customAccent: e.target.value }),
-              style: { width: '32px', height: '26px', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 },
-            }),
-            prefs.customAccent ? h('button', {
+          h('div', { style: { display: 'flex', gap: '6px', flex: '0 0 auto' } },
+            intensityPresets.map(p => h('button', {
+              key: p.id,
               type: 'button',
-              onClick: () => updatePrefs({ ...prefs, customAccent: '' }),
-              style: { padding: '4px 9px', borderRadius: '6px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '11.5px' },
-            }, '跟随主题') : null,
+              onClick: () => updatePrefs({ ...prefs, density: p.density, opacity: p.opacity, speed: p.speed }),
+              style: {
+                padding: '4px 11px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', fontWeight: 500,
+                border: intensityKey === p.id ? '1px solid var(--dsh-accent, #60a5fa)' : '1px solid var(--border-subtle, rgba(128,128,128,0.3))',
+                background: intensityKey === p.id ? 'var(--dsh-accent-soft, rgba(96,165,250,0.16))' : 'transparent',
+                color: intensityKey === p.id ? 'var(--dsh-accent, #60a5fa)' : 'inherit',
+              },
+            }, p.label)),
           ),
         ),
-        selectRow('uiFont', '界面正文字体', '切换对话与界面正文字体栈', UI_FONT_PRESETS),
-        selectRow('codeFont', '代码等宽字体', '切换代码块与行内代码的等宽字体栈', CODE_FONT_PRESETS),
-        slider('fontSize', '基础阅读字号', '微调正文字号（0 为跟随客户端默认）', 0, 18, 1, v => (Number(v) >= 12 ? `${Math.round(Number(v))}px` : '默认')),
         h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
-          h('div', { style: { fontWeight: 500, fontSize: '14px' } }, '自定义背景壁纸'),
-          h('div', { style: { fontSize: '12px', opacity: 0.7 } }, '粘贴 https 图片链接或选择本地图片（自动压缩保存），铺在毛玻璃界面与季节粒子之下。'),
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' } },
+            h('div', null,
+              h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '自定义壁纸'),
+              h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '支持本地图片或 https 链接，铺在毛玻璃界面之下'),
+            ),
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+              h('label', {
+                style: {
+                  padding: '4px 11px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px',
+                  border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))',
+                  background: 'var(--dsh-accent-soft, rgba(128,168,224,0.12))',
+                },
+              },
+                '🖼️ 本地图片',
+                h('input', {
+                  type: 'file',
+                  accept: 'image/*',
+                  style: { display: 'none' },
+                  onChange: async e => {
+                    const file = e.target && e.target.files && e.target.files[0]
+                    if (!file) return
+                    try {
+                      const dataUrl = await compressWallpaperFile(file)
+                      updatePrefs({ ...prefs, wallpaperUrl: dataUrl })
+                    } catch (err) {
+                      console.warn('[dsh-beautify] 加载本地壁纸失败：', err)
+                    }
+                  },
+                }),
+              ),
+              prefs.wallpaperUrl ? h('button', {
+                type: 'button',
+                onClick: () => updatePrefs({ ...prefs, wallpaperUrl: '' }),
+                style: { padding: '4px 10px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px' },
+              }, '清除') : null,
+            ),
+          ),
           h('input', {
             type: 'text',
             value: /^data:/i.test(prefs.wallpaperUrl || '') ? '' : (prefs.wallpaperUrl || ''),
-            placeholder: /^data:/i.test(prefs.wallpaperUrl || '') ? '已使用本地图片壁纸（可粘贴 https:// 链接覆盖或点击清除）' : 'https://example.com/wallpaper.jpg',
+            placeholder: /^data:/i.test(prefs.wallpaperUrl || '') ? '已使用本地图片壁纸（可粘贴 https:// 链接覆盖）' : '或粘贴 https:// 壁纸图片链接',
             onChange: e => updatePrefs({ ...prefs, wallpaperUrl: e.target.value.trim() }),
-            style: { width: '100%', padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px', boxSizing: 'border-box' },
+            style: { width: '100%', padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px', boxSizing: 'border-box' },
           }),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-            h('label', {
-              style: {
-                padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '12.5px',
-                border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))',
-                background: 'var(--dsh-accent-soft, rgba(128,168,224,0.12))',
-              },
-            },
-              '🖼️ 选择本地图片',
-              h('input', {
-                type: 'file',
-                accept: 'image/*',
-                style: { display: 'none' },
-                onChange: async e => {
-                  const file = e.target && e.target.files && e.target.files[0]
-                  if (!file) return
-                  try {
-                    const dataUrl = await compressWallpaperFile(file)
-                    updatePrefs({ ...prefs, wallpaperUrl: dataUrl })
-                  } catch (err) {
-                    console.warn('[dsh-beautify] 加载本地壁纸失败：', err)
-                  }
-                },
-              }),
+          prefs.wallpaperUrl ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', paddingTop: '2px' } },
+            h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
+              `暗化遮罩：${Math.round(Number(prefs.wallpaperDim) * 100)}%`,
+              h('input', { type: 'range', min: 0, max: 0.85, step: 0.05, value: prefs.wallpaperDim, onChange: e => updatePrefs({ ...prefs, wallpaperDim: Number(e.target.value) }) }),
             ),
-            prefs.wallpaperUrl ? h('button', {
-              type: 'button',
-              onClick: () => updatePrefs({ ...prefs, wallpaperUrl: '' }),
-              style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px' },
-            }, '清除壁纸') : null,
-          ),
-        ),
-        slider('wallpaperDim', '壁纸暗化遮罩', '调节壁纸上的柔暗/柔白遮罩浓度，保证对话文字清晰可读', 0, 0.85, 0.05, v => `${Math.round(Number(v) * 100)}%`),
-        slider('wallpaperBlur', '壁纸模糊度', '给自定义壁纸增加轻微景深虚化（0 为原图清晰）', 0, 20, 1, v => `${Math.round(Number(v))}px`),
-        toggle('quickActions', '快捷推进按钮（开始 / 继续）', '在输入框旁边显示「开始」「继续」按钮，点击一键填入并发送，推进任务无需反复打字'),
-        toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '每轮回答结束后在空输入框内显示半透明辅助提示词：按 Tab 完整填入、按 Enter 直接发送、按 → 切换建议、按 Esc 隐藏'),
-        toggle('ghostAi', 'AI 上下文智能生成提示词', '调用 DSH 当前/轻量模型结合最近几轮真实对话动态生成提示词（消耗极少量 Token，离线或失败时自动回退本地建议）'),
-        h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '6px' } },
-          h('div', { style: { fontWeight: 500, fontSize: '14px' } }, '幽灵提示词指定模型（可选）'),
-          h('div', { style: { fontSize: '12px', opacity: 0.7 } }, '留空则自动使用 DSH 默认或最快的可用模型；也可填写 provider/model（例如 openai-codex/gpt-5.4-mini）。'),
-          h('input', {
-            type: 'text',
-            value: prefs.ghostModel || '',
-            placeholder: '留空自动选择（推荐）',
-            onChange: e => updatePrefs({ ...prefs, ghostModel: e.target.value.trim() }),
-            style: { width: '100%', padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px', boxSizing: 'border-box' },
-          }),
-        ),
-        toggle('frost', '输入框四角装饰', '冰晶霜花 / 圣诞松枝 / 万圣蛛网 / 樱花枝 / 宫灯 / 鹊桥 / 极光 / 雨丝'),
-        toggle('drift', '输入框顶边装饰与堆积', '顶部积雪、圣诞彩灯、幽光、流金边线或挂雨滴'),
-        toggle('interact', '鼠标交互', '柔和跟随光晕 + 点击迸散光环（不拦截任何点击）'),
-        toggle('ambient', '背景氛围', '主题光雾与暗角、漂浮光斑、月光云雾、斜射光束、烟花与远雷'),
-        toggle('scenic', '主题意境剪影画卷', '为 13 套主题叠加专属远景剪影（雪岭松林、樱枝远山、飞檐宫灯、江南黛瓦、极夜雪峰、城市天际线等，离屏缓存零损耗）'),
-        toggle('surge', '突发特效（雪崩等）', '每隔 20~50 秒来一波：雪崩/花瓣暴风/骤雨/荧火升腾… Ctrl+Shift+A 手动触发'),
-        toggle('tint', '界面主题着色', '选区、光标、滚动条、滑块与焦点框跟随节日主题色'),
-        toggle('splash', '启动揭幕特效', '启动时播放极光幕布揭幕与主题粒子迸发动画（无问候语，点击可跳过）'),
-        toggle('lowPower', '低功耗模式', '将动画帧率限制到约 30 FPS，笔记本省电'),
-        toggle('adaptive', '自适应画质', '连续掉帧时自动减少同屏粒子，恢复流畅后缓慢回升'),
-        slider('opacity', '特效透明度', '调节全屏粒子的整体透明度', 0.2, 1, 0.05, v => `${Math.round(Number(v) * 100)}%`),
-        slider('wind', '风力', '调节横向飘移强度（0 为无风）', 0, 2, 0.1, v => `${Number(v).toFixed(1)}x`),
-        h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
-          h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `在线更新（当前 v${PLUGIN_VERSION}）`),
-          h('div', { style: { fontSize: '12px', opacity: 0.7 } }, '填写更新清单（JSON）的 https 地址。仅检查版本并提示，不会自动下载或运行任何远程代码。'),
-          h('input', {
-            type: 'text',
-            value: prefs.updateUrl || '',
-            placeholder: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
-            onChange: e => updatePrefs({ ...prefs, updateUrl: e.target.value.trim() }),
-            style: { width: '100%', padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px', boxSizing: 'border-box' },
-          }),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
-            h('button', {
-              type: 'button',
-              disabled: upd.state === 'checking',
-              onClick: runCheck,
-              style: { padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px' },
-            }, upd.state === 'checking' ? '检查中…' : '检查更新'),
-            h('label', { style: { fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' } },
-              h('input', { type: 'checkbox', checked: !!prefs.autoCheck, onChange: e => updatePrefs({ ...prefs, autoCheck: e.target.checked }) }),
-              '每天启动时自动检查',
+            h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
+              `背景模糊：${Math.round(Number(prefs.wallpaperBlur))}px`,
+              h('input', { type: 'range', min: 0, max: 20, step: 1, value: prefs.wallpaperBlur, onChange: e => updatePrefs({ ...prefs, wallpaperBlur: Number(e.target.value) }) }),
             ),
-          ),
-          upd.state === 'latest' ? h('div', { style: { fontSize: '12.5px', color: '#4ade80' } }, `✅ 已是最新版本（v${upd.version}）`) : null,
-          upd.state === 'error' ? h('div', { style: { fontSize: '12.5px', color: '#f87171' } }, `⚠️ 检查失败：${upd.message}`) : null,
-          upd.state === 'available' ? h('div', { style: { fontSize: '12.5px', lineHeight: 1.5 } },
-            h('div', { style: { color: '#fbbf24', fontWeight: 600 } }, `🆕 发现新版本 v${upd.version}`),
-            upd.notes ? h('div', { style: { opacity: 0.8, whiteSpace: 'pre-wrap' } }, upd.notes) : null,
-            upd.page ? h('a', { href: upd.page, target: '_blank', rel: 'noopener noreferrer', style: { color: '#60a5fa' } }, '打开下载页面，按安装脚本覆盖安装') : null,
           ) : null,
         ),
-        h('div', { style: { margin: '4px 0 12px', display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-          h('button', {
-            type: 'button',
-            onClick: () => updatePrefs({ ...DEFAULT_PREFS }),
-            style: { padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12.5px' },
-          }, '恢复默认设置'),
-          h('button', {
-            type: 'button',
-            onClick: () => {
-              if (!prefs.enabled) updatePrefs({ ...prefs, enabled: true })
-              if (typeof triggerActiveSurge === 'function') triggerActiveSurge()
-            },
-            style: { padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))', background: 'var(--dsh-accent-soft, rgba(128,168,224,0.12))', color: 'inherit', fontSize: '12.5px' },
-          }, '⚡ 立即触发一波突发特效'),
-          h('button', {
-            type: 'button',
-            onClick: () => {
-              if (!prefs.enabled) updatePrefs({ ...prefs, enabled: true })
-              if (typeof triggerActiveSplash === 'function') triggerActiveSplash()
-            },
-            style: { padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))', background: 'transparent', color: 'inherit', fontSize: '12.5px' },
-          }, '✨ 预览启动特效'),
-        ),
-        h('div', { style: rowStyle },
-          h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `粒子密度：${prefs.density}`),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, '调节屏幕中同时飘动的粒子数量'),
+        toggle('quickActions', '快捷推进按钮（开始 / 继续）', '输入框旁一键填入并发送，推进任务免打字'),
+        toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '空输入框显示半透明建议：Tab 补全 · Enter 发送 · → 切换 · Esc 隐藏'),
+
+        // ── 折叠：高级外观与特效微调 ──
+        h('details', { style: detailsStyle },
+          h('summary', { style: summaryStyle },
+            h('span', null, '🎛️ 高级外观与特效微调'),
+            h('span', { style: { fontSize: '11.5px', opacity: 0.55 } }, '毛玻璃 · 字体 · 强调色 · 细节开关'),
           ),
-          h('input', {
-            type: 'range',
-            min: 20,
-            max: 120,
-            step: 2,
-            value: prefs.density,
-            onChange: e => updatePrefs({ ...prefs, density: Number(e.target.value) }),
-            style: { width: '140px' },
-          }),
-        ),
-        h('div', { style: rowStyle },
-          h('div', null,
-            h('div', { style: { fontWeight: 500, fontSize: '14px' } }, `运动速度：${Number(prefs.speed).toFixed(1)}x`),
-            h('div', { style: { fontSize: '12px', opacity: 0.7, marginTop: '2px' } }, '调节雪花 / 花瓣 / 落叶的飘动速度'),
+          h('div', { style: { marginTop: '10px' } },
+            toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊'),
+            prefs.glass ? slider('glassBlur', '毛玻璃模糊度', '', 0, 24, 1, v => `${Math.round(Number(v))}px`) : null,
+            slider('surfaceOpacity', '面板不透明度', '', 0.55, 1.0, 0.03, v => `${Math.round(Number(v) * 100)}%`),
+            h('div', { style: rowStyle },
+              h('div', null,
+                h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, `自定义强调色：${prefs.customAccent || '跟随主题'}`),
+              ),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                h('input', {
+                  type: 'color',
+                  value: /^#[0-9a-f]{6}$/i.test(prefs.customAccent || '') ? prefs.customAccent : ((THEME_MAP[resolveEffectiveTheme(prefs.theme)] || THEMES[1]).accent),
+                  onChange: e => updatePrefs({ ...prefs, customAccent: e.target.value }),
+                  style: { width: '30px', height: '24px', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 },
+                }),
+                prefs.customAccent ? h('button', {
+                  type: 'button',
+                  onClick: () => updatePrefs({ ...prefs, customAccent: '' }),
+                  style: { padding: '3px 8px', borderRadius: '6px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '11.5px' },
+                }, '重置') : null,
+              ),
+            ),
+            selectRow('uiFont', '界面正文字体', '', UI_FONT_PRESETS),
+            selectRow('codeFont', '代码等宽字体', '', CODE_FONT_PRESETS),
+            slider('fontSize', '基础阅读字号', '', 0, 18, 1, v => (Number(v) >= 12 ? `${Math.round(Number(v))}px` : '默认')),
+            toggleGroup(['frost', 'drift'], '输入框四角与顶边装饰', '冰晶霜花、彩灯、樱花枝与顶部堆积'),
+            toggleGroup(['ambient', 'scenic'], '背景氛围与意境剪影画卷', '主题光雾、月光烟花与 13 套远景剪影'),
+            toggle('interact', '鼠标光晕与点击涟漪', ''),
+            toggle('surge', '突发特效（Ctrl+Shift+A 手动触发）', ''),
+            toggle('splash', '启动极光揭幕特效', ''),
+            prefs.ghostSuggest ? toggle('ghostAi', 'AI 上下文智能生成幽灵提示词', '结合最近对话实时预测（离线自动回退本地建议）') : null,
+            prefs.ghostSuggest && prefs.ghostAi ? h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '6px' } },
+              h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '幽灵提示词指定模型（可选）'),
+              h('input', {
+                type: 'text',
+                value: prefs.ghostModel || '',
+                placeholder: '留空自动选择默认/最快模型，或填 provider/model',
+                onChange: e => updatePrefs({ ...prefs, ghostModel: e.target.value.trim() }),
+                style: { width: '100%', padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px', boxSizing: 'border-box' },
+              }),
+            ) : null,
+            slider('density', '粒子密度', '', 20, 120, 2, v => `${v}`),
+            slider('opacity', '粒子透明度', '', 0.2, 1, 0.05, v => `${Math.round(Number(v) * 100)}%`),
+            slider('speed', '运动速度', '', 0.4, 2.0, 0.1, v => `${Number(v).toFixed(1)}x`),
+            slider('wind', '横向风力', '', 0, 2, 0.1, v => `${Number(v).toFixed(1)}x`),
+            toggle('lowPower', '低功耗模式（约 30 FPS）', ''),
+            toggle('adaptive', '自适应画质（掉帧时自动降粒子）', ''),
+            toggle('safeMode', '安全模式', '临时静默粒子、壁纸、换肤与快捷按钮'),
+            h('div', { style: { marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+              h('button', {
+                type: 'button',
+                onClick: () => updatePrefs({ ...DEFAULT_PREFS }),
+                style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px' },
+              }, '恢复默认设置'),
+              h('button', {
+                type: 'button',
+                onClick: () => {
+                  if (!prefs.enabled) updatePrefs({ ...prefs, enabled: true })
+                  if (typeof triggerActiveSurge === 'function') triggerActiveSurge()
+                },
+                style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))', background: 'var(--dsh-accent-soft, rgba(128,168,224,0.12))', color: 'inherit', fontSize: '12px' },
+              }, '⚡ 触发突发特效'),
+              h('button', {
+                type: 'button',
+                onClick: () => {
+                  if (!prefs.enabled) updatePrefs({ ...prefs, enabled: true })
+                  if (typeof triggerActiveSplash === 'function') triggerActiveSplash()
+                },
+                style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--dsh-accent-border, rgba(128,168,224,0.35))', background: 'transparent', color: 'inherit', fontSize: '12px' },
+              }, '✨ 预览启动特效'),
+            ),
           ),
-          h('input', {
-            type: 'range',
-            min: 0.4,
-            max: 2.0,
-            step: 0.1,
-            value: prefs.speed,
-            onChange: e => updatePrefs({ ...prefs, speed: Number(e.target.value) }),
-            style: { width: '140px' },
-          }),
         ),
+
+        // ── 折叠：运行诊断与在线更新 ──
+        h('details', { style: detailsStyle },
+          h('summary', { style: summaryStyle },
+            h('span', null, `🩺 运行自检与在线更新（v${PLUGIN_VERSION}）`),
+            h('span', { style: { fontSize: '11.5px', opacity: 0.55 } }, status.fps ? `${status.fps} FPS` : '点击展开'),
+          ),
+          h('div', { style: { marginTop: '10px' } },
+            statusCard,
+            h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px', marginBottom: 0 } },
+              h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, `在线更新（当前 v${PLUGIN_VERSION}）`),
+              h('input', {
+                type: 'text',
+                value: prefs.updateUrl || '',
+                placeholder: 'https://raw.githubusercontent.com/r0si/dshharness-plugin/main/deepseek-harness/update.json',
+                onChange: e => updatePrefs({ ...prefs, updateUrl: e.target.value.trim() }),
+                style: { width: '100%', padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px', boxSizing: 'border-box' },
+              }),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
+                h('button', {
+                  type: 'button',
+                  disabled: upd.state === 'checking',
+                  onClick: runCheck,
+                  style: { padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px' },
+                }, upd.state === 'checking' ? '检查中…' : '检查更新'),
+                h('label', { style: { fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' } },
+                  h('input', { type: 'checkbox', checked: !!prefs.autoCheck, onChange: e => updatePrefs({ ...prefs, autoCheck: e.target.checked }) }),
+                  '每天启动时自动检查',
+                ),
+              ),
+              upd.state === 'latest' ? h('div', { style: { fontSize: '12px', color: '#4ade80' } }, `✅ 已是最新版本（v${upd.version}）`) : null,
+              upd.state === 'error' ? h('div', { style: { fontSize: '12px', color: '#f87171' } }, `⚠️ 检查失败：${upd.message}`) : null,
+            ),
+          ),
+        ),
+
         // 同一个插件的第二块功能：上下文自动压缩。与上面的季节特效共用这一个设置页。
         h(ContextCompactBlock),
       )
