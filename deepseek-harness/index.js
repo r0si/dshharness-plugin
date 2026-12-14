@@ -291,16 +291,25 @@ const contextRuntime = {
   scheduling: false,
 }
 
+function safeGetService(scope, key) {
+  if (contextRuntime[key]) return contextRuntime[key]
+  if (!scope) return null
+  if (typeof scope.get === 'function') {
+    try { return scope.get(key) || null } catch { return null }
+  }
+  try { return scope[key] || null } catch { return null }
+}
+
 function resolveCompaction(scope) {
-  return contextRuntime.compaction || scope?.compaction || null
+  return safeGetService(scope, 'compaction')
 }
 
 function resolveAgents(scope) {
-  return contextRuntime.agents || scope?.agents || null
+  return safeGetService(scope, 'agents')
 }
 
 function resolveTokenMeter(scope) {
-  return contextRuntime.tokenMeter || scope?.tokenMeter || null
+  return safeGetService(scope, 'tokenMeter')
 }
 
 function pruneContextState(agents) {
@@ -480,8 +489,8 @@ async function autoCompactTick(scope) {
     if (!sessionIsIdle(scope, session)) continue
     const entry = contextRuntime.state.get(id)
     if (entry && now - (entry.lastAt || 0) < config.cooldownSec * 1000) continue
-    // 不 await：压缩要调一次模型，串行等待会拖住其它会话
-    void runCompaction(scope, agent, 'auto')
+    // 不 await：压缩要调一次模型，串行等待会拖住其它会话；必须挂 .catch 防止 unhandledRejection
+    void runCompaction(scope, agent, 'auto').catch(() => {})
   }
 }
 
@@ -562,7 +571,7 @@ export function apply(ctx) {
             return Response.json({ ok: false, error: 'invalid JSON' }, { status: 400 })
           }
           const sessionId = String(body?.sessionId || '').trim()
-          const liveSession = readLiveSessionTurns(contextRuntime.agents || scoped.agents, sessionId)
+          const liveSession = readLiveSessionTurns(resolveAgents(scoped), sessionId)
           const domTurns = Array.isArray(body?.turns) ? body.turns : []
           const turns = liveSession && liveSession.turns.length > 0 ? liveSession.turns : domTurns
           const source = liveSession && liveSession.turns.length > 0 ? 'session' : 'dom'

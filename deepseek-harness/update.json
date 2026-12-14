@@ -1,5 +1,5 @@
 {
-  "version": "2.16.1",
-  "notes": "修复上下文自动压缩无法开启与无法调节阈值的问题，并将最低触发阈值调整为 40%：1) Host 侧三条上下文路由改为仅依赖 connection（agents / tokenMeter / compaction 独立动态接入），避免服务加载顺序导致接口 404；2) 前端配置保存后立即更新共享 store 且用请求序号隔离旧轮询，彻底避免滑条弹回或点击无响应；3) 移除未连接时的控件锁死，并在服务未就绪时给出中文提示与一键重试。",
+  "version": "2.16.2",
+  "notes": "修复调整自动压缩触发阈值后 DSH Host 报错崩溃的问题：严格遵循 Cordis 服务注入规则，改用 scope.get() 安全读取可选服务（compaction / agents / tokenMeter），绝不直接访问未注入属性触发 cannot get property without inject；同时为后台定时压缩增加未捕获异常兜底，并优化滑块松手防重复提交。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }

@@ -222,6 +222,73 @@ check(badJson.status === 400, 'invalid JSON body is rejected')
 for (const dispose of disposers) dispose()
 check(routes.size === 0, 'disposing the plugin unregisters every route')
 
+// ── Strict Cordis Proxy regression: uninjected properties must never throw ─
+const strictRoutes = new Map()
+const strictDisposers = []
+const strictInjectServices = {
+  connection: {
+    fetch: {
+      register(spec) {
+        const key = `${(spec.methods || ['GET'])[0]} ${spec.path}`
+        strictRoutes.set(key, spec)
+        return () => strictRoutes.delete(key)
+      },
+    },
+  },
+  agents: { list: () => [{ session: sessions.root }], turnBoundaryOf: () => ({ openTurnStartSeq: null }) },
+  tokenMeter: { contextPressure: () => ({ pressureTokens: 90000, contextWindow: 100000 }) },
+  // Intentionally omit `compaction` to simulate strict Cordis throwing on uninjected access
+}
+function makeStrictScope(injected) {
+  const allowed = new Set(injected)
+  return new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'effect') {
+        return fn => {
+          const d = fn()
+          if (typeof d === 'function') strictDisposers.push(d)
+        }
+      }
+      if (prop === 'get') {
+        return name => strictInjectServices[name]
+      }
+      if (allowed.has(String(prop))) return strictInjectServices[String(prop)]
+      throw new Error(`cannot get property "${String(prop)}" without inject`)
+    },
+  })
+}
+const strictCtx = {
+  inject(deps, fn) {
+    if (deps.every(d => d in strictInjectServices)) fn(makeStrictScope(deps))
+  },
+}
+let unhandled = null
+const onUnhandled = err => { unhandled = err }
+process.on('unhandledRejection', onUnhandled)
+host.apply(strictCtx)
+
+const strictCall = async (method, path, body) => {
+  const spec = strictRoutes.get(`${method} ${path}`)
+  if (!spec) throw new Error(`missing strict route ${method} ${path}`)
+  const res = await spec.fetch({
+    url: `http://localhost${path}`,
+    async json() { return body },
+  })
+  return { status: res.status, data: await res.json() }
+}
+
+const strictSave = await strictCall('POST', '/api/beautify/context/config', { enabled: true, threshold: 0.4, cooldownSec: 20 })
+check(strictSave.data.ok === true && strictSave.data.config.threshold === 0.4, 'strict Cordis: saving 40% threshold succeeds without throwing')
+const strictSnap = await strictCall('GET', '/api/beautify/context')
+check(strictSnap.data.ok === true && strictSnap.data.engine.compactionAvailable === false, 'strict Cordis: snapshot reports compactionAvailable=false without throwing')
+await new Promise(r => setTimeout(r, 90))
+check(unhandled === null, 'strict Cordis: autoCompactTick with missing compaction produces no unhandledRejection')
+const strictManual = await strictCall('POST', '/api/beautify/context/compact', { sessionId: 'session-root' })
+check(strictManual.data.ok === false && strictManual.data.error === 'compaction-unavailable', 'strict Cordis: manual compact returns compaction-unavailable cleanly')
+
+process.off('unhandledRejection', onUnhandled)
+for (const dispose of strictDisposers) dispose()
+
 await rm(home, { recursive: true, force: true })
 
 if (failures.length) {

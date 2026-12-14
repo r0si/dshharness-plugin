@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.16.1'
+    const PLUGIN_VERSION = '2.16.2'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
@@ -5982,7 +5982,8 @@ ${typoCss}
       const commitThreshold = value => {
         if (sliderTimerRef.current) { clearTimeout(sliderTimerRef.current); sliderTimerRef.current = 0 }
         if (value == null) return
-        save({ threshold: value }, () => setThresholdDraft(null))
+        setThresholdDraft(null)
+        save({ threshold: value })
       }
 
       const onThresholdChange = e => {
