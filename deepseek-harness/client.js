@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.16.0'
+    const PLUGIN_VERSION = '2.16.1'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
@@ -5659,6 +5659,7 @@ ${typoCss}
         changed: '会话刚更新，请稍后重试',
         summary: '摘要生成失败',
         AbortError: '压缩超时已取消',
+        'http-404': 'Host 服务未加载（请重启 DeepSeek Harness）',
         'http-409': '会话状态冲突',
       }
       return map[raw] || raw
@@ -5689,38 +5690,69 @@ ${typoCss}
       return data || { ok: false, error: 'bad-json' }
     }
 
+    const CONTEXT_FALLBACK_CONFIG = {
+      enabled: false,
+      threshold: 0.75,
+      cooldownSec: 180,
+      minTokens: 20000,
+      skipSubagents: true,
+      showDock: true,
+    }
+
     // 共享上下文状态 store：胶囊与设置页共用一次轮询，任一端修改配置/触发压缩立即同步，
     // 且页面切到后台（document.hidden）时自动暂停轮询，回到前台立刻刷新。
     const contextStore = {
       data: null,
+      error: '',
       subs: new Map(), // fn -> pollMs
       timer: 0,
       intervalMs: 0,
       inflight: null,
+      reqSeq: 0,
       visBound: false,
     }
 
     function emitContextStore() {
+      const snap = { data: contextStore.data, error: contextStore.error }
       for (const fn of contextStore.subs.keys()) {
-        try { fn(contextStore.data) } catch {}
+        try { fn(snap) } catch {}
       }
+    }
+
+    function applyContextConfigPatch(nextConfig) {
+      if (!nextConfig || typeof nextConfig !== 'object') return
+      contextStore.reqSeq += 1
+      contextStore.error = ''
+      contextStore.data = {
+        ...(contextStore.data || { ok: true, sessions: [], engine: {} }),
+        ok: true,
+        config: { ...CONTEXT_FALLBACK_CONFIG, ...(contextStore.data && contextStore.data.config), ...nextConfig },
+      }
+      emitContextStore()
     }
 
     function refreshContextStatus(force) {
       if (!force && typeof document !== 'undefined' && document.hidden) return Promise.resolve(contextStore.data)
-      if (contextStore.inflight) return contextStore.inflight
-      contextStore.inflight = contextFetch('')
+      if (!force && contextStore.inflight) return contextStore.inflight
+      const seq = ++contextStore.reqSeq
+      const req = contextFetch('')
         .then(data => {
+          if (seq !== contextStore.reqSeq) return contextStore.data
           if (data && data.ok) {
             contextStore.data = data
+            contextStore.error = ''
+            emitContextStore()
+          } else {
+            contextStore.error = (data && data.error) || 'network'
             emitContextStore()
           }
           return contextStore.data
         })
         .finally(() => {
-          contextStore.inflight = null
+          if (contextStore.inflight === req) contextStore.inflight = null
         })
-      return contextStore.inflight
+      contextStore.inflight = req
+      return req
     }
 
     function onContextVisibilityChange() {
@@ -5754,11 +5786,11 @@ ${typoCss}
       }
     }
 
-    /** Subscribe to the shared host snapshot; returns `[status, reload]`. */
+    /** Subscribe to the shared host snapshot; returns `[status, reload, error]`. */
     function useContextStatus(pollMs) {
-      const [status, setStatus] = useState(contextStore.data)
+      const [snap, setSnap] = useState(() => ({ data: contextStore.data, error: contextStore.error }))
       useEffect(() => {
-        const listener = next => setStatus(next)
+        const listener = next => setSnap(next)
         contextStore.subs.set(listener, pollMs || 8000)
         syncContextStorePolling()
         void refreshContextStatus(true)
@@ -5767,7 +5799,7 @@ ${typoCss}
           syncContextStorePolling()
         }
       }, [pollMs])
-      return [status, () => { void refreshContextStatus(true) }]
+      return [snap.data, () => { void refreshContextStatus(true) }, snap.error]
     }
 
     function useTimedNote(durationMs) {
@@ -5833,7 +5865,7 @@ ${typoCss}
       if (!status && !live) return null
       if (config.showDock === false) return null
 
-      const threshold = Math.max(0.35, Math.min(0.98, Number(config.threshold) || 0.75))
+      const threshold = Math.max(0.4, Math.min(0.98, Number(config.threshold) || 0.75))
       const shown = live || (row && Number.isFinite(row.used)
         ? { used: row.used, cap: row.contextWindow, ratio: row.ratio || 0, percent: Math.min(100, Math.round((row.ratio || 0) * 100)) }
         : null)
@@ -5848,8 +5880,13 @@ ${typoCss}
         setBusy(true)
         contextFetch('/config', { enabled: next })
           .then(result => {
-            setNote(result && result.ok ? (next ? '自动压缩已开启' : '自动压缩已关闭') : `保存失败：${fmtContextError(result && result.error)}`)
-            reload()
+            if (result && result.ok) {
+              if (result.config) applyContextConfigPatch(result.config)
+              setNote(next ? '自动压缩已开启' : '自动压缩已关闭')
+              reload()
+            } else {
+              setNote(`保存失败：${fmtContextError(result && result.error)}`, 5000)
+            }
           })
           .finally(() => setBusy(false))
       }
@@ -5912,14 +5949,14 @@ ${typoCss}
 
     /** Settings block inside ✨ 季节特效: threshold controls, engine state, live sessions. */
     function ContextCompactBlock() {
-      const [status, reload] = useContextStatus(5000)
+      const [status, reload, loadError] = useContextStatus(5000)
       const [thresholdDraft, setThresholdDraft] = useState(null)
       const [cooldownDraft, setCooldownDraft] = useState(null)
       const [minTokensDraft, setMinTokensDraft] = useState(null)
       const [busy, setBusy] = useState(false)
       const [note, setNote] = useTimedNote(4500)
       const sliderTimerRef = useRef(0)
-      const config = (status && status.config) || null
+      const config = (status && status.config) || CONTEXT_FALLBACK_CONFIG
 
       useEffect(() => () => {
         if (sliderTimerRef.current) clearTimeout(sliderTimerRef.current)
@@ -5931,6 +5968,7 @@ ${typoCss}
         contextFetch('/config', patch)
           .then(result => {
             if (result && result.ok) {
+              if (result.config) applyContextConfigPatch(result.config)
               setNote(result.saved === false ? '已生效，但写入磁盘失败（重启后会丢失）' : '已保存', 3500)
               if (onDone) onDone()
               reload()
@@ -5984,7 +6022,7 @@ ${typoCss}
 
       const enabled = Boolean(config && config.enabled)
       const showDock = !config || config.showDock !== false
-      const thresholdVal = thresholdDraft != null ? thresholdDraft : (Number(config && config.threshold) || 0.75)
+      const thresholdVal = Math.max(0.4, Math.min(0.98, thresholdDraft != null ? thresholdDraft : (Number(config && config.threshold) || 0.75)))
       const thresholdPct = Math.round(thresholdVal * 100)
       const cooldownVal = cooldownDraft != null ? cooldownDraft : String(config && config.cooldownSec != null ? config.cooldownSec : 180)
       const minTokensVal = minTokensDraft != null ? minTokensDraft : String(config && config.minTokens != null ? config.minTokens : 20000)
@@ -6009,19 +6047,18 @@ ${typoCss}
             h('button', {
               type: 'button',
               className: `dsh-ctx-switch${enabled ? ' is-on' : ''}`,
-              disabled: busy || !config,
+              disabled: busy,
               onClick: () => save({ enabled: !enabled }),
             }, enabled ? '已开启' : '已关闭'),
           ),
           h('div', { className: 'dsh-ctx-rowline' },
             h('div', null,
               h('div', { className: 'dsh-ctx-label' }, `触发阈值：${thresholdPct}%`),
-              h('div', { className: 'dsh-ctx-desc' }, '占用比例达到该阈值时提前压缩'),
+              h('div', { className: 'dsh-ctx-desc' }, '占用比例达到该阈值时提前压缩（最低 40%）'),
             ),
             h('input', {
-              type: 'range', min: 35, max: 98, step: 1,
+              type: 'range', min: 40, max: 98, step: 1,
               value: thresholdPct,
-              disabled: !config,
               className: 'dsh-ctx-range',
               onChange: onThresholdChange,
               onPointerUp: () => { if (thresholdDraft != null) commitThreshold(thresholdDraft) },
@@ -6038,10 +6075,14 @@ ${typoCss}
             h('button', {
               type: 'button',
               className: `dsh-ctx-switch${showDock ? ' is-on' : ''}`,
-              disabled: busy || !config,
+              disabled: busy,
               onClick: () => save({ showDock: !showDock }),
             }, showDock ? '显示中' : '已隐藏'),
           ),
+          !status && loadError ? h('div', { className: 'dsh-ctx-note', style: { display: 'flex', alignItems: 'center', gap: '8px', color: '#fbbf24' } },
+            h('span', null, `⚠️ ${fmtContextError(loadError)}`),
+            h('button', { type: 'button', className: 'dsh-ctx-tbtn', onClick: reload }, '重试'),
+          ) : null,
           note ? h('div', { className: 'dsh-ctx-note' }, note) : null,
         ),
 
@@ -6060,7 +6101,7 @@ ${typoCss}
                 type: 'number', min: 20, max: 3600, step: 10,
                 className: 'dsh-ctx-input',
                 value: cooldownVal,
-                disabled: busy || !config,
+                disabled: busy,
                 onChange: e => setCooldownDraft(e.target.value),
                 onBlur: commitCooldown,
                 onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commitCooldown() } },
@@ -6075,7 +6116,7 @@ ${typoCss}
                 type: 'number', min: 0, max: 2000000, step: 5000,
                 className: 'dsh-ctx-input',
                 value: minTokensVal,
-                disabled: busy || !config,
+                disabled: busy,
                 onChange: e => setMinTokensDraft(e.target.value),
                 onBlur: commitMinTokens,
                 onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commitMinTokens() } },
@@ -6089,7 +6130,7 @@ ${typoCss}
               h('button', {
                 type: 'button',
                 className: `dsh-ctx-switch${config && config.skipSubagents !== false ? ' is-on' : ''}`,
-                disabled: busy || !config,
+                disabled: busy,
                 onClick: () => save({ skipSubagents: !(config && config.skipSubagents !== false) }),
               }, config && config.skipSubagents !== false ? '已开启' : '已关闭'),
             ),

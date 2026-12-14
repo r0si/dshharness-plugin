@@ -140,6 +140,8 @@ check(state.engine.compactionAvailable === true, 'engine reports the compaction 
 // ── Config route: clamping + persistence ──────────────────────────────────
 let saved = await postConfig({ enabled: false, threshold: 3.2, cooldownSec: 1, minTokens: -5 })
 check(saved.body.ok === true && saved.body.config.threshold === 0.98, 'threshold clamps to 0.98')
+const lowSaved = await postConfig({ threshold: 0.1 })
+check(lowSaved.body.ok === true && lowSaved.body.config.threshold === 0.4, 'threshold lower bound clamps to 0.40')
 check(saved.body.config.cooldownSec === 20, 'cooldown clamps to 20s')
 check(saved.body.config.minTokens === 0, 'minTokens clamps to 0')
 saved = await postConfig({ threshold: 0.5 })

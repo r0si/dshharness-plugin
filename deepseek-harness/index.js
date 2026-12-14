@@ -284,7 +284,8 @@ const contextRuntime = {
   state: new Map(),  // sessionId -> { lastAt, lastCompact, lastError, attempts }
   inflight: new Set(),
   compaction: null,  // 通过独立 ctx.inject(['compaction']) 延迟/动态接入
-  agents: null,      // 供 /api/beautify/suggest 直接读取真实会话消息
+  agents: null,      // 通过独立 ctx.inject(['agents']) 延迟/动态接入
+  tokenMeter: null,  // 通过独立 ctx.inject(['tokenMeter']) 延迟/动态接入
   lastTickAt: 0,
   lastTrigger: null,
   scheduling: false,
@@ -292,6 +293,14 @@ const contextRuntime = {
 
 function resolveCompaction(scope) {
   return contextRuntime.compaction || scope?.compaction || null
+}
+
+function resolveAgents(scope) {
+  return contextRuntime.agents || scope?.agents || null
+}
+
+function resolveTokenMeter(scope) {
+  return contextRuntime.tokenMeter || scope?.tokenMeter || null
 }
 
 function pruneContextState(agents) {
@@ -315,7 +324,7 @@ function sanitizeContextConfig(raw) {
   }
   return {
     enabled: raw?.enabled === true,
-    threshold: Math.round(clampNum(raw?.threshold, 0.35, 0.98, CONTEXT_DEFAULT.threshold) * 100) / 100,
+    threshold: Math.round(clampNum(raw?.threshold, 0.4, 0.98, CONTEXT_DEFAULT.threshold) * 100) / 100,
     cooldownSec: Math.round(clampNum(raw?.cooldownSec, 20, 3600, CONTEXT_DEFAULT.cooldownSec)),
     minTokens: Math.round(clampNum(raw?.minTokens, 0, 2_000_000, CONTEXT_DEFAULT.minTokens)),
     skipSubagents: raw?.skipSubagents !== false,
@@ -362,7 +371,8 @@ function saveContextConfig(patch) {
 /** Latest logged prompt size for one session, or null while unknown. */
 function sessionPressure(scope, session) {
   try {
-    const value = scope.tokenMeter?.contextPressure?.(session)
+    const meter = resolveTokenMeter(scope)
+    const value = meter?.contextPressure?.(session)
     const used = Number(value?.pressureTokens)
     const capacity = Number(value?.contextWindow)
     if (!Number.isFinite(used) || !Number.isFinite(capacity) || capacity <= 0) return null
@@ -375,7 +385,8 @@ function sessionPressure(scope, session) {
 /** A session is idle enough when no turn is open. */
 function sessionIsIdle(scope, session) {
   try {
-    const boundary = scope.agents?.turnBoundaryOf?.(session)
+    const agentsSvc = resolveAgents(scope)
+    const boundary = agentsSvc?.turnBoundaryOf?.(session)
     if (!boundary) return true
     return boundary.openTurnStartSeq == null
   } catch {
@@ -449,7 +460,8 @@ async function autoCompactTick(scope) {
   if (!config.enabled) return
   let agents = []
   try {
-    agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+    const agentsSvc = resolveAgents(scope)
+    agents = typeof agentsSvc?.list === 'function' ? agentsSvc.list() : []
   } catch {
     agents = []
   }
@@ -477,7 +489,8 @@ async function autoCompactTick(scope) {
 function contextSnapshot(scope, focusId) {
   let agents = []
   try {
-    agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+    const agentsSvc = resolveAgents(scope)
+    agents = typeof agentsSvc?.list === 'function' ? agentsSvc.list() : []
   } catch {
     agents = []
   }
@@ -523,7 +536,8 @@ function contextSnapshot(scope, focusId) {
 /** Find the live agent for one session id. */
 function findAgent(scope, sessionId) {
   try {
-    const agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+    const agentsSvc = resolveAgents(scope)
+    const agents = typeof agentsSvc?.list === 'function' ? agentsSvc.list() : []
     return agents.find(agent => agent?.session && String(agent.session.id) === String(sessionId)) || null
   } catch {
     return null
@@ -630,7 +644,25 @@ export function apply(ctx) {
     }, 'beautify: read-only UI plugin diagnostics')
   })
 
-  // 独立可选注入 compaction，避免加载顺序晚于 tokenMeter 时一直报告不可用
+  // 独立可选注入 agents / tokenMeter / compaction，避免任一服务加载顺序导致三条路由 404
+  ctx.inject(['agents'], scoped => {
+    scoped.effect(() => {
+      contextRuntime.agents = scoped.agents || null
+      return () => {
+        if (contextRuntime.agents === scoped.agents) contextRuntime.agents = null
+      }
+    }, 'beautify: agents 服务接入')
+  })
+
+  ctx.inject(['tokenMeter'], scoped => {
+    scoped.effect(() => {
+      contextRuntime.tokenMeter = scoped.tokenMeter || null
+      return () => {
+        if (contextRuntime.tokenMeter === scoped.tokenMeter) contextRuntime.tokenMeter = null
+      }
+    }, 'beautify: tokenMeter 服务接入')
+  })
+
   ctx.inject(['compaction'], scoped => {
     scoped.effect(() => {
       contextRuntime.compaction = scoped.compaction || null
@@ -640,18 +672,16 @@ export function apply(ctx) {
     }, 'beautify: compaction 服务接入')
   })
 
-  // ── 上下文自动压缩：后台调度 + 面板要读写的三条路由 ──────────────────────
-  ctx.inject(['connection', 'agents', 'tokenMeter'], scoped => {
+  // ── 上下文自动压缩：后台调度 + 仅依赖 connection 的三条路由 ──────────────
+  ctx.inject(['connection'], scoped => {
     void loadContextConfig()
 
     scoped.effect(() => {
-      contextRuntime.agents = scoped.agents || null
       contextRuntime.scheduling = true
       const timer = setInterval(() => { void autoCompactTick(scoped).catch(() => {}) }, CONTEXT_TICK_MS)
       return () => {
         clearInterval(timer)
         contextRuntime.scheduling = false
-        if (contextRuntime.agents === scoped.agents) contextRuntime.agents = null
       }
     }, 'beautify: 上下文自动压缩调度')
 
@@ -661,6 +691,7 @@ export function apply(ctx) {
         path: '/api/beautify/context',
         methods: ['GET'],
         async fetch(request) {
+          await loadContextConfig()
           let focus = ''
           try { focus = new URL(request.url).searchParams.get('session') || '' } catch {}
           return Response.json(contextSnapshot(scoped, focus))
@@ -675,6 +706,7 @@ export function apply(ctx) {
         methods: ['POST'],
         requestBody: 'buffered',
         async fetch(request) {
+          await loadContextConfig()
           let body
           try { body = await request.json() } catch {
             return Response.json({ ok: false, error: 'invalid JSON' }, { status: 400 })
