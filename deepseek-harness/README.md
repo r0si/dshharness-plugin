@@ -2,7 +2,7 @@
 > `install.ps1` removes the old bundle/dependency entries and `node_modules/dsh-seasonal-themes`, so you never end up with two copies running. User settings are kept (storage key, DOM ids and CSS prefixes were intentionally left unchanged).
 # dsh-beautify
 
-An independent native **DeepSeek Harness** (`dshharness`) Cordis plugin that brings 13 seasonal, holiday and ambient themes to the chat UI — 60 FPS Canvas 2D particles rendered through a sprite cache, composer corner & top-edge decorations, UI accent tinting, starfield/aurora background layers, pointer interaction, startup greetings, and a grouped Settings panel (`✨ 季节特效`) with `Ctrl+Shift+S` quick toggle.
+An independent native **DeepSeek Harness** (`dshharness`) Cordis plugin that brings 31 seasonal, holiday and ambient themes to the chat UI — 60 FPS Canvas 2D particles rendered through a sprite cache, composer corner & top-edge decorations, UI accent tinting, starfield/aurora background layers, pointer interaction, startup greetings, and a grouped Settings panel (`✨ 季节特效`) with `Ctrl+Shift+S` quick toggle.
 
 ## Themes
 
@@ -10,17 +10,19 @@ An independent native **DeepSeek Harness** (`dshharness`) Cordis plugin that bri
 | --- | --- |
 | 智能 | `auto` — matches the lunar/solar calendar automatically |
 | 四季 | 春日樱花 `sakura` · 夏夜萤火 `summer` · 秋日落叶 `autumn` · 冬季飘雪 `winter` |
-| 节日 | 新春佳节 `lunar` · 中秋佳节 `midautumn` · 七夕星河 `qixi` · 情人节 `valentine` · 元旦跨年 `newyear` · 圣诞节 `christmas` · 万圣节 `halloween` |
+| 节日 | 新春佳节 `lunar` · 元宵灯会 `lanternfest` · 清明时节 `qingming` · 端午龙舟 `dragonboat` · 七夕星河 `qixi` · 中元河灯 `ghostfest` · 中秋佳节 `midautumn` · 重阳登高 `chongyang` · 冬至夜 `dongzhi` · 元旦跨年 `newyear` |
+| 西方节日 | 情人节 `valentine` · 超级碗 `superbowl` · 狂欢节 `carnival` · 复活节 `easter` · 愚人节 `aprilfools` · 圣帕特里克节 `stpatricks` · 母亲节 `mothersday` · 父亲节 `fathersday` · 毕业季 `graduation` · 独立日 `independence` · 啤酒节 `oktoberfest` · 万圣节 `halloween` · 亡灵节 `dayofdead` · 感恩节 `thanksgiving` · 圣诞节 `christmas` |
 | 氛围 | 极光之夜 `aurora` · 梅雨听雨 `plumrain` |
 
-`auto` resolves 春节（腊月廿三–正月十五）、中秋（八月十三–十六）、七夕（七月初六–初八）、情人节、跨年、圣诞、万圣、梅雨（6/12–7/12）and falls back to the current season.
+`auto` resolves 春节（腊月廿三–正月十二）、元宵（正月十三–十五）、端午（五月初四–初六）、七夕（七月初六–初八）、中元（七月十四–十六）、中秋（八月十三–十六）、重阳（九月初八–初十）、清明（4/4–4/6）、冬至（12/21–12/22）、情人节、跨年、圣诞、复活节（受难日–复活节次日）、狂欢节（复活节前 47 天前后）、愚人节（4/1）、圣帕特里克（3/14–3/18）、母亲节（5 月第 2 个周日 ±2 天）、父亲节（6 月第 3 个周日 ±2 天）、毕业季（6/1–6/25）、独立日（6/28–7/6）、啤酒节（9/16–10/5）、万圣（10/24–10/31）、亡灵节（11/1–11/2）、感恩节（11 月第 4 个周四 ±3 天）、超级碗（2 月第一个周日 ±1 天）、梅雨（6/12–7/12）and falls back to the current season.
 
 ## Rendering
 
 - **Sprite cache** — petals, maple leaves, hearts, confetti, sparkles and osmanthus are pre-rendered once per colour/size and blitted; six-point snowflakes and glow dots were already cached. A frame now issues ~60 `drawImage` calls and **zero** radial-gradient allocations (previously ~54 gradients + ~110 path ops per frame).
 - **Cached corner background** — the composer's radial glow + rim is rendered once per size/theme and restored with `putImageData`, so resizing the window no longer re-creates gradients on every scan.
 - **Static starfield layer** — the starfield for 七夕/极光/中秋/冬夜 is drawn once into an offscreen canvas and blended per frame with a slow twinkle.
-- **Ambient backdrop** — a cached per-theme wash (top/bottom glow + soft vignette) plus live layers: drifting bokeh orbs, a moon with halo and maria (中秋/万圣/夏夜), drifting cloud bands, slanted sunbeams (樱花/夏夜), fireworks (新春/跨年) and distant lightning flashes with a cloud glow (梅雨). Toggle it with `背景氛围`; static parts are rebuilt only when the size or theme changes.
+- **Ambient backdrop** — a cached per-theme wash (top/bottom glow + soft vignette) plus live layers: drifting bokeh orbs, a moon with halo and maria (中秋/万圣/夏夜), drifting cloud bands, slanted sunbeams (樱花/夏夜/复活节/圣帕特里克), fireworks (新春/跨年/独立日/狂欢节) and distant lightning flashes with a cloud glow (梅雨). Toggle it with `背景氛围`; static parts are rebuilt only when the size or theme changes.
+- **Western holiday set** — 彩蛋 `egg`、四叶草 `clover`、五角星 `star`、羽毛 `feather`、麦穗 `wheat` five extra sprite shapes join the existing petal/leaf/heart/confetti/sparkle/osmanthus cache, so the six new themes cost the same per particle as the old ones. The composer top edge grows a string of themed bulbs (复活节/狂欢节/独立日/圣帕特里克/感恩节) and a Bavarian blue-white diamond band (啤酒节).
 - **Adaptive quality** — if the average frame time stays above ~26 ms the particle count scales down (to 45 %), and recovers when frames are fast again. `低功耗模式` still caps at ~30 FPS, and `prefers-reduced-motion` scales motion to 35 %.
 - **Frame error guard** — a single failing frame is caught, logged once, and skipped instead of killing the animation loop.
 - Off-screen pages pause rendering; all listeners, canvases and the injected `<style>` are removed on dispose.

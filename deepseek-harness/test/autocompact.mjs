@@ -249,6 +249,7 @@ function makeStrictScope(injected) {
           if (typeof d === 'function') strictDisposers.push(d)
         }
       }
+      if (prop === 'on') return () => () => {}
       if (prop === 'get') {
         return name => strictInjectServices[name]
       }
@@ -336,6 +337,7 @@ const cmdCtx = {
       fn(new Proxy({}, {
         get(_t, prop) {
           if (prop === 'effect') return f => { const d = f(); if (typeof d === 'function') cmdDisposers.push(d) }
+          if (prop === 'on') return () => () => {}
           if (prop === 'get') return k => cmdServices[k]
           if (allowed.has(String(prop))) return cmdServices[String(prop)]
           throw new Error(`cannot get property "${String(prop)}" without inject`)
@@ -361,6 +363,79 @@ cmdMode = 'busy'
 const cmdBusy = await cmdCall('POST', '/api/beautify/context/compact', { sessionId: 'session-root' })
 check(cmdBusy.data.ok === false && cmdBusy.data.error === 'busy', 'commands fallback: maps active/not-idle error text to "busy"')
 for (const dispose of cmdDisposers) dispose()
+
+// ── /goal continuous rounds: idle event preempts next round before microtask ─
+const goalDisposers = []
+const goalListeners = new Map()
+const goalSession = mkSession('session-goal')
+const goalAgent = { session: goalSession, status: 'running' }
+let goalCompactedSync = false
+let goalNextRoundBlockedByMaintenance = false
+const goalServices = {
+  connection: {
+    fetch: {
+      register() { return () => {} },
+    },
+  },
+  agents: {
+    list: () => [goalAgent],
+    turnBoundaryOf: () => ({ openTurnStartSeq: goalAgent.status === 'idle' ? null : 1 }),
+  },
+  tokenMeter: {
+    contextPressure: () => ({ pressureTokens: 50000, contextWindow: 100000 }),
+  },
+  commands: {
+    find: (_a, name) => (name === 'compact' ? { name: 'compact' } : undefined),
+    execute(agent, line) {
+      if (line === '/compact' && agent.status === 'idle') {
+        // Synchronously claim maintenance lock before yielding
+        agent.status = 'maintenance'
+        goalCompactedSync = true
+        return Promise.resolve({
+          commandId: 'cmd-goal-1',
+          result: { kind: 'success', text: 'Compacted 8 history items (~24000 tokens).', sourceEventSeq: 99 },
+        }).finally(() => { agent.status = 'idle' })
+      }
+      return Promise.resolve({ commandId: 'cmd-goal-busy', result: { kind: 'error', text: 'agent is not idle' } })
+    },
+  },
+}
+const goalCtx = {
+  inject(deps, fn) {
+    if (deps.every(d => d in goalServices)) {
+      const allowed = new Set(deps)
+      fn(new Proxy({}, {
+        get(_t, prop) {
+          if (prop === 'effect') return f => { const d = f(); if (typeof d === 'function') goalDisposers.push(d) }
+          if (prop === 'on') {
+            return (ev, cb) => {
+              if (!goalListeners.has(ev)) goalListeners.set(ev, new Set())
+              goalListeners.get(ev).add(cb)
+              return () => goalListeners.get(ev).delete(cb)
+            }
+          }
+          if (prop === 'get') return k => goalServices[k]
+          if (allowed.has(String(prop))) return goalServices[String(prop)]
+          throw new Error(`cannot get property "${String(prop)}" without inject`)
+        },
+      }))
+    }
+  },
+}
+host.apply(goalCtx)
+// Simulate a /goal round ending: status flips to idle, driver schedules next round after flush microtask
+goalAgent.status = 'idle'
+const goalDriverMicrotask = Promise.resolve().then(() => {
+  // Just like goal-round-driver's readyAfterCheckpoint(): checks agent.status === 'idle'
+  goalNextRoundBlockedByMaintenance = goalAgent.status !== 'idle'
+})
+for (const cb of goalListeners.get('agent/status') || []) {
+  cb({ agent: goalAgent, status: 'idle' })
+}
+await goalDriverMicrotask
+check(goalCompactedSync === true, '/goal round boundary: agent/status idle synchronously triggers /compact')
+check(goalNextRoundBlockedByMaintenance === true, '/goal round boundary: maintenance lock preempts next goal round until compaction finishes')
+for (const dispose of goalDisposers) dispose()
 
 await rm(home, { recursive: true, force: true })
 

@@ -2,7 +2,7 @@
 # using headless Edge. Each run gets its own profile dir so parallel/leftover
 # browser processes can't lock the cache.
 param(
-    [string[]]$Themes = @('auto', 'winter', 'christmas', 'halloween', 'sakura', 'summer', 'autumn', 'lunar', 'newyear', 'valentine', 'midautumn', 'qixi', 'aurora', 'plumrain'),
+    [string[]]$Themes = @('auto', 'winter', 'christmas', 'halloween', 'sakura', 'summer', 'autumn', 'lunar', 'newyear', 'valentine', 'midautumn', 'qixi', 'aurora', 'plumrain', 'carnival', 'easter', 'stpatricks', 'independence', 'oktoberfest', 'thanksgiving', 'superbowl', 'aprilfools', 'mothersday', 'fathersday', 'graduation', 'dayofdead', 'lanternfest', 'qingming', 'dragonboat', 'ghostfest', 'chongyang', 'dongzhi'),
     [int]$Budget = 4200,
     [int]$Width = 1246,
     [int]$Height = 720

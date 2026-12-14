@@ -1,5 +1,5 @@
 {
-  "version": "2.16.4",
-  "notes": "将上下文自动压缩的最低触发阈值调整为 30%（范围 30%–98%）。",
+  "version": "2.20.1",
+  "notes": "修复 /goal 持续目标模式下不触发自动压缩的问题：新增 agent/status 空闲瞬间事件监听，在每轮结束的毫秒级空闲间隙内同步抢占官方 /compact 维护锁完成压缩，压缩结束后 /goal 自动无缝续跑下一轮。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }

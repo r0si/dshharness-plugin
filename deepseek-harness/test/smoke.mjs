@@ -70,6 +70,16 @@ let themeButtons = []
 })(tree)
 check(themeButtons.length >= 11, `settings shows every theme (${themeButtons.length})`)
 
+// 主题自检：每套主题都必须有皮肤 / 氛围 / 粒子调色板 + 绘制器 / 突发配置，
+// 漏一条就会表现为「选了主题但画面空着」，而帧循环本身不会报错。
+const audit = typeof plugin.mod.__themeAudit === 'function' ? plugin.mod.__themeAudit() : null
+check(Boolean(audit), 'theme audit hook is exported')
+if (audit) {
+  check(audit.count >= 19, `theme registry covers every holiday (${audit.count} selectable)`)
+  check(audit.groups.includes('西方节日'), 'western holiday group is registered')
+  check(audit.missing.length === 0, `no theme is missing its artwork tables${audit.missing.length ? ': ' + audit.missing.join(', ') : ''}`)
+}
+
 // ── 上下文压缩区块（嵌在同一个设置页里） ─────────────────────────────────
 const contextText = []
 ;(function walkText(node) {

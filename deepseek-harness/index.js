@@ -534,11 +534,34 @@ async function runCompaction(scope, agent, reason) {
   }
 }
 
+/** Evaluate one agent and synchronously start compaction if every guard passes. */
+function maybeAutoCompactAgent(scope, agent, now = Date.now()) {
+  const config = contextRuntime.config
+  if (!config.enabled) return false
+  const session = agent?.session
+  if (!session) return false
+  const id = String(session.id)
+  if (contextRuntime.inflight.has(id)) return false
+  if (config.skipSubagents && session.header?.origin) return false
+  const pressure = sessionPressure(scope, session)
+  if (!pressure) return false
+  if (pressure.used < config.minTokens) return false
+  if (pressure.ratio < config.threshold) return false
+  if (agent.status != null && agent.status !== 'idle') return false
+  if (!sessionIsIdle(scope, session)) return false
+  const entry = contextRuntime.state.get(id)
+  if (entry && now - (entry.lastAt || 0) < config.cooldownSec * 1000) return false
+  // 不 await：压缩要调一次模型，串行等待会拖住其它会话；必须挂 .catch 防止 unhandledRejection。
+  // 同时在进入首个 await 之前同步调用 commands.execute('/compact') / compactNow() 抢占
+  // agent.runMaintenance 锁，确保在 /goal 轮次切换的毫秒级 idle 间隙中也能触发压缩。
+  void runCompaction(scope, agent, 'auto').catch(() => {})
+  return true
+}
+
 /** One scheduler pass: start compaction for every session above the threshold. */
 async function autoCompactTick(scope) {
   contextRuntime.lastTickAt = Date.now()
-  const config = contextRuntime.config
-  if (!config.enabled) return
+  if (!contextRuntime.config.enabled) return
   let agents = []
   try {
     const agentsSvc = resolveAgents(scope)
@@ -549,20 +572,7 @@ async function autoCompactTick(scope) {
   pruneContextState(agents)
   const now = Date.now()
   for (const agent of agents) {
-    const session = agent?.session
-    if (!session) continue
-    const id = String(session.id)
-    if (contextRuntime.inflight.has(id)) continue
-    if (config.skipSubagents && session.header?.origin) continue
-    const pressure = sessionPressure(scope, session)
-    if (!pressure) continue
-    if (pressure.used < config.minTokens) continue
-    if (pressure.ratio < config.threshold) continue
-    if (!sessionIsIdle(scope, session)) continue
-    const entry = contextRuntime.state.get(id)
-    if (entry && now - (entry.lastAt || 0) < config.cooldownSec * 1000) continue
-    // 不 await：压缩要调一次模型，串行等待会拖住其它会话；必须挂 .catch 防止 unhandledRejection
-    void runCompaction(scope, agent, 'auto').catch(() => {})
+    maybeAutoCompactAgent(scope, agent, now)
   }
 }
 
@@ -733,6 +743,17 @@ export function apply(ctx) {
         if (contextRuntime.agents === scoped.agents) contextRuntime.agents = null
       }
     }, 'beautify: agents 服务接入')
+
+    // 监听 agent/status 空闲瞬间：/goal 持续目标模式下两轮之间的 idle 窗口只有毫秒级，
+    // 4 秒定时轮询撞不到；在 idle 事件里同步抢占 runMaintenance 压缩，压缩完毕后 /goal 会自动续跑下一轮。
+    scoped.effect(() => {
+      if (typeof scoped.on !== 'function') return () => {}
+      return scoped.on('agent/status', payload => {
+        if (payload?.status === 'idle' && payload.agent) {
+          maybeAutoCompactAgent(scoped, payload.agent)
+        }
+      })
+    }, 'beautify: agent/status 空闲瞬间自动压缩')
   })
 
   ctx.inject(['tokenMeter'], scoped => {

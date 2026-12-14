@@ -3,9 +3,13 @@
  *
  * Independent seasonal & holiday ambient themes plugin for DeepSeek Harness
  * (Winter Snow, Christmas, Halloween, Spring Sakura, Summer Fireflies, Autumn Leaves,
- * Lunar New Year, New Year, Valentine's Day, Mid-Autumn) with bespoke Canvas 2D
- * particles, composer corner & top-edge effects, UI theming, startup greeting,
- * and a native Settings section (`settings.section` id `beautify`).
+ * Lunar New Year, New Year, Valentine's Day, Mid-Autumn, Carnival, Easter,
+ * St Patrick's Day, Independence Day, Oktoberfest, Thanksgiving, Super Bowl,
+ * April Fools, Mother's Day, Father's Day, Graduation, Day of the Dead,
+ * Lantern Festival, Qingming, Dragon Boat, Ghost Festival, Double Ninth,
+ * Winter Solstice) with bespoke Canvas 2D particles, composer corner &
+ * top-edge effects, UI theming, startup greeting, and a native Settings
+ * section (`settings.section` id `beautify`).
  */
 window.__ModuleLoader__.load({
   id: 'dsh-beautify',
@@ -16,28 +20,47 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.16.4'
+const PLUGIN_VERSION = '2.20.1'
     let activeSessionId = ''
     const THEMES = [
-      { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
+      { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
       { id: 'sakura', icon: '🌸', name: '春日樱花', desc: '轻盈旋转飘落的樱花花瓣与柔粉角饰', accent: '#f472b6', group: '四季' },
       { id: 'summer', icon: '🌟', name: '夏夜萤火', desc: '夏夜微光萤火虫与柔和青金微光角饰', accent: '#4ade80', group: '四季' },
       { id: 'autumn', icon: '🍁', name: '秋日落叶', desc: '暖金枫叶随风飘落与秋日暖光边框', accent: '#ea580c', group: '四季' },
       { id: 'winter', icon: '❄️', name: '冬季飘雪', desc: '轻盈视差柔雪、枝状冰晶与顶部积雪', accent: '#7ab8f5', group: '四季' },
-      // 节日
+      // 节日（东亚传统，按农历年顺序）
       { id: 'lunar', icon: '🏮', name: '新春佳节', desc: '流金星火、暖红金光晕与迷你宫灯角饰', accent: '#ef4444', group: '节日' },
-      { id: 'midautumn', icon: '🌕', name: '中秋佳节', desc: '皎月清辉、桂金微尘与宫灯角饰', accent: '#fde047', group: '节日' },
+      { id: 'lanternfest', icon: '🪔', name: '元宵灯会', desc: '花灯漂浮、暖金灯河与糖圆角饰', accent: '#f59e0b', group: '节日' },
+      { id: 'qingming', icon: '🌿', name: '清明时节', desc: '柳丝细雨、青团绿意与纸鸢角饰', accent: '#2dd4bf', group: '节日' },
+      { id: 'dragonboat', icon: '🐉', name: '端午龙舟', desc: '龙舟鼓点、粽叶清香与艾草角饰', accent: '#22d3ee', group: '节日' },
       { id: 'qixi', icon: '🌉', name: '七夕星河', desc: '银河星尘、鹊桥微光与双星相望角饰', accent: '#c084fc', group: '节日' },
-      { id: 'valentine', icon: '💖', name: '情人节', desc: '缓缓升腾的爱心、柔粉光晕与角落心形装饰', accent: '#f472b6', group: '节日' },
+      { id: 'ghostfest', icon: '🕯️', name: '中元河灯', desc: '河灯漂远、幽蓝夜雾与烛光角饰', accent: '#7f9cf5', group: '节日' },
+      { id: 'midautumn', icon: '🌕', name: '中秋佳节', desc: '皎月清辉、桂金微尘与宫灯角饰', accent: '#fde047', group: '节日' },
+      { id: 'chongyang', icon: '🌼', name: '重阳登高', desc: '菊花金蕊、远山层云与茱萸角饰', accent: '#eab308', group: '节日' },
+      { id: 'dongzhi', icon: '🥟', name: '冬至夜', desc: '长夜寒星、汤圆热气与窗棂灯影', accent: '#818cf8', group: '节日' },
       { id: 'newyear', icon: '🎆', name: '元旦跨年', desc: '香槟金彩纸、星芒闪烁与跨年流光边线', accent: '#fbbf24', group: '节日' },
-      { id: 'christmas', icon: '🎄', name: '圣诞节', desc: '飘雪 + 暖金星光、松枝浆果与顶部圣诞彩灯', accent: '#e56b6f', group: '节日' },
-      { id: 'halloween', icon: '🎃', name: '万圣节', desc: '幽紫暖橙浮尘、微光蝙蝠与角落精致蛛网', accent: '#f59e0b', group: '节日' },
+      // 西方节日
+      { id: 'valentine', icon: '💖', name: '情人节', desc: '缓缓升腾的爱心、柔粉光晕与角落心形装饰', accent: '#f472b6', group: '西方节日' },
+      { id: 'superbowl', icon: '🏈', name: '超级碗', desc: '橄榄球与彩纸翻飞、球场草皮与看台灯海', accent: '#22c55e', group: '西方节日' },
+      { id: 'carnival', icon: '🎭', name: '狂欢节', desc: '金紫绿纸屑翻飞、羽毛面具与彩旗角饰', accent: '#e879f9', group: '西方节日' },
+      { id: 'easter', icon: '🐣', name: '复活节', desc: '彩蛋轻旋下落、晨光花枝与粉彩角饰', accent: '#c4a4f0', group: '西方节日' },
+      { id: 'aprilfools', icon: '🃏', name: '愚人节', desc: '红黄蓝纸屑与小丑铃铛、彩带角饰', accent: '#fb7185', group: '西方节日' },
+      { id: 'stpatricks', icon: '🍀', name: '圣帕特里克节', desc: '四叶草与金币微光、翠绿丘陵与彩虹拱', accent: '#3ddc84', group: '西方节日' },
+      { id: 'mothersday', icon: '🌷', name: '母亲节', desc: '康乃馨花瓣轻落、柔粉暖光与花束角饰', accent: '#fb7185', group: '西方节日' },
+      { id: 'fathersday', icon: '👔', name: '父亲节', desc: '深蓝领带与星芒、格纹与暖光角饰', accent: '#4f7cff', group: '西方节日' },
+      { id: 'graduation', icon: '🎓', name: '毕业季', desc: '抛向空中的学士帽、金蓝缎带与校园钟楼', accent: '#0ea5e9', group: '西方节日' },
+      { id: 'independence', icon: '🗽', name: '独立日', desc: '红白蓝星屑与夜空烟花、条纹星角饰', accent: '#5b8def', group: '西方节日' },
+      { id: 'oktoberfest', icon: '🍻', name: '啤酒节', desc: '蓝白菱格、上升啤酒沫与麦穗角饰', accent: '#e0b155', group: '西方节日' },
+      { id: 'halloween', icon: '🎃', name: '万圣节', desc: '幽紫暖橙浮尘、微光蝙蝠与角落精致蛛网', accent: '#f59e0b', group: '西方节日' },
+      { id: 'dayofdead', icon: '💀', name: '亡灵节', desc: '万寿菊瓣飘落、烛光糖骷髅与祭坛暖灯', accent: '#f59e0b', group: '西方节日' },
+      { id: 'thanksgiving', icon: '🦃', name: '感恩节', desc: '橡叶与麦穗飘落、谷仓南瓜与暖棕角饰', accent: '#e0a458', group: '西方节日' },
+      { id: 'christmas', icon: '🎄', name: '圣诞节', desc: '飘雪 + 暖金星光、松枝浆果与顶部圣诞彩灯', accent: '#e56b6f', group: '西方节日' },
       // 氛围
       { id: 'aurora', icon: '🌠', name: '极光之夜', desc: '流动的极光光带、碎冰星尘与偶尔划过的流星', accent: '#34d399', group: '氛围' },
       { id: 'plumrain', icon: '🌧️', name: '梅雨听雨', desc: '斜斜细雨、水面涟漪与青灰雾色角饰', accent: '#38bdf8', group: '氛围' },
     ]
-    const THEME_GROUPS = ['智能', '四季', '节日', '氛围']
+    const THEME_GROUPS = ['智能', '四季', '节日', '西方节日', '氛围']
     const DAY_MS = 24 * 3600 * 1000
 
     function compareVersions(a, b) {
@@ -165,32 +188,116 @@ window.__ModuleLoader__.load({
       return null
     }
 
+    // 西方节日日期推算：复活节用 Anonymous Gregorian algorithm（Meeus/Jones/Butcher），
+    // 狂欢节 = 复活节前 47 天，感恩节 = 11 月第 4 个周四，其余是固定日期区间。
+    function easterMonthDay(year) {
+      const a = year % 19
+      const b = Math.floor(year / 100)
+      const c = year % 100
+      const d = Math.floor(b / 4)
+      const e = b % 4
+      const f = Math.floor((b + 8) / 25)
+      const g = Math.floor((b - f + 1) / 3)
+      const h = (19 * a + b - d - g + 15) % 30
+      const i = Math.floor(c / 4)
+      const k = c % 4
+      const l = (32 + 2 * e + 2 * i - h - k) % 7
+      const mm = Math.floor((a + 11 * h + 22 * l) / 451)
+      const month = Math.floor((h + l - 7 * mm + 114) / 31)
+      return { month, day: ((h + l - 7 * mm + 114) % 31) + 1 }
+    }
+
+    // 距今年复活节的天数（节前为负）；元旦等远离节日的日期只会得到大负数，不会误命中窗口
+    function daysFromEaster(date) {
+      const year = date.getFullYear()
+      const { month, day } = easterMonthDay(year)
+      const easter = new Date(year, month - 1, day)
+      const today = new Date(year, date.getMonth(), date.getDate())
+      return Math.round((today - easter) / DAY_MS)
+    }
+
+    function nthWeekdayOfMonth(year, month, weekday, n) {
+      const first = new Date(year, month - 1, 1).getDay()
+      return 1 + ((weekday - first + 7) % 7) + (n - 1) * 7
+    }
+
+    // 距「某月第 n 个星期 w」还有多少天（当天为 0，节后为正）
+    function daysFromNthWeekday(date, month, weekday, n) {
+      const year = date.getFullYear()
+      const target = new Date(year, month - 1, nthWeekdayOfMonth(year, month, weekday, n))
+      const today = new Date(year, date.getMonth(), date.getDate())
+      return Math.round((today - target) / DAY_MS)
+    }
+
     function resolveAutoTheme(date = new Date()) {
       const m = date.getMonth() + 1
       const d = date.getDate()
 
-      // 1. Chinese Lunar New Year: 腊月廿三 ~ 正月十五 (元宵)
+      // 1. 东亚传统节日（农历优先，逐条就近命中）
       const lunar = getLunarMonthDay(date)
+      // 元宵灯会：正月十三 ~ 十五（会从春节窗口里切走最后三天）
+      if (lunar && lunar.month === 1 && lunar.day >= 13 && lunar.day <= 15) return 'lanternfest'
+      // 春节：腊月廿三 ~ 正月十二
       if (lunar && ((lunar.month === 12 && lunar.day >= 23) || (lunar.month === 1 && lunar.day <= 15))) {
         return 'lunar'
       }
-      // 2. Christmas: Dec 18 – Dec 26
-      // 中秋: 农历八月十三 ~ 十六
+      // 端午：农历五月初四 ~ 初六
+      if (lunar && lunar.month === 5 && lunar.day >= 4 && lunar.day <= 6) return 'dragonboat'
+      // 中元：农历七月十四 ~ 十六
+      if (lunar && lunar.month === 7 && lunar.day >= 14 && lunar.day <= 16) return 'ghostfest'
+      // 中秋（含韩式秋夕）: 农历八月十三 ~ 十六
       if (lunar && lunar.month === 8 && lunar.day >= 13 && lunar.day <= 16) return 'midautumn'
       // 七夕: 农历七月初六 ~ 初八
       if (lunar && lunar.month === 7 && lunar.day >= 6 && lunar.day <= 8) return 'qixi'
+      // 重阳：农历九月初八 ~ 初十
+      if (lunar && lunar.month === 9 && lunar.day >= 8 && lunar.day <= 10) return 'chongyang'
+      // 清明：4/4 – 4/6（阳历，优先于复活节受难周）
+      if (m === 4 && d >= 4 && d <= 6) return 'qingming'
+      // 冬至：12/21 – 12/22（阳历，优先于圣诞）
+      if (m === 12 && d >= 21 && d <= 22) return 'dongzhi'
       // 情人节: Feb 12 ~ 14
       if (m === 2 && d >= 12 && d <= 14) return 'valentine'
       // 跨年: Dec 30 ~ Jan 2
       if ((m === 12 && d >= 30) || (m === 1 && d <= 2)) return 'newyear'
       if (m === 12 && d >= 18 && d <= 26) return 'christmas'
       // 3. Halloween: Oct 24 – Nov 2
-      if ((m === 10 && d >= 24) || (m === 11 && d <= 2)) return 'halloween'
+      // 亡灵节先占住 11/1–11/2，万圣节收在 10/24–10/31
+      if (m === 11 && d <= 2) return 'dayofdead'
+      if (m === 10 && d >= 24) return 'halloween'
 
-      // 4. 梅雨季（江淮流域 6 月中旬 ~ 7 月中旬）
+      // 4. 西方节日（日期就近命中，优先于季节兜底）
+      // 愚人节：4/1（固定日期，优先于复活节受难周）
+      if (m === 4 && d === 1) return 'aprilfools'
+      const fromEaster = daysFromEaster(date)
+      // 复活节：耶稣受难日 ~ 复活节次日
+      if (fromEaster >= -3 && fromEaster <= 1) return 'easter'
+      // 狂欢节：圣灰星期三前后（复活节前 47 天）
+      if (fromEaster >= -50 && fromEaster <= -45) return 'carnival'
+      // 超级碗：2 月第一个周日前后一天
+      const fromSuperBowl = daysFromNthWeekday(date, 2, 0, 1)
+      if (fromSuperBowl >= -1 && fromSuperBowl <= 1) return 'superbowl'
+      // 圣帕特里克节：3/14 – 3/18
+      if (m === 3 && d >= 14 && d <= 18) return 'stpatricks'
+      // 母亲节：5 月第 2 个周日前后两天
+      const fromMothersDay = daysFromNthWeekday(date, 5, 0, 2)
+      if (fromMothersDay >= -2 && fromMothersDay <= 2) return 'mothersday'
+      // 父亲节：6 月第 3 个周日前后两天（比毕业季更具体，先判）
+      const fromFathersDay = daysFromNthWeekday(date, 6, 0, 3)
+      if (fromFathersDay >= -2 && fromFathersDay <= 2) return 'fathersday'
+      // 毕业季：6/1 – 6/25
+      if (m === 6 && d >= 1 && d <= 25) return 'graduation'
+      // 美国独立日：6/28 – 7/6
+      if ((m === 6 && d >= 28) || (m === 7 && d <= 6)) return 'independence'
+      // 慕尼黑啤酒节：9/16 – 10/5
+      if ((m === 9 && d >= 16) || (m === 10 && d <= 5)) return 'oktoberfest'
+      // 感恩节：11 月第 4 个周四前后三天
+      const thanksgiving = nthWeekdayOfMonth(date.getFullYear(), 11, 4, 4)
+      if (m === 11 && Math.abs(d - thanksgiving) <= 3) return 'thanksgiving'
+
+      // 5. 梅雨季（江淮流域 6 月中旬 ~ 7 月中旬）
       if ((m === 6 && d >= 12) || (m === 7 && d <= 12)) return 'plumrain'
 
-      // 5. Seasons fallback
+      // 6. Seasons fallback
       if (m >= 3 && m <= 5) return 'sakura'
       if (m >= 6 && m <= 8) return 'summer'
       if (m >= 9 && m <= 11) return 'autumn'
@@ -241,7 +348,7 @@ window.__ModuleLoader__.load({
       lastCheckAt: 0,
     }
 
-    // 13 套季节/节日原生全界面配色（深色 + 浅色）：覆盖 DSH 官方 --dsw-alias-* 语义 Token
+    // 31 套季节/节日原生全界面配色（深色 + 浅色）：覆盖 DSH 官方 --dsw-alias-* 语义 Token
     const THEME_SKINS = {
       sakura: {
         dark:  { bgBase: '#140f17', bgSurface: '#1c1521', bgElevated: '#251c2c', bgHover: '#30243a', border: 'rgba(249,168,212,0.14)', borderStrong: 'rgba(249,168,212,0.28)', fg: '#f7edf4', fg2: '#bfa9b9', accent: '#f472b6', accentHover: '#f9a8d4', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
@@ -294,6 +401,80 @@ window.__ModuleLoader__.load({
       plumrain: {
         dark:  { bgBase: '#0e151d', bgSurface: '#15202b', bgElevated: '#1d2b39', bgHover: '#26384a', border: 'rgba(56,189,248,0.15)', borderStrong: 'rgba(56,189,248,0.28)', fg: '#eaf2f8', fg2: '#95adc2', accent: '#38bdf8', accentHover: '#7dd3fc', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
         light: { bgBase: '#f3f8fb', bgSurface: '#e6eff6', bgElevated: '#ffffff', bgHover: '#d7e6f1', border: 'rgba(2,132,199,0.13)', borderStrong: 'rgba(2,132,199,0.25)', fg: '#142330', fg2: '#4d6578', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      // ── 西方节日 ────────────────────────────────────────────────────────
+      carnival: {
+        dark:  { bgBase: '#14101d', bgSurface: '#1d1729', bgElevated: '#271f37', bgHover: '#332947', border: 'rgba(232,121,249,0.16)', borderStrong: 'rgba(232,121,249,0.32)', fg: '#f9f0fb', fg2: '#bba6c9', accent: '#e879f9', accentHover: '#f0abfc', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdf7ff', bgSurface: '#f7ebfe', bgElevated: '#ffffff', bgHover: '#eed9fb', border: 'rgba(162,28,175,0.13)', borderStrong: 'rgba(162,28,175,0.26)', fg: '#2a1230', fg2: '#77547f', accent: '#a21caf', accentHover: '#86198f', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      easter: {
+        dark:  { bgBase: '#141221', bgSurface: '#1c1a2b', bgElevated: '#252235', bgHover: '#2f2b43', border: 'rgba(196,164,240,0.15)', borderStrong: 'rgba(196,164,240,0.30)', fg: '#f7f2fc', fg2: '#b4a8c8', accent: '#c4a4f0', accentHover: '#ddc8fb', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fffafe', bgSurface: '#f6eefd', bgElevated: '#ffffff', bgHover: '#ece0fa', border: 'rgba(139,92,246,0.12)', borderStrong: 'rgba(139,92,246,0.26)', fg: '#241833', fg2: '#6d5a83', accent: '#8b5cf6', accentHover: '#7c3aed', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      stpatricks: {
+        dark:  { bgBase: '#08150f', bgSurface: '#0f2218', bgElevated: '#152c20', bgHover: '#1c3a2a', border: 'rgba(74,222,128,0.15)', borderStrong: 'rgba(74,222,128,0.30)', fg: '#ecf9f1', fg2: '#9dbfae', accent: '#3ddc84', accentHover: '#7cf3a8', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f3fdf7', bgSurface: '#e6f8ee', bgElevated: '#ffffff', bgHover: '#d3f0e0', border: 'rgba(22,163,74,0.13)', borderStrong: 'rgba(22,163,74,0.26)', fg: '#0f2618', fg2: '#486b58', accent: '#15803d', accentHover: '#166534', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      independence: {
+        dark:  { bgBase: '#0c1120', bgSurface: '#131a2e', bgElevated: '#1a233b', bgHover: '#222e4c', border: 'rgba(96,165,250,0.16)', borderStrong: 'rgba(239,68,68,0.32)', fg: '#eef3fc', fg2: '#a3b2cc', accent: '#5b8def', accentHover: '#7aa7f5', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f6f9ff', bgSurface: '#e9f0fd', bgElevated: '#ffffff', bgHover: '#dae5fa', border: 'rgba(29,78,216,0.13)', borderStrong: 'rgba(185,28,28,0.24)', fg: '#111c33', fg2: '#4b5c7d', accent: '#1d4ed8', accentHover: '#1e40af', accentSoft: 0.11, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      oktoberfest: {
+        dark:  { bgBase: '#0b1420', bgSurface: '#121d2c', bgElevated: '#192638', bgHover: '#213147', border: 'rgba(226,180,90,0.16)', borderStrong: 'rgba(226,180,90,0.32)', fg: '#f4f7fb', fg2: '#a9b6c8', accent: '#e0b155', accentHover: '#f2ca7a', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f7fafd', bgSurface: '#eaf1f8', bgElevated: '#ffffff', bgHover: '#dbe7f2', border: 'rgba(29,78,216,0.12)', borderStrong: 'rgba(180,83,9,0.26)', fg: '#111e2e', fg2: '#4e627a', accent: '#b7791f', accentHover: '#96600f', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      thanksgiving: {
+        dark:  { bgBase: '#16110c', bgSurface: '#201810', bgElevated: '#2b2016', bgHover: '#392a1d', border: 'rgba(230,161,92,0.16)', borderStrong: 'rgba(230,161,92,0.32)', fg: '#f8f0e6', fg2: '#c0aa95', accent: '#e0a458', accentHover: '#f0bd7d', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdf9f2', bgSurface: '#f7eddd', bgElevated: '#ffffff', bgHover: '#efdfc8', border: 'rgba(180,83,9,0.13)', borderStrong: 'rgba(180,83,9,0.26)', fg: '#2a1c0f', fg2: '#7a6046', accent: '#b45309', accentHover: '#92400e', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      superbowl: {
+        dark:  { bgBase: '#0a1512', bgSurface: '#102019', bgElevated: '#162b22', bgHover: '#1d372b', border: 'rgba(74,222,128,0.15)', borderStrong: 'rgba(74,222,128,0.30)', fg: '#eafaf1', fg2: '#98bfa8', accent: '#22c55e', accentHover: '#4ade80', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f4fdf7', bgSurface: '#e7f7ed', bgElevated: '#ffffff', bgHover: '#d5efdf', border: 'rgba(21,128,61,0.13)', borderStrong: 'rgba(21,128,61,0.26)', fg: '#0d2417', fg2: '#446a54', accent: '#15803d', accentHover: '#166534', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      aprilfools: {
+        dark:  { bgBase: '#17111a', bgSurface: '#211a26', bgElevated: '#2c2233', bgHover: '#392c42', border: 'rgba(244,63,94,0.16)', borderStrong: 'rgba(244,63,94,0.32)', fg: '#fdf2f6', fg2: '#c2a6b4', accent: '#f43f5e', accentHover: '#fb7185', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff8fa', bgSurface: '#fdeef2', bgElevated: '#ffffff', bgHover: '#f9dce4', border: 'rgba(190,18,60,0.13)', borderStrong: 'rgba(190,18,60,0.26)', fg: '#2c1219', fg2: '#7c4b58', accent: '#be123c', accentHover: '#9f1239', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      mothersday: {
+        dark:  { bgBase: '#181014', bgSurface: '#231720', bgElevated: '#2e1f2a', bgHover: '#3b2836', border: 'rgba(255,179,193,0.16)', borderStrong: 'rgba(255,179,193,0.32)', fg: '#fdf0f3', fg2: '#c8a8b2', accent: '#ffb3c1', accentHover: '#ffd0d8', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff8f9', bgSurface: '#fdeef1', bgElevated: '#ffffff', bgHover: '#f9dde4', border: 'rgba(194,24,91,0.13)', borderStrong: 'rgba(194,24,91,0.26)', fg: '#2d141b', fg2: '#7d4d5b', accent: '#c2185b', accentHover: '#ad1457', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      fathersday: {
+        dark:  { bgBase: '#0b1220', bgSurface: '#121b2c', bgElevated: '#19243a', bgHover: '#213049', border: 'rgba(95,127,168,0.16)', borderStrong: 'rgba(95,127,168,0.32)', fg: '#eef3fc', fg2: '#a3b2cc', accent: '#5f7fa8', accentHover: '#8aa9cf', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f6f9fc', bgSurface: '#e9eff7', bgElevated: '#ffffff', bgHover: '#dae3ef', border: 'rgba(47,75,110,0.13)', borderStrong: 'rgba(47,75,110,0.26)', fg: '#111d2e', fg2: '#4b5c72', accent: '#2f4b6e', accentHover: '#243b57', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      graduation: {
+        dark:  { bgBase: '#0b1521', bgSurface: '#122132', bgElevated: '#192b40', bgHover: '#213851', border: 'rgba(56,189,248,0.16)', borderStrong: 'rgba(250,204,21,0.32)', fg: '#eef7fd', fg2: '#a2b8cb', accent: '#38bdf8', accentHover: '#7dd3fc', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f4fbff', bgSurface: '#e6f4fd', bgElevated: '#ffffff', bgHover: '#d3ebfa', border: 'rgba(2,132,199,0.13)', borderStrong: 'rgba(202,138,4,0.26)', fg: '#0f2433', fg2: '#48657a', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      dayofdead: {
+        dark:  { bgBase: '#16101c', bgSurface: '#20172a', bgElevated: '#2a1f37', bgHover: '#362946', border: 'rgba(245,158,11,0.16)', borderStrong: 'rgba(167,139,250,0.30)', fg: '#f9f1fb', fg2: '#bda7c4', accent: '#f59e0b', accentHover: '#fbbf24', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdf8f3', bgSurface: '#f7efe4', bgElevated: '#ffffff', bgHover: '#efe2d1', border: 'rgba(180,83,9,0.13)', borderStrong: 'rgba(109,40,217,0.24)', fg: '#26160e', fg2: '#6f5647', accent: '#c2410c', accentHover: '#9a3412', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      // ── 东亚传统节日 ────────────────────────────────────────────────────
+      lanternfest: {
+        dark:  { bgBase: '#1a0f0b', bgSurface: '#241611', bgElevated: '#2f1d16', bgHover: '#3d261c', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#fdf3e6', fg2: '#c9ae93', accent: '#f59e0b', accentHover: '#fbbf24', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff9f0', bgSurface: '#fdf0dc', bgElevated: '#ffffff', bgHover: '#f8e3c6', border: 'rgba(180,83,9,0.13)', borderStrong: 'rgba(180,83,9,0.26)', fg: '#2b1a0c', fg2: '#7a5c3c', accent: '#d97706', accentHover: '#b45309', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      qingming: {
+        dark:  { bgBase: '#0a1512', bgSurface: '#102020', bgElevated: '#162b29', bgHover: '#1d3834', border: 'rgba(45,212,191,0.15)', borderStrong: 'rgba(45,212,191,0.30)', fg: '#eefaf7', fg2: '#94bdb6', accent: '#2dd4bf', accentHover: '#5eead4', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f4fbf8', bgSurface: '#e6f4ef', bgElevated: '#ffffff', bgHover: '#d3ebe3', border: 'rgba(13,148,136,0.13)', borderStrong: 'rgba(13,148,136,0.26)', fg: '#102520', fg2: '#456b62', accent: '#0d9488', accentHover: '#0f766e', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      dragonboat: {
+        dark:  { bgBase: '#08161b', bgSurface: '#0e2129', bgElevated: '#152d36', bgHover: '#1c3a45', border: 'rgba(34,211,238,0.16)', borderStrong: 'rgba(239,68,68,0.30)', fg: '#eefaff', fg2: '#96b6c4', accent: '#22d3ee', accentHover: '#67e8f9', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f4fdfe', bgSurface: '#e6f7fa', bgElevated: '#ffffff', bgHover: '#d3eff5', border: 'rgba(14,116,144,0.13)', borderStrong: 'rgba(185,28,28,0.24)', fg: '#0d2530', fg2: '#426b7a', accent: '#0e7490', accentHover: '#155e75', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      ghostfest: {
+        dark:  { bgBase: '#0b0f1e', bgSurface: '#121834', bgElevated: '#1a2142', bgHover: '#232c54', border: 'rgba(127,156,245,0.16)', borderStrong: 'rgba(127,156,245,0.32)', fg: '#eef1fd', fg2: '#a3acd0', accent: '#7f9cf5', accentHover: '#a5b8ff', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f6f8ff', bgSurface: '#eaeefc', bgElevated: '#ffffff', bgHover: '#dae0f8', border: 'rgba(55,48,163,0.13)', borderStrong: 'rgba(55,48,163,0.26)', fg: '#141830', fg2: '#4e567f', accent: '#3730a3', accentHover: '#312e81', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      chongyang: {
+        dark:  { bgBase: '#15110a', bgSurface: '#1f1910', bgElevated: '#2a2216', bgHover: '#372d1e', border: 'rgba(234,179,8,0.16)', borderStrong: 'rgba(234,179,8,0.32)', fg: '#fbf6e6', fg2: '#c2b18d', accent: '#eab308', accentHover: '#facc15', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdfaf0', bgSurface: '#f7f0d9', bgElevated: '#ffffff', bgHover: '#efe4c2', border: 'rgba(161,98,7,0.13)', borderStrong: 'rgba(161,98,7,0.26)', fg: '#2a200c', fg2: '#7a663c', accent: '#a16207', accentHover: '#854d0e', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      dongzhi: {
+        dark:  { bgBase: '#0a0d1c', bgSurface: '#111633', bgElevated: '#181f45', bgHover: '#202a58', border: 'rgba(129,140,248,0.16)', borderStrong: 'rgba(129,140,248,0.32)', fg: '#eef0fd', fg2: '#a2a8cd', accent: '#818cf8', accentHover: '#a5b4fc', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f7f7ff', bgSurface: '#ebecfd', bgElevated: '#ffffff', bgHover: '#dcdffe', border: 'rgba(67,56,202,0.13)', borderStrong: 'rgba(67,56,202,0.26)', fg: '#141434', fg2: '#4f5285', accent: '#4338ca', accentHover: '#312e81', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
     }
 
@@ -1069,6 +1250,24 @@ window.__ModuleLoader__.load({
         qixi: { mist: dark ? '192, 132, 252' : '147, 51, 234', rim: dark ? 'rgba(232, 121, 249, 0.32)' : 'rgba(168, 85, 247, 0.34)' },
         aurora: { mist: dark ? '52, 211, 153' : '16, 185, 129', rim: dark ? 'rgba(103, 232, 249, 0.30)' : 'rgba(6, 182, 212, 0.32)' },
         plumrain: { mist: dark ? '125, 211, 252' : '56, 189, 248', rim: dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(71, 85, 105, 0.30)' },
+        carnival: { mist: dark ? '236, 140, 250' : '200, 80, 224', rim: dark ? 'rgba(232, 121, 249, 0.30)' : 'rgba(162, 28, 175, 0.32)' },
+        easter: { mist: dark ? '214, 180, 246' : '176, 132, 240', rim: dark ? 'rgba(196, 164, 240, 0.30)' : 'rgba(139, 92, 246, 0.34)' },
+        stpatricks: { mist: dark ? '80, 220, 150' : '34, 164, 108', rim: dark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(22, 163, 74, 0.32)' },
+        independence: { mist: dark ? '120, 164, 240' : '80, 120, 220', rim: dark ? 'rgba(239, 68, 68, 0.34)' : 'rgba(185, 28, 28, 0.32)' },
+        oktoberfest: { mist: dark ? '232, 190, 120' : '196, 144, 72', rim: dark ? 'rgba(226, 180, 90, 0.30)' : 'rgba(29, 78, 216, 0.28)' },
+        thanksgiving: { mist: dark ? '232, 168, 96' : '200, 124, 52', rim: dark ? 'rgba(230, 161, 92, 0.30)' : 'rgba(180, 83, 9, 0.34)' },
+        superbowl: { mist: dark ? '96, 224, 156' : '34, 164, 96', rim: dark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(21, 128, 61, 0.32)' },
+        aprilfools: { mist: dark ? '255, 148, 172' : '214, 62, 96', rim: dark ? 'rgba(244, 63, 94, 0.32)' : 'rgba(190, 18, 60, 0.34)' },
+        mothersday: { mist: dark ? '255, 186, 202' : '226, 122, 158', rim: dark ? 'rgba(255, 179, 193, 0.30)' : 'rgba(194, 24, 91, 0.32)' },
+        fathersday: { mist: dark ? '132, 168, 214' : '88, 118, 158', rim: dark ? 'rgba(95, 127, 168, 0.32)' : 'rgba(47, 75, 110, 0.32)' },
+        graduation: { mist: dark ? '130, 204, 250' : '62, 152, 208', rim: dark ? 'rgba(250, 204, 21, 0.30)' : 'rgba(202, 138, 4, 0.32)' },
+        dayofdead: { mist: dark ? '250, 184, 92' : '214, 122, 40', rim: dark ? 'rgba(167, 139, 250, 0.32)' : 'rgba(109, 40, 217, 0.28)' },
+        lanternfest: { mist: dark ? '255, 196, 110' : '226, 150, 40', rim: dark ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.34)' },
+        qingming: { mist: dark ? '150, 222, 210' : '62, 158, 146', rim: dark ? 'rgba(45, 212, 191, 0.28)' : 'rgba(13, 148, 136, 0.30)' },
+        dragonboat: { mist: dark ? '130, 214, 236' : '56, 156, 178', rim: dark ? 'rgba(34, 211, 238, 0.30)' : 'rgba(185, 28, 28, 0.26)' },
+        ghostfest: { mist: dark ? '150, 172, 246' : '92, 110, 196', rim: dark ? 'rgba(127, 156, 245, 0.30)' : 'rgba(55, 48, 163, 0.28)' },
+        chongyang: { mist: dark ? '250, 214, 128' : '202, 150, 40', rim: dark ? 'rgba(234, 179, 8, 0.30)' : 'rgba(161, 98, 7, 0.32)' },
+        dongzhi: { mist: dark ? '156, 172, 250' : '108, 124, 208', rim: dark ? 'rgba(129, 140, 248, 0.30)' : 'rgba(67, 56, 202, 0.28)' },
       }
       const pal = palettes[themeId] || palettes.winter
 
@@ -1118,17 +1317,139 @@ window.__ModuleLoader__.load({
         drawFrostBranch(ctx, 2, padTop + height - 2, -Math.PI * 0.22, 36, 0, 2, crystalColor, crystalAlpha * 0.72)
         drawFrostBranch(ctx, 14, padTop + height, -Math.PI * 0.38, 24, 0, 2, crystalColor, crystalAlpha * 0.55)
         drawFrostBranch(ctx, width - 4, padTop + height - 2, -Math.PI * 0.78, 28, 0, 2, crystalColor, crystalAlpha * 0.6)
+        // 垂下的冰锥
+        ctx.fillStyle = dark ? 'rgba(198, 232, 255, 0.5)' : 'rgba(120, 172, 226, 0.42)'
+        for (const [ix, il, iw] of [[width - 62, 12, 3.4], [width - 72, 8, 2.6], [width - 55, 6, 2.2]]) {
+          ctx.beginPath()
+          ctx.moveTo(ix - iw / 2, padTop)
+          ctx.lineTo(ix + iw / 2, padTop)
+          ctx.lineTo(ix, padTop + il)
+          ctx.closePath()
+          ctx.fill()
+        }
+        // 积雪小丘
+        ctx.strokeStyle = dark ? 'rgba(232, 244, 255, 0.4)' : 'rgba(255, 255, 255, 0.6)'
+        ctx.lineWidth = 1.4
+        for (const [sx, sw] of [[54, 18], [76, 11]]) {
+          ctx.beginPath()
+          ctx.moveTo(sx - sw, padTop + height - 2)
+          ctx.quadraticCurveTo(sx, padTop + height - 9, sx + sw, padTop + height - 2)
+          ctx.stroke()
+        }
+        // 两枚小雪花
+        const flRgb2 = dark ? '219, 240, 255' : '116, 170, 224'
+        for (const [fx9, fy9, fr9] of [[width - 88, padTop + 16, 4.2], [40, padTop + 12, 3.2]]) {
+          ctx.strokeStyle = `rgba(${flRgb2}, ${dark ? 0.6 : 0.48})`
+          ctx.lineWidth = 0.9
+          for (let k = 0; k < 6; k++) {
+            const ang = (k / 6) * Math.PI * 2
+            ctx.beginPath()
+            ctx.moveTo(fx9, fy9)
+            ctx.lineTo(fx9 + Math.cos(ang) * fr9, fy9 + Math.sin(ang) * fr9)
+            ctx.stroke()
+          }
+        }
       } else if (themeId === 'christmas') {
         drawPineSprig(ctx, width - 4, padTop + 4, Math.PI * 0.82, 46, dark)
         drawPineSprig(ctx, width - 10, padTop + 2, Math.PI * 0.62, 32, dark)
         drawPineSprig(ctx, 4, padTop + height - 4, -Math.PI * 0.18, 36, dark)
+        // 拐杖糖
+        ctx.strokeStyle = dark ? 'rgba(248, 240, 232, 0.85)' : 'rgba(160, 60, 60, 0.75)'
+        ctx.lineWidth = 2.6
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(26, padTop + height - 4)
+        ctx.lineTo(26, padTop + height - 15)
+        ctx.arc(30, padTop + height - 15, 4, Math.PI, 0, false)
+        ctx.stroke()
+        ctx.strokeStyle = dark ? 'rgba(239, 68, 68, 0.8)' : 'rgba(190, 32, 40, 0.7)'
+        ctx.lineWidth = 1
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.moveTo(24.8, padTop + height - 5 - i * 2.6)
+          ctx.lineTo(27.2, padTop + height - 6.4 - i * 2.6)
+          ctx.stroke()
+        }
+        // 礼物盒
+        ctx.fillStyle = dark ? 'rgba(239, 68, 68, 0.75)' : 'rgba(190, 32, 48, 0.62)'
+        ctx.fillRect(56, padTop + height - 12, 14, 10)
+        ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.8)' : 'rgba(202, 138, 4, 0.7)'
+        ctx.fillRect(61.6, padTop + height - 12, 2.8, 10)
+        ctx.fillRect(56, padTop + height - 9, 14, 2.2)
+        drawStarShape(ctx, width - 44, padTop + 26, 4.6, 0.2, dark ? '253, 224, 71' : '202, 138, 4', dark ? 0.75 : 0.6)
       } else if (themeId === 'halloween') {
         const webCol = dark ? 'rgba(216, 180, 254, 0.32)' : 'rgba(126, 86, 178, 0.28)'
         drawSpiderWeb(ctx, width, padTop, Math.PI * 0.5, Math.PI, 62, 5, 4, webCol)
         drawSpiderWeb(ctx, 0, padTop + height, -Math.PI * 0.5, 0, 44, 4, 3, webCol)
+        // 南瓜灯
+        const pumpX = 42
+        const pumpY = padTop + height - 13
+        ctx.fillStyle = dark ? 'rgba(245, 158, 11, 0.82)' : 'rgba(200, 100, 12, 0.68)'
+        ctx.beginPath()
+        ctx.ellipse(pumpX, pumpY, 9, 7.4, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(120, 60, 10, 0.6)' : 'rgba(140, 66, 10, 0.5)'
+        ctx.lineWidth = 0.8
+        for (const ox of [-0.4, 0, 0.4]) {
+          ctx.beginPath()
+          ctx.ellipse(pumpX + 9 * ox * 0.6, pumpY, 8, 7, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.fillStyle = dark ? 'rgba(40, 16, 6, 0.92)' : 'rgba(70, 30, 8, 0.82)'
+        ctx.beginPath()
+        ctx.moveTo(pumpX - 5, pumpY - 2)
+        ctx.lineTo(pumpX - 1.6, pumpY - 2)
+        ctx.lineTo(pumpX - 3.4, pumpY + 1)
+        ctx.closePath()
+        ctx.moveTo(pumpX + 1.6, pumpY - 2)
+        ctx.lineTo(pumpX + 5, pumpY - 2)
+        ctx.lineTo(pumpX + 3.4, pumpY + 1)
+        ctx.closePath()
+        ctx.fill()
+        ctx.beginPath()
+        ctx.moveTo(pumpX - 4.4, pumpY + 2.4)
+        ctx.quadraticCurveTo(pumpX, pumpY + 5.6, pumpX + 4.4, pumpY + 2.4)
+        ctx.quadraticCurveTo(pumpX, pumpY + 3.6, pumpX - 4.4, pumpY + 2.4)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(74, 120, 52, 0.9)' : 'rgba(90, 110, 50, 0.7)'
+        ctx.fillRect(pumpX - 1.2, pumpY - 9.6, 2.4, 3)
+        drawTinyBat(ctx, width - 40, padTop + 30, 5.2, 1.2, dark, dark ? 0.6 : 0.45)
+        // 糖果
+        ctx.fillStyle = dark ? 'rgba(244, 114, 182, 0.72)' : 'rgba(190, 24, 93, 0.55)'
+        ctx.beginPath()
+        ctx.ellipse(66, padTop + height - 8, 3, 2.2, 0.3, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.moveTo(69, padTop + height - 8)
+        ctx.lineTo(73, padTop + height - 10)
+        ctx.lineTo(73, padTop + height - 6)
+        ctx.closePath()
+        ctx.fill()
       } else if (themeId === 'sakura') {
         drawSakuraTwig(ctx, width - 2, padTop + 4, Math.PI * 0.82, 52, dark)
         drawSakuraTwig(ctx, 2, padTop + height - 4, -Math.PI * 0.16, 40, dark)
+        // 枝头三朵完整樱花
+        const sakRgb = dark ? '255, 208, 228' : '226, 122, 160'
+        for (const [sx9, sy9, sr9, sa9] of [[width - 30, padTop + 12, 4.6, 0.72], [width - 46, padTop + 22, 3.6, 0.6], [18, padTop + height - 18, 4.0, 0.62]]) {
+          for (let k = 0; k < 5; k++) {
+            const ang = (k / 5) * Math.PI * 2 - Math.PI / 2
+            ctx.fillStyle = `rgba(${sakRgb}, ${dark ? sa9 * 0.7 : sa9 * 0.62})`
+            ctx.beginPath()
+            ctx.ellipse(sx9 + Math.cos(ang) * sr9 * 0.52, sy9 + Math.sin(ang) * sr9 * 0.52, sr9 * 0.42, sr9 * 0.34, ang, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          ctx.fillStyle = dark ? 'rgba(255, 244, 210, 0.8)' : 'rgba(255, 240, 180, 0.85)'
+          ctx.beginPath()
+          ctx.arc(sx9, sy9, sr9 * 0.2, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 飘落的花瓣
+        for (const [px9, py9, pr9, pa9] of [[width - 64, padTop + 8, 2.6, 0.5], [34, padTop + 10, 2.2, 0.42], [width - 96, padTop + 26, 1.9, 0.36]]) {
+          ctx.fillStyle = `rgba(${sakRgb}, ${dark ? pa9 : pa9 * 0.8})`
+          ctx.beginPath()
+          ctx.ellipse(px9, py9, pr9, pr9 * 0.6, 0.7, 0, Math.PI * 2)
+          ctx.fill()
+        }
       } else if (themeId === 'summer') {
         const spots = [
           [width - 14, padTop + 12, 3.2],
@@ -1139,6 +1460,25 @@ window.__ModuleLoader__.load({
         ]
         const rgb = dark ? '190, 242, 100' : '34, 197, 94'
         for (const [sx, sy, sr] of spots) drawGlowingDot(ctx, sx, sy, sr, rgb, dark ? 0.55 : 0.42)
+        // 两只萤火虫
+        for (const [fxx, fyy, fss] of [[width - 44, padTop + 26, 1], [64, padTop + 20, 0.85]]) {
+          drawGlowingDot(ctx, fxx, fyy, 2.6 * fss, '255, 250, 190', dark ? 0.7 : 0.5)
+          ctx.fillStyle = dark ? 'rgba(255, 250, 200, 0.35)' : 'rgba(120, 160, 60, 0.3)'
+          ctx.beginPath()
+          ctx.ellipse(fxx - 1.6 * fss, fyy - 2.2 * fss, 1.6, 0.8, -0.5, 0, Math.PI * 2)
+          ctx.ellipse(fxx + 1.6 * fss, fyy - 2.2 * fss, 1.6, 0.8, 0.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 草叶与露珠
+        ctx.strokeStyle = dark ? 'rgba(150, 226, 160, 0.35)' : 'rgba(34, 130, 74, 0.28)'
+        ctx.lineWidth = 1.1
+        for (const [gx9, gh9, lean9] of [[26, 14, -3], [34, 18, 2], [42, 11, 5]]) {
+          ctx.beginPath()
+          ctx.moveTo(gx9, padTop + height - 1)
+          ctx.quadraticCurveTo(gx9 + lean9, padTop + height - gh9 * 0.6, gx9 + lean9 * 1.6, padTop + height - gh9)
+          ctx.stroke()
+        }
+        drawGlowingDot(ctx, 34 + 3, padTop + height - 18, 1.4, '220, 255, 220', dark ? 0.5 : 0.4)
       } else if (themeId === 'autumn') {
         // Warm corner leaf silhouettes
         const cols = dark
@@ -1163,10 +1503,59 @@ window.__ModuleLoader__.load({
           ctx.fill()
           ctx.restore()
         }
+        // 银杏扇叶 + 稻穗 + 蘑菇
+        const ginkRgb = dark ? '255, 226, 138' : '196, 148, 28'
+        for (const [gx8, gy8, gr8, ga8] of [[width - 42, padTop + 9, 4.2, 0.6], [width - 54, padTop + 15, 3.0, 0.46]]) {
+          ctx.fillStyle = `rgba(${ginkRgb}, ${dark ? ga8 : ga8 * 0.8})`
+          ctx.beginPath()
+          ctx.moveTo(gx8, gy8 + gr8 * 0.7)
+          ctx.quadraticCurveTo(gx8 - gr8, gy8 - gr8 * 0.5, gx8, gy8 - gr8 * 0.9)
+          ctx.quadraticCurveTo(gx8 + gr8, gy8 - gr8 * 0.5, gx8, gy8 + gr8 * 0.7)
+          ctx.fill()
+          ctx.strokeStyle = `rgba(${ginkRgb}, ${dark ? ga8 * 0.5 : ga8 * 0.4})`
+          ctx.lineWidth = 0.7
+          ctx.beginPath()
+          ctx.moveTo(gx8, gy8 + gr8 * 0.6)
+          ctx.lineTo(gx8, gy8 - gr8 * 0.7)
+          ctx.stroke()
+        }
+        drawWheat(ctx, 44, padTop + 14, 4.6, -0.24, dark ? '240, 208, 138' : '176, 124, 32', dark ? 0.6 : 0.5)
+        drawWheat(ctx, 56, padTop + 9, 3.4, 0.3, dark ? '240, 208, 138' : '176, 124, 32', dark ? 0.48 : 0.4)
+        // 蘑菇
+        ctx.fillStyle = dark ? 'rgba(255, 220, 200, 0.5)' : 'rgba(168, 96, 70, 0.42)'
+        ctx.beginPath()
+        ctx.moveTo(22, padTop + height - 10)
+        ctx.quadraticCurveTo(22, padTop + height - 17, 28, padTop + height - 12)
+        ctx.quadraticCurveTo(24, padTop + height - 9, 22, padTop + height - 10)
+        ctx.fill()
       } else if (themeId === 'lunar') {
         drawMiniLantern(ctx, width - 16, padTop + 10, dark)
         // 左下角放置灯笼：避开首行文字，只作角落点缀
         drawMiniLantern(ctx, 20, padTop + height - 16, dark)
+        // 一串鞭炮
+        const fireRgb = dark ? '239, 86, 78' : '176, 32, 32'
+        for (let i = 0; i < 5; i++) {
+          const bx9 = width - 40 - i * 7
+          const by9 = padTop + 8 + i * 2.2
+          ctx.fillStyle = `rgba(${fireRgb}, ${dark ? 0.8 : 0.66})`
+          ctx.fillRect(bx9 - 2.2, by9, 4.4, 8)
+          ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.7)' : 'rgba(217, 119, 6, 0.6)'
+          ctx.fillRect(bx9 - 2.2, by9, 4.4, 1.6)
+        }
+        ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.5)' : 'rgba(180, 120, 20, 0.45)'
+        ctx.lineWidth = 0.9
+        ctx.beginPath()
+        ctx.moveTo(width - 40, padTop + 7)
+        ctx.lineTo(width - 68, padTop + 18)
+        ctx.stroke()
+        // 红包
+        ctx.fillStyle = dark ? 'rgba(248, 72, 72, 0.78)' : 'rgba(196, 34, 40, 0.66)'
+        ctx.fillRect(44, padTop + height - 17, 13, 9)
+        ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.85)' : 'rgba(214, 158, 40, 0.75)'
+        ctx.beginPath()
+        ctx.arc(50.5, padTop + height - 11, 2.2, 0, Math.PI * 2)
+        ctx.fill()
+        drawSparkle(ctx, 64, padTop + height - 8, 3.2, '255, 226, 150', dark ? 0.5 : 0.4)
       } else if (themeId === 'newyear') {
         const rgb = dark ? '253, 224, 71' : '202, 138, 4'
         drawSparkle(ctx, width - 16, padTop + 14, 7, rgb, dark ? 0.8 : 0.7)
@@ -1174,15 +1563,100 @@ window.__ModuleLoader__.load({
         drawSparkle(ctx, 18, padTop + height - 12, 5.5, rgb, dark ? 0.7 : 0.6)
         drawGlowingDot(ctx, width - 10, padTop + 30, 2.4, rgb, 0.55)
         drawGlowingDot(ctx, 34, padTop + height - 8, 2, rgb, 0.5)
+        // 香槟杯
+        const glassRgb = dark ? '226, 236, 250' : '92, 104, 130'
+        ctx.strokeStyle = `rgba(${glassRgb}, ${dark ? 0.55 : 0.45})`
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(26, padTop + height - 20)
+        ctx.lineTo(24, padTop + height - 12)
+        ctx.lineTo(32, padTop + height - 12)
+        ctx.lineTo(30, padTop + height - 20)
+        ctx.moveTo(28, padTop + height - 12)
+        ctx.lineTo(28, padTop + height - 5)
+        ctx.moveTo(24.5, padTop + height - 5)
+        ctx.lineTo(31.5, padTop + height - 5)
+        ctx.stroke()
+        ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.5)' : 'rgba(202, 138, 4, 0.4)'
+        ctx.fillRect(24.6, padTop + height - 17, 6.6, 3)
+        // 卷曲彩带
+        const beltRgb = ['255, 148, 172', '253, 224, 71', '150, 200, 246']
+        for (let i = 0; i < 3; i++) {
+          ctx.strokeStyle = `rgba(${beltRgb[i]}, ${dark ? 0.6 : 0.46})`
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.moveTo(width - 56 - i * 9, padTop + 6)
+          ctx.quadraticCurveTo(width - 50 - i * 9, padTop + 14, width - 58 - i * 9, padTop + 20 + i * 3)
+          ctx.stroke()
+        }
       } else if (themeId === 'valentine') {
         const rgb = dark ? '251, 113, 133' : '225, 29, 72'
         drawHeart(ctx, width - 16, padTop + 14, 6.5, 0.4, rgb, dark ? 0.7 : 0.6)
         drawHeart(ctx, width - 32, padTop + 8, 4, -0.5, rgb, dark ? 0.5 : 0.45)
         drawHeart(ctx, 16, padTop + height - 12, 5.5, -0.3, rgb, dark ? 0.6 : 0.5)
         drawHeart(ctx, 30, padTop + height - 6, 3.2, 0.5, rgb, dark ? 0.45 : 0.4)
+        // 丝带蝴蝶结
+        ctx.strokeStyle = dark ? 'rgba(251, 113, 133, 0.7)' : 'rgba(190, 24, 93, 0.6)'
+        ctx.lineWidth = 1.4
+        for (const s of [-1, 1]) {
+          ctx.beginPath()
+          ctx.moveTo(46, padTop + height - 12)
+          ctx.quadraticCurveTo(46 + s * 7, padTop + height - 20, 46 + s * 9, padTop + height - 12)
+          ctx.quadraticCurveTo(46 + s * 6, padTop + height - 8, 46, padTop + height - 12)
+          ctx.stroke()
+        }
+        // 巧克力盒
+        ctx.fillStyle = dark ? 'rgba(120, 52, 66, 0.85)' : 'rgba(140, 70, 88, 0.7)'
+        ctx.fillRect(58, padTop + height - 14, 16, 11)
+        ctx.fillStyle = dark ? 'rgba(251, 191, 36, 0.6)' : 'rgba(190, 140, 30, 0.55)'
+        ctx.fillRect(58, padTop + height - 14, 16, 2)
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.arc(62 + i * 4.6, padTop + height - 8, 1.6, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 情书
+        ctx.fillStyle = dark ? 'rgba(255, 240, 244, 0.8)' : 'rgba(250, 236, 240, 0.9)'
+        ctx.fillRect(width - 52, padTop + height - 16, 14, 10)
+        ctx.strokeStyle = dark ? 'rgba(190, 24, 93, 0.6)' : 'rgba(190, 24, 93, 0.5)'
+        ctx.lineWidth = 0.7
+        ctx.beginPath()
+        ctx.moveTo(width - 52, padTop + height - 16)
+        ctx.lineTo(width - 45, padTop + height - 10)
+        ctx.lineTo(width - 38, padTop + height - 16)
+        ctx.stroke()
       } else if (themeId === 'midautumn') {
         drawCrescent(ctx, width - 22, padTop + 18, 9, dark)
         drawMiniLantern(ctx, 20, padTop + height - 16, dark)
+        // 月饼：圆饼 + 花边 + 中心纹
+        const cakeX = 44
+        const cakeY = padTop + height - 12
+        ctx.fillStyle = dark ? 'rgba(226, 176, 96, 0.82)' : 'rgba(176, 118, 40, 0.7)'
+        ctx.beginPath()
+        ctx.arc(cakeX, cakeY, 8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(120, 78, 26, 0.65)' : 'rgba(120, 78, 26, 0.55)'
+        ctx.lineWidth = 0.9
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2
+          ctx.beginPath()
+          ctx.arc(cakeX + Math.cos(ang) * 6.2, cakeY + Math.sin(ang) * 6.2, 1.1, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.beginPath()
+        ctx.arc(cakeX, cakeY, 3.4, 0, Math.PI * 2)
+        ctx.stroke()
+        // 桂花枝
+        ctx.strokeStyle = dark ? 'rgba(140, 210, 176, 0.4)' : 'rgba(24, 116, 84, 0.34)'
+        ctx.lineWidth = 0.9
+        ctx.beginPath()
+        ctx.moveTo(58, padTop + height - 4)
+        ctx.quadraticCurveTo(64, padTop + height - 12, 74, padTop + height - 14)
+        ctx.stroke()
+        const osmanRgb = dark ? '253, 224, 120' : '186, 138, 26'
+        for (let i = 0; i < 6; i++) {
+          drawGlowingDot(ctx, 60 + i * 2.6, padTop + height - 7 - i * 1.5, 1.3, osmanRgb, dark ? 0.6 : 0.5)
+        }
       } else if (themeId === 'qixi') {
         // 鹊桥：对角两簇星尘之间的一拱微光 + 相隔的双星
         const rgb = dark ? '216, 180, 254' : '147, 51, 234'
@@ -1239,6 +1713,23 @@ window.__ModuleLoader__.load({
           [40, padTop + height - 8, 1.4],
         ]
         for (const [sx, sy, sr] of stars) drawGlowingDot(ctx, sx, sy, sr, starRgb, dark ? 0.62 : 0.4)
+        // 冰晶与雪坡
+        ctx.strokeStyle = dark ? 'rgba(190, 236, 255, 0.45)' : 'rgba(40, 130, 150, 0.34)'
+        ctx.lineWidth = 0.9
+        for (const [cx9, cy9, cr9] of [[width - 78, padTop + 14, 3.6], [width - 92, padTop + 26, 2.4]]) {
+          ctx.beginPath()
+          ctx.moveTo(cx9 - cr9, cy9)
+          ctx.lineTo(cx9 + cr9, cy9)
+          ctx.moveTo(cx9, cy9 - cr9)
+          ctx.lineTo(cx9, cy9 + cr9)
+          ctx.stroke()
+        }
+        ctx.strokeStyle = dark ? 'rgba(226, 246, 255, 0.34)' : 'rgba(255, 255, 255, 0.5)'
+        ctx.lineWidth = 1.3
+        ctx.beginPath()
+        ctx.moveTo(46, padTop + height - 2)
+        ctx.quadraticCurveTo(62, padTop + height - 10, 78, padTop + height - 2)
+        ctx.stroke()
       } else if (themeId === 'plumrain') {
         // 梅雨角饰：斜雨丝 + 水面涟漪
         const rainCol = dark ? 'rgba(186, 230, 253, 0.50)' : 'rgba(100, 116, 139, 0.38)'
@@ -1261,6 +1752,853 @@ window.__ModuleLoader__.load({
           ctx.ellipse(cx, cy, rr, rr * 0.36, 0, 0, Math.PI * 2)
           ctx.stroke()
         }
+        // 一把撑开的油纸伞
+        const umbX = 26
+        const umbY = padTop + 18
+        const umbR = 11
+        ctx.fillStyle = dark ? 'rgba(248, 214, 236, 0.42)' : 'rgba(198, 96, 132, 0.34)'
+        ctx.beginPath()
+        ctx.arc(umbX, umbY, umbR, Math.PI, 0)
+        ctx.quadraticCurveTo(umbX + umbR, umbY + 2.4, umbX + umbR * 0.66, umbY + 2.2)
+        ctx.quadraticCurveTo(umbX + umbR * 0.33, umbY + 2.4, umbX, umbY + 2.2)
+        ctx.quadraticCurveTo(umbX - umbR * 0.33, umbY + 2.4, umbX - umbR * 0.66, umbY + 2.2)
+        ctx.quadraticCurveTo(umbX - umbR, umbY + 2.4, umbX - umbR, umbY)
+        ctx.closePath()
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(255, 236, 248, 0.5)' : 'rgba(150, 60, 96, 0.4)'
+        ctx.lineWidth = 0.8
+        for (let k = 0; k <= 4; k++) {
+          const ang = Math.PI + (k / 4) * Math.PI
+          ctx.beginPath()
+          ctx.moveTo(umbX, umbY)
+          ctx.lineTo(umbX + Math.cos(ang) * umbR, umbY + Math.sin(ang) * umbR)
+          ctx.stroke()
+        }
+        ctx.beginPath()
+        ctx.moveTo(umbX, umbY)
+        ctx.lineTo(umbX, umbY + umbR * 1.1)
+        ctx.stroke()
+        // 伞尖与滴落的水珠
+        ctx.fillStyle = dark ? 'rgba(255, 240, 250, 0.6)' : 'rgba(140, 60, 90, 0.5)'
+        ctx.beginPath()
+        ctx.arc(umbX, umbY - umbR - 1.2, 1.2, 0, Math.PI * 2)
+        ctx.fill()
+        for (const [dx9, dy9] of [[umbX - umbR + 2, umbY + 8], [umbX + umbR - 3, umbY + 11]]) {
+          ctx.fillStyle = dark ? 'rgba(190, 230, 253, 0.55)' : 'rgba(90, 120, 145, 0.45)'
+          ctx.beginPath()
+          ctx.ellipse(dx9, dy9, 1.1, 1.8, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      } else if (themeId === 'easter') {
+        // 复活节：三枚彩蛋 + 小白花 + 晨光
+        const eggCols = dark
+          ? ['247, 168, 196', '168, 230, 201', '208, 184, 240']
+          : ['214, 96, 140', '72, 168, 124', '148, 116, 204']
+        drawEasterEgg(ctx, width - 14, padTop + 16, 6.4, -0.18, eggCols[0], dark ? 0.78 : 0.66)
+        drawEasterEgg(ctx, width - 30, padTop + 11, 4.6, 0.24, eggCols[1], dark ? 0.66 : 0.56)
+        drawEasterEgg(ctx, 15, padTop + height - 14, 5.4, 0.12, eggCols[2], dark ? 0.7 : 0.58)
+        const petalRgb = dark ? '255, 236, 246' : '196, 132, 168'
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 - Math.PI / 2
+          ctx.fillStyle = `rgba(${petalRgb}, ${dark ? 0.5 : 0.42})`
+          ctx.beginPath()
+          ctx.ellipse(width - 44 + Math.cos(ang) * 4.2, padTop + 24 + Math.sin(ang) * 4.2, 2.6, 2.1, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        drawGlowingDot(ctx, width - 44, padTop + 24, 1.6, '253, 224, 160', dark ? 0.62 : 0.5)
+        drawGlowingDot(ctx, 30, padTop + height - 8, 1.8, '255, 226, 240', dark ? 0.4 : 0.34)
+        // 兔子剪影 + 草丛 + 蝴蝶
+        const bunRgb = dark ? '246, 240, 255' : '120, 106, 140'
+        ctx.fillStyle = `rgba(${bunRgb}, ${dark ? 0.6 : 0.46})`
+        ctx.beginPath()
+        ctx.ellipse(50, padTop + height - 8, 5.6, 3.6, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(54.6, padTop + height - 11, 2.6, 0, Math.PI * 2)
+        ctx.fill()
+        for (const [ex, ey, er] of [[53.6, padTop + height - 16, 2.4], [55.8, padTop + height - 16.4, 2.2]]) {
+          ctx.beginPath()
+          ctx.ellipse(ex, ey, 1.1, er, 0.1, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.strokeStyle = dark ? 'rgba(150, 226, 180, 0.42)' : 'rgba(30, 120, 70, 0.34)'
+        ctx.lineWidth = 1
+        for (const [gx7, gh7] of [[64, 8], [70, 11], [76, 7]]) {
+          ctx.beginPath()
+          ctx.moveTo(gx7, padTop + height - 1)
+          ctx.quadraticCurveTo(gx7 - 2, padTop + height - gh7 * 0.6, gx7 - 3.5, padTop + height - gh7)
+          ctx.stroke()
+        }
+        ctx.fillStyle = dark ? 'rgba(255, 220, 150, 0.7)' : 'rgba(200, 150, 40, 0.6)'
+        ctx.beginPath()
+        ctx.ellipse(38, padTop + 14, 3.4, 2.4, -0.4, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.ellipse(34.4, padTop + 11.4, 2.2, 1.6, 0.5, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (themeId === 'stpatricks') {
+        // 圣帕特里克：四叶草 + 金币 + 一道小彩虹
+        const cloverRgb = dark ? '110, 234, 158' : '24, 138, 80'
+        drawClover(ctx, width - 16, padTop + 15, 7.6, 0.22, cloverRgb, dark ? 0.8 : 0.7)
+        drawClover(ctx, width - 34, padTop + 8, 4.6, -0.35, cloverRgb, dark ? 0.58 : 0.5)
+        drawClover(ctx, 17, padTop + height - 14, 5.2, 0.5, cloverRgb, dark ? 0.62 : 0.52)
+        const coinRgb = dark ? '253, 224, 71' : '202, 138, 4'
+        drawGlowingDot(ctx, width - 24, padTop + 27, 2.2, coinRgb, dark ? 0.7 : 0.58)
+        drawGlowingDot(ctx, width - 40, padTop + 22, 1.5, coinRgb, dark ? 0.55 : 0.45)
+        ctx.save()
+        ctx.lineCap = 'round'
+        const bands = ['255, 138, 138', '252, 224, 140', '150, 226, 168', '150, 200, 246']
+        for (let i = 0; i < bands.length; i++) {
+          ctx.strokeStyle = `rgba(${bands[i]}, ${dark ? 0.26 : 0.2})`
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.arc(width - 6, padTop + 30, 18 - i * 2.4, Math.PI * 0.92, Math.PI * 1.46)
+          ctx.stroke()
+        }
+        ctx.restore()
+        // 金锅与散落的金币
+        const potX = 46
+        const potY = padTop + height - 10
+        ctx.fillStyle = dark ? 'rgba(60, 64, 72, 0.85)' : 'rgba(70, 74, 84, 0.7)'
+        ctx.beginPath()
+        ctx.moveTo(potX - 7, potY - 4)
+        ctx.lineTo(potX + 7, potY - 4)
+        ctx.quadraticCurveTo(potX + 5, potY + 4, potX, potY + 4)
+        ctx.quadraticCurveTo(potX - 5, potY + 4, potX - 7, potY - 4)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.85)' : 'rgba(196, 148, 30, 0.75)'
+        ctx.beginPath()
+        ctx.ellipse(potX, potY - 4, 7, 2.2, 0, 0, Math.PI * 2)
+        ctx.fill()
+        for (const [cx6, cy6, cr6] of [[potX - 3, potY - 6.4, 1.8], [potX + 2, potY - 7, 1.6], [potX + 5, potY - 5.6, 1.2]]) {
+          ctx.beginPath()
+          ctx.arc(cx6, cy6, cr6, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 马蹄铁
+        ctx.strokeStyle = dark ? 'rgba(110, 234, 158, 0.55)' : 'rgba(24, 120, 74, 0.45)'
+        ctx.lineWidth = 2.2
+        ctx.beginPath()
+        ctx.arc(width - 58, padTop + 22, 5.4, Math.PI * 0.15, Math.PI * 0.85, false)
+        ctx.stroke()
+      } else if (themeId === 'independence') {
+        // 独立日：三颗星 + 红白蓝条纹 + 星尘
+        const starRgb = dark ? '226, 236, 255' : '58, 84, 148'
+        drawStarShape(ctx, width - 16, padTop + 14, 6.4, -0.1, starRgb, dark ? 0.78 : 0.66)
+        drawStarShape(ctx, width - 33, padTop + 8, 3.8, 0.4, starRgb, dark ? 0.58 : 0.48)
+        drawStarShape(ctx, 15, padTop + height - 13, 4.6, 0.2, starRgb, dark ? 0.62 : 0.52)
+        ctx.save()
+        ctx.lineCap = 'round'
+        const stripes = ['214, 62, 72', '246, 248, 252', '58, 88, 168']
+        for (let i = 0; i < stripes.length; i++) {
+          ctx.strokeStyle = `rgba(${stripes[i]}, ${dark ? 0.42 : 0.34})`
+          ctx.lineWidth = 2.1
+          ctx.beginPath()
+          ctx.moveTo(width - 52 + i * 5, padTop + height - 2)
+          ctx.lineTo(width - 22 + i * 5, padTop + height - 22)
+          ctx.stroke()
+        }
+        ctx.restore()
+        drawGlowingDot(ctx, width - 48, padTop + 16, 1.8, '255, 226, 226', dark ? 0.5 : 0.4)
+        drawGlowingDot(ctx, 28, padTop + 26, 1.4, '190, 214, 255', dark ? 0.45 : 0.36)
+        // 小旗与烟花余烬
+        ctx.strokeStyle = dark ? 'rgba(226, 236, 255, 0.5)' : 'rgba(60, 78, 120, 0.4)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(44, padTop + height - 2)
+        ctx.lineTo(44, padTop + height - 16)
+        ctx.stroke()
+        ctx.fillStyle = dark ? 'rgba(214, 62, 72, 0.6)' : 'rgba(185, 28, 28, 0.5)'
+        ctx.beginPath()
+        ctx.moveTo(44, padTop + height - 16)
+        ctx.lineTo(56, padTop + height - 13)
+        ctx.lineTo(44, padTop + height - 10)
+        ctx.closePath()
+        ctx.fill()
+        for (const [ex8, ey8, er8] of [[62, padTop + 10, 1.6], [68, padTop + 16, 1.2], [58, padTop + 20, 1.0]]) {
+          drawGlowingDot(ctx, ex8, ey8, er8, '255, 226, 200', dark ? 0.5 : 0.4)
+        }
+      } else if (themeId === 'oktoberfest') {
+        // 啤酒节：蓝白菱格 + 麦穗 + 上升酒沫
+        ctx.save()
+        ctx.globalAlpha = dark ? 0.4 : 0.32
+        for (let i = 0; i < 7; i++) {
+          const dx = width - 8 - i * 9
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(216, 234, 250, 0.95)' : 'rgba(96, 136, 188, 0.95)'
+          ctx.beginPath()
+          ctx.moveTo(dx, padTop + 6)
+          ctx.lineTo(dx + 5, padTop + 10)
+          ctx.lineTo(dx, padTop + 14)
+          ctx.lineTo(dx - 5, padTop + 10)
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.restore()
+        drawWheat(ctx, width - 22, padTop + 26, 5.2, 0.22, dark ? '240, 208, 138' : '176, 124, 32', dark ? 0.72 : 0.6)
+        drawWheat(ctx, 16, padTop + height - 14, 4.4, -0.3, dark ? '240, 208, 138' : '176, 124, 32', dark ? 0.6 : 0.5)
+        for (const [bx, by, br] of [[width - 42, padTop + 20, 2.2], [width - 48, padTop + 27, 1.5], [30, padTop + height - 6, 1.6]]) {
+          ctx.strokeStyle = dark ? 'rgba(255, 244, 214, 0.55)' : 'rgba(180, 148, 88, 0.45)'
+          ctx.lineWidth = 0.9
+          ctx.beginPath()
+          ctx.arc(bx, by, br, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        // 啤酒杯：杯身 + 泡沫
+        const mugX = 40
+        const mugY = padTop + height - 10
+        ctx.fillStyle = dark ? 'rgba(255, 232, 168, 0.55)' : 'rgba(196, 148, 40, 0.45)'
+        ctx.fillRect(mugX - 5, mugY - 12, 10, 12)
+        ctx.strokeStyle = dark ? 'rgba(255, 244, 214, 0.6)' : 'rgba(150, 110, 30, 0.5)'
+        ctx.lineWidth = 1
+        ctx.strokeRect(mugX - 5, mugY - 12, 10, 12)
+        ctx.beginPath()
+        ctx.arc(mugX + 6.4, mugY - 8, 3.4, -Math.PI * 0.5, Math.PI * 0.5)
+        ctx.stroke()
+        ctx.fillStyle = dark ? 'rgba(255, 252, 240, 0.85)' : 'rgba(255, 255, 250, 0.9)'
+        for (const [fx8, fy8, fr8] of [[mugX - 2.6, mugY - 13, 2.6], [mugX + 1.4, mugY - 14, 2.2], [mugX + 3.6, mugY - 12, 1.6]]) {
+          ctx.beginPath()
+          ctx.arc(fx8, fy8, fr8, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 椒盐卷饼
+        ctx.strokeStyle = dark ? 'rgba(214, 150, 78, 0.75)' : 'rgba(150, 90, 30, 0.62)'
+        ctx.lineWidth = 1.8
+        ctx.beginPath()
+        ctx.arc(64, padTop + height - 8, 4.6, Math.PI * 0.9, Math.PI * 2.1)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(60, padTop + height - 5)
+        ctx.quadraticCurveTo(64, padTop + height - 10, 68, padTop + height - 5)
+        ctx.stroke()
+      } else if (themeId === 'carnival') {
+        // 狂欢节：羽毛面具 + 飘带 + 彩纸微光
+        ctx.save()
+        ctx.translate(width - 27, padTop + 16)
+        ctx.rotate(-0.12)
+        ctx.fillStyle = dark ? 'rgba(232, 121, 249, 0.55)' : 'rgba(162, 28, 175, 0.40)'
+        ctx.beginPath()
+        ctx.moveTo(-16, 0)
+        ctx.quadraticCurveTo(-8, -7, 0, -1)
+        ctx.quadraticCurveTo(8, -7, 16, 0)
+        ctx.quadraticCurveTo(10, 9, 0, 6)
+        ctx.quadraticCurveTo(-10, 9, -16, 0)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(20, 12, 28, 0.85)' : 'rgba(255, 255, 255, 0.55)'
+        ctx.beginPath()
+        ctx.ellipse(-6.5, 0.5, 3.4, 2.2, 0.2, 0, Math.PI * 2)
+        ctx.ellipse(6.5, 0.5, 3.4, 2.2, -0.2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        drawFeather(ctx, width - 10, padTop + 30, 6.2, 0.34, dark ? '253, 224, 71' : '158, 118, 10', dark ? 0.6 : 0.5)
+        drawFeather(ctx, width - 20, padTop + 33, 5.0, 0.16, dark ? '134, 239, 172' : '22, 132, 74', dark ? 0.5 : 0.42)
+        const confettiRgb = ['247, 168, 196', '253, 224, 71', '134, 239, 172', '190, 200, 255']
+        for (let i = 0; i < 6; i++) {
+          const cx2 = 14 + ((i * 13) % 34)
+          const cy2 = padTop + height - 6 - ((i * 9) % 18)
+          ctx.fillStyle = `rgba(${confettiRgb[i % confettiRgb.length]}, ${dark ? 0.6 : 0.48})`
+          ctx.save()
+          ctx.translate(cx2, cy2)
+          ctx.rotate((i * 0.7) % Math.PI)
+          ctx.fillRect(-2.1, -0.8, 4.2, 1.6)
+          ctx.restore()
+        }
+        // 小鼓与鼓槌
+        const cdX = 62
+        const cdY = padTop + height - 10
+        ctx.fillStyle = dark ? 'rgba(196, 86, 220, 0.7)' : 'rgba(150, 40, 170, 0.55)'
+        ctx.beginPath()
+        ctx.ellipse(cdX, cdY, 7, 5, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(253, 224, 140, 0.75)' : 'rgba(200, 160, 50, 0.6)'
+        ctx.beginPath()
+        ctx.ellipse(cdX, cdY - 1, 5.4, 3.6, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(255, 226, 160, 0.6)' : 'rgba(170, 130, 40, 0.5)'
+        ctx.lineWidth = 1.1
+        for (const s of [-1, 1]) {
+          ctx.beginPath()
+          ctx.moveTo(cdX + s * 7.6, cdY - 9)
+          ctx.lineTo(cdX + s * 2.2, cdY - 1)
+          ctx.stroke()
+        }
+      } else if (themeId === 'thanksgiving') {
+        // 感恩节：小南瓜 + 麦穗 + 暖光
+        const px = width - 18
+        const py = padTop + 18
+        const pr = 7.2
+        const pg = ctx.createRadialGradient(px, py, 0, px, py, pr * 2.6)
+        pg.addColorStop(0, dark ? 'rgba(251, 146, 60, 0.34)' : 'rgba(234, 88, 12, 0.22)')
+        pg.addColorStop(1, 'rgba(251, 146, 60, 0)')
+        ctx.fillStyle = pg
+        ctx.beginPath()
+        ctx.arc(px, py, pr * 2.6, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(234, 122, 42, 0.82)' : 'rgba(196, 104, 26, 0.68)'
+        ctx.beginPath()
+        ctx.ellipse(px, py, pr, pr * 0.82, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(120, 52, 18, 0.6)' : 'rgba(140, 66, 22, 0.45)'
+        ctx.lineWidth = 0.9
+        for (const ox of [-0.45, 0, 0.45]) {
+          ctx.beginPath()
+          ctx.ellipse(px + pr * ox * 0.6, py, pr * 0.92, pr * 0.8, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.fillStyle = dark ? 'rgba(74, 104, 52, 0.85)' : 'rgba(96, 118, 58, 0.6)'
+        ctx.fillRect(px - 1.2, py - pr * 1.16, 2.4, pr * 0.4)
+        drawWheat(ctx, width - 40, padTop + 26, 4.8, 0.32, dark ? '236, 200, 132' : '176, 124, 32', dark ? 0.66 : 0.54)
+        drawWheat(ctx, 16, padTop + height - 13, 4.2, -0.28, dark ? '236, 200, 132' : '176, 124, 32', dark ? 0.56 : 0.46)
+        drawGlowingDot(ctx, px - pr * 1.6, py - pr * 0.4, 1.7, '255, 214, 150', dark ? 0.5 : 0.4)
+        // 玉米
+        const cornX = 48
+        const cornY = padTop + height - 10
+        ctx.fillStyle = dark ? 'rgba(253, 210, 110, 0.8)' : 'rgba(200, 160, 40, 0.7)'
+        ctx.beginPath()
+        ctx.ellipse(cornX, cornY, 3.4, 6.2, 0.2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(180, 130, 20, 0.5)' : 'rgba(150, 110, 20, 0.45)'
+        ctx.lineWidth = 0.6
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.moveTo(cornX - 3, cornY - 4 + i * 2.6)
+          ctx.lineTo(cornX + 3, cornY - 4.6 + i * 2.6)
+          ctx.stroke()
+        }
+        // 玉米叶
+        ctx.strokeStyle = dark ? 'rgba(150, 200, 120, 0.55)' : 'rgba(70, 120, 50, 0.45)'
+        ctx.lineWidth = 1.2
+        for (const s of [-1, 1]) {
+          ctx.beginPath()
+          ctx.moveTo(cornX, cornY + 5)
+          ctx.quadraticCurveTo(cornX + s * 5, cornY + 1, cornX + s * 6.4, cornY - 5)
+          ctx.stroke()
+        }
+        // 南瓜派
+        ctx.fillStyle = dark ? 'rgba(214, 150, 78, 0.8)' : 'rgba(160, 96, 40, 0.68)'
+        ctx.beginPath()
+        ctx.ellipse(66, padTop + height - 9, 7, 4.4, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(255, 196, 110, 0.7)' : 'rgba(214, 140, 50, 0.6)'
+        ctx.beginPath()
+        ctx.ellipse(66, padTop + height - 10.4, 5, 2.8, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(150, 90, 30, 0.5)' : 'rgba(120, 70, 24, 0.45)'
+        ctx.lineWidth = 0.6
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.moveTo(66 - 3.4 + i * 3.4, padTop + height - 12.6)
+          ctx.lineTo(66 - 2.4 + i * 3.4, padTop + height - 8.4)
+          ctx.stroke()
+        }
+      } else if (themeId === 'superbowl') {
+        // 超级碗：橄榄球 + 草皮条纹 + 记分灯光
+        drawFootball(ctx, width - 16, padTop + 16, 7.4, 0.5, dark ? '196, 108, 58' : '150, 78, 36', dark ? 0.86 : 0.7)
+        drawFootball(ctx, 16, padTop + height - 14, 5.0, -0.7, dark ? '196, 108, 58' : '150, 78, 36', dark ? 0.66 : 0.54)
+        const turfRgb = dark ? '110, 234, 158' : '22, 128, 61'
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = `rgba(${turfRgb}, ${(dark ? 0.3 : 0.22) * (1 - i * 0.12)})`
+          ctx.fillRect(0, padTop + height - 4 - i * 4, width, 2)
+        }
+        drawGlowingDot(ctx, width - 36, padTop + 9, 2.2, dark ? '255, 246, 200' : '176, 132, 32', dark ? 0.68 : 0.55)
+        drawGlowingDot(ctx, width - 48, padTop + 15, 1.5, '151, 240, 186', dark ? 0.55 : 0.45)
+        // 裁判罚旗
+        ctx.strokeStyle = dark ? 'rgba(226, 236, 255, 0.5)' : 'rgba(40, 70, 120, 0.4)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(48, padTop + height - 2)
+        ctx.lineTo(48, padTop + height - 16)
+        ctx.stroke()
+        ctx.fillStyle = dark ? 'rgba(250, 232, 132, 0.8)' : 'rgba(190, 160, 30, 0.68)'
+        ctx.beginPath()
+        ctx.moveTo(48, padTop + height - 16)
+        ctx.lineTo(58, padTop + height - 13)
+        ctx.lineTo(48, padTop + height - 10)
+        ctx.closePath()
+        ctx.fill()
+        // 记分牌
+        ctx.fillStyle = dark ? 'rgba(24, 34, 30, 0.85)' : 'rgba(40, 60, 52, 0.7)'
+        ctx.fillRect(66, padTop + height - 16, 20, 12)
+        ctx.fillStyle = dark ? 'rgba(151, 240, 186, 0.8)' : 'rgba(40, 150, 96, 0.7)'
+        ctx.fillRect(68, padTop + height - 14, 7, 8)
+        ctx.fillRect(77, padTop + height - 14, 7, 8)
+      } else if (themeId === 'aprilfools') {
+        // 愚人节：小丑铃铛 + 红黄蓝彩纸 + 问号星芒
+        const bellRgb = dark ? '253, 224, 71' : '202, 138, 4'
+        for (const [bx, by, br] of [[width - 16, padTop + 14, 4.2], [width - 28, padTop + 9, 2.8]]) {
+          ctx.fillStyle = `rgba(${bellRgb}, ${dark ? 0.72 : 0.6})`
+          ctx.beginPath()
+          ctx.arc(bx, by, br, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.fillRect(bx - br * 0.9, by + br * 0.7, br * 1.8, br * 0.32)
+        }
+        drawSparkle(ctx, width - 40, padTop + 20, 5.4, dark ? '255, 148, 172' : '190, 18, 60', dark ? 0.7 : 0.58)
+        const foolRgb = ['247, 168, 196', '253, 224, 71', '150, 200, 246', '134, 239, 172']
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = `rgba(${foolRgb[i % foolRgb.length]}, ${dark ? 0.62 : 0.5})`
+          ctx.save()
+          ctx.translate(14 + ((i * 15) % 40), padTop + height - 5 - ((i * 11) % 16))
+          ctx.rotate((i * 0.9) % Math.PI)
+          ctx.fillRect(-2.2, -0.9, 4.4, 1.8)
+          ctx.restore()
+        }
+        // 弹簧蛇
+        ctx.strokeStyle = dark ? 'rgba(134, 239, 172, 0.8)' : 'rgba(22, 132, 74, 0.65)'
+        ctx.lineWidth = 1.6
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        for (let i = 0; i < 14; i++) {
+          const sx10 = 58 + i * 2.2
+          const sy10 = padTop + height - 6 - Math.abs(Math.sin(i * 0.9)) * 6
+          if (i === 0) ctx.moveTo(sx10, sy10)
+          else ctx.lineTo(sx10, sy10)
+        }
+        ctx.stroke()
+        ctx.fillStyle = dark ? 'rgba(134, 239, 172, 0.9)' : 'rgba(22, 132, 74, 0.75)'
+        ctx.beginPath()
+        ctx.arc(88, padTop + height - 10, 1.8, 0, Math.PI * 2)
+        ctx.fill()
+        // 滑稽眼镜
+        const gRgb = dark ? '255, 148, 172' : '190, 18, 60'
+        ctx.strokeStyle = `rgba(${gRgb}, ${dark ? 0.8 : 0.7})`
+        ctx.lineWidth = 1.2
+        for (const ox of [-4.4, 4.4]) {
+          ctx.beginPath()
+          ctx.arc(40 + ox, padTop + 12, 3.6, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.beginPath()
+        ctx.moveTo(36, padTop + 12)
+        ctx.lineTo(43, padTop + 12)
+        ctx.stroke()
+      } else if (themeId === 'mothersday') {
+        // 母亲节：康乃馨 + 缎带 + 柔光
+        const carRgb = dark ? '255, 170, 190' : '214, 62, 110'
+        drawCarnation(ctx, width - 17, padTop + 15, 7.2, 0.2, carRgb, dark ? 0.82 : 0.7)
+        drawCarnation(ctx, width - 36, padTop + 9, 4.6, -0.4, carRgb, dark ? 0.6 : 0.5)
+        drawCarnation(ctx, 16, padTop + height - 14, 5.4, 0.6, carRgb, dark ? 0.64 : 0.52)
+        const glow = ctx.createRadialGradient(width - 17, padTop + 15, 0, width - 17, padTop + 15, 22)
+        glow.addColorStop(0, dark ? 'rgba(255, 179, 193, 0.24)' : 'rgba(194, 24, 91, 0.16)')
+        glow.addColorStop(1, 'rgba(255, 179, 193, 0)')
+        ctx.fillStyle = glow
+        ctx.beginPath()
+        ctx.arc(width - 17, padTop + 15, 22, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(255, 214, 222, 0.5)' : 'rgba(194, 24, 91, 0.34)'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.moveTo(width - 46, padTop + 22)
+        ctx.quadraticCurveTo(width - 34, padTop + 14, width - 24, padTop + 20)
+        ctx.stroke()
+        // 贺卡
+        ctx.fillStyle = dark ? 'rgba(255, 244, 248, 0.85)' : 'rgba(252, 240, 246, 0.92)'
+        ctx.fillRect(44, padTop + height - 16, 18, 12)
+        ctx.strokeStyle = dark ? 'rgba(194, 24, 91, 0.5)' : 'rgba(194, 24, 91, 0.42)'
+        ctx.lineWidth = 0.7
+        ctx.strokeRect(44, padTop + height - 16, 18, 12)
+        ctx.beginPath()
+        ctx.moveTo(44, padTop + height - 16)
+        ctx.lineTo(53, padTop + height - 10)
+        ctx.lineTo(62, padTop + height - 16)
+        ctx.stroke()
+        // 小蜜蜂
+        ctx.fillStyle = dark ? 'rgba(253, 224, 120, 0.85)' : 'rgba(196, 148, 30, 0.7)'
+        ctx.beginPath()
+        ctx.ellipse(70, padTop + height - 8, 3.2, 2.2, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = dark ? 'rgba(40, 30, 10, 0.75)' : 'rgba(60, 40, 10, 0.65)'
+        ctx.fillRect(69, padTop + height - 10.2, 1.1, 4.4)
+        ctx.fillRect(71, padTop + height - 10.2, 1.1, 4.4)
+        ctx.strokeStyle = dark ? 'rgba(255, 248, 220, 0.6)' : 'rgba(200, 180, 140, 0.6)'
+        ctx.lineWidth = 0.7
+        ctx.beginPath()
+        ctx.ellipse(70, padTop + height - 11.4, 3.2, 1.4, -0.3, 0, Math.PI * 2)
+        ctx.stroke()
+      } else if (themeId === 'fathersday') {
+        // 父亲节：两条领带 + 细格纹
+        const tieRgb = dark ? '138, 168, 210' : '47, 75, 110'
+        drawTie(ctx, width - 17, padTop + 16, 6.6, 0.16, tieRgb, dark ? 0.8 : 0.68)
+        drawTie(ctx, width - 32, padTop + 10, 4.4, -0.3, tieRgb, dark ? 0.58 : 0.48)
+        drawTie(ctx, 16, padTop + height - 14, 5.2, 0.34, tieRgb, dark ? 0.62 : 0.5)
+        ctx.strokeStyle = dark ? 'rgba(160, 186, 220, 0.22)' : 'rgba(47, 75, 110, 0.18)'
+        ctx.lineWidth = 0.8
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath()
+          ctx.moveTo(width - 60 + i * 9, padTop + height)
+          ctx.lineTo(width - 60 + i * 9, padTop + height - 12)
+          ctx.stroke()
+        }
+        drawGlowingDot(ctx, width - 44, padTop + 20, 1.8, dark ? '255, 224, 168' : '176, 124, 32', dark ? 0.6 : 0.48)
+        // 咖啡杯
+        ctx.fillStyle = dark ? 'rgba(226, 236, 250, 0.6)' : 'rgba(88, 118, 158, 0.5)'
+        ctx.fillRect(44, padTop + height - 14, 11, 10)
+        ctx.strokeStyle = dark ? 'rgba(226, 236, 250, 0.6)' : 'rgba(88, 118, 158, 0.5)'
+        ctx.lineWidth = 1.1
+        ctx.beginPath()
+        ctx.arc(56.4, padTop + height - 9, 3.2, -Math.PI * 0.5, Math.PI * 0.5)
+        ctx.stroke()
+        ctx.strokeStyle = dark ? 'rgba(255, 244, 226, 0.4)' : 'rgba(200, 190, 170, 0.5)'
+        ctx.lineWidth = 0.9
+        for (const ox of [-2, 2]) {
+          ctx.beginPath()
+          ctx.moveTo(49.5 + ox, padTop + height - 16)
+          ctx.quadraticCurveTo(51 + ox, padTop + height - 19, 49.5 + ox, padTop + height - 22)
+          ctx.stroke()
+        }
+        // 怀表
+        ctx.strokeStyle = dark ? 'rgba(255, 226, 168, 0.7)' : 'rgba(176, 124, 32, 0.6)'
+        ctx.lineWidth = 1.1
+        ctx.beginPath()
+        ctx.arc(72, padTop + height - 10, 5, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(72, padTop + height - 10)
+        ctx.lineTo(72, padTop + height - 13)
+        ctx.moveTo(72, padTop + height - 10)
+        ctx.lineTo(74.4, padTop + height - 8.6)
+        ctx.stroke()
+      } else if (themeId === 'graduation') {
+        // 毕业季：抛起的学士帽 + 金蓝缎带 + 星芒
+        const capRgb = dark ? '126, 200, 250' : '2, 132, 199'
+        drawCap(ctx, width - 18, padTop + 15, 7.6, -0.22, capRgb, dark ? 0.82 : 0.7)
+        drawCap(ctx, width - 38, padTop + 9, 4.8, 0.36, capRgb, dark ? 0.6 : 0.5)
+        drawCap(ctx, 16, padTop + height - 14, 5.6, 0.18, capRgb, dark ? 0.64 : 0.52)
+        const goldRgb = dark ? '253, 224, 71' : '202, 138, 4'
+        drawSparkle(ctx, width - 46, padTop + 24, 5.0, goldRgb, dark ? 0.72 : 0.6)
+        drawSparkle(ctx, 30, padTop + height - 22, 3.4, goldRgb, dark ? 0.58 : 0.48)
+        ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.42)' : 'rgba(202, 138, 4, 0.32)'
+        ctx.lineWidth = 1.2
+        ctx.beginPath()
+        ctx.moveTo(width - 52, padTop + 8)
+        ctx.quadraticCurveTo(width - 40, padTop + 2, width - 30, padTop + 10)
+        ctx.stroke()
+        // 文凭卷
+        ctx.fillStyle = dark ? 'rgba(250, 244, 232, 0.9)' : 'rgba(246, 240, 226, 0.95)'
+        ctx.fillRect(44, padTop + height - 13, 17, 8)
+        ctx.strokeStyle = dark ? 'rgba(160, 120, 50, 0.6)' : 'rgba(150, 110, 40, 0.55)'
+        ctx.lineWidth = 0.8
+        ctx.strokeRect(44, padTop + height - 13, 17, 8)
+        ctx.fillStyle = dark ? 'rgba(202, 138, 4, 0.8)' : 'rgba(160, 110, 20, 0.7)'
+        ctx.fillRect(51.4, padTop + height - 13, 2.4, 8)
+        ctx.beginPath()
+        ctx.arc(53.4, padTop + height - 13, 1.4, 0, Math.PI * 2)
+        ctx.fill()
+        // 帽穗
+        ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.75)' : 'rgba(180, 130, 20, 0.65)'
+        ctx.lineWidth = 0.9
+        ctx.beginPath()
+        ctx.moveTo(68, padTop + height - 15)
+        ctx.quadraticCurveTo(72, padTop + height - 12, 70, padTop + height - 7)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(70, padTop + height - 6, 1.2, 0, Math.PI * 2)
+        ctx.fillStyle = dark ? 'rgba(253, 224, 71, 0.8)' : 'rgba(180, 130, 20, 0.7)'
+        ctx.fill()
+      } else if (themeId === 'dayofdead') {
+        // 亡灵节：小糖骷髅 + 万寿菊 + 烛光
+        const boneRgb = dark ? '246, 240, 255' : '120, 100, 150'
+        ctx.fillStyle = `rgba(${boneRgb}, ${dark ? 0.82 : 0.66})`
+        ctx.beginPath()
+        ctx.ellipse(width - 17, padTop + 15, 6.4, 5.8, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillRect(width - 20.6, padTop + 18, 7.2, 5.4)
+        ctx.fillStyle = dark ? 'rgba(40, 20, 52, 0.9)' : 'rgba(255, 255, 255, 0.75)'
+        for (const ex of [-2.6, 2.6]) {
+          ctx.beginPath()
+          ctx.ellipse(width - 17 + ex, padTop + 14, 1.7, 2.1, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.beginPath()
+        ctx.moveTo(width - 19.4, padTop + 18.6)
+        ctx.lineTo(width - 17, padTop + 20.4)
+        ctx.lineTo(width - 14.6, padTop + 18.6)
+        ctx.closePath()
+        ctx.fill()
+        drawMarigold(ctx, width - 38, padTop + 9, 5.0, 0.3, dark ? '250, 178, 74' : '196, 112, 26', dark ? 0.78 : 0.66)
+        drawMarigold(ctx, 16, padTop + height - 14, 5.6, -0.2, dark ? '250, 178, 74' : '196, 112, 26', dark ? 0.64 : 0.54)
+        // 两支蜡烛
+        for (const [cx, cy, ch2] of [[30, padTop + height - 16, 9], [40, padTop + height - 13, 6.5]]) {
+          ctx.fillStyle = dark ? 'rgba(226, 206, 246, 0.6)' : 'rgba(140, 118, 168, 0.5)'
+          ctx.fillRect(cx - 1.4, cy - ch2, 2.8, ch2)
+          const fl = ctx.createRadialGradient(cx, cy - ch2 - 2, 0, cx, cy - ch2 - 2, 7)
+          fl.addColorStop(0, 'rgba(255, 224, 150, 0.75)')
+          fl.addColorStop(1, 'rgba(255, 200, 120, 0)')
+          ctx.fillStyle = fl
+          ctx.beginPath()
+          ctx.arc(cx, cy - ch2 - 2, 7, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 剪纸旗（papel picado）
+        ctx.strokeStyle = dark ? 'rgba(246, 240, 255, 0.4)' : 'rgba(120, 100, 150, 0.34)'
+        ctx.lineWidth = 0.8
+        ctx.beginPath()
+        ctx.moveTo(52, padTop + 8)
+        ctx.quadraticCurveTo(width * 0.5, padTop + 14, width - 76, padTop + 9)
+        ctx.stroke()
+        const papelRgb = ['250, 178, 74', '226, 120, 190', '198, 168, 246']
+        for (let i = 0; i < 3; i++) {
+          const px10 = 58 + i * 12
+          ctx.fillStyle = `rgba(${papelRgb[i]}, ${dark ? 0.55 : 0.42})`
+          ctx.beginPath()
+          ctx.moveTo(px10 - 5, padTop + 10 + i * 0.6)
+          ctx.lineTo(px10 + 5, padTop + 10 + i * 0.6)
+          ctx.lineTo(px10 + 5, padTop + 19 + i * 0.6)
+          ctx.lineTo(px10, padTop + 22 + i * 0.6)
+          ctx.lineTo(px10 - 5, padTop + 19 + i * 0.6)
+          ctx.closePath()
+          ctx.fill()
+          ctx.fillStyle = dark ? 'rgba(40, 20, 52, 0.55)' : 'rgba(255, 255, 255, 0.5)'
+          ctx.beginPath()
+          ctx.arc(px10, padTop + 14 + i * 0.6, 1.3, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // 亡灵面包
+        ctx.fillStyle = dark ? 'rgba(246, 214, 160, 0.8)' : 'rgba(190, 150, 80, 0.68)'
+        ctx.beginPath()
+        ctx.ellipse(66, padTop + height - 7, 7.4, 4.4, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = dark ? 'rgba(180, 130, 70, 0.6)' : 'rgba(150, 100, 50, 0.5)'
+        ctx.lineWidth = 0.7
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.moveTo(61 + i * 3.2, padTop + height - 10)
+          ctx.lineTo(61 + i * 3.2, padTop + height - 4)
+          ctx.stroke()
+        }
+      } else if (themeId === 'lanternfest') {
+        // 元宵：宫灯 + 垂下的灯谜纸签 + 一碗汤圆 + 金粉
+        drawMiniLantern(ctx, width - 16, padTop + 10, dark)
+        drawMiniLantern(ctx, 18, padTop + height - 16, dark)
+        // 灯谜：一红一金两张纸签，微微歪着垂下来
+        drawRiddleSlip(ctx, width - 33, padTop + 5, 11, 13, 0.1, dark ? '236, 72, 72' : '198, 40, 46', dark ? 0.8 : 0.66)
+        drawRiddleSlip(ctx, width - 47, padTop + 2, 9, 11, -0.16, dark ? '253, 224, 150' : '214, 158, 44', dark ? 0.76 : 0.62)
+        // 汤圆碗
+        drawTangyuanBowl(ctx, 32, padTop + height - 12, 8.4, dark ? '238, 216, 190' : '162, 120, 92', dark ? '255, 248, 236' : '150, 128, 104', dark ? 0.6 : 0.48)
+        // 金粉与灯芯
+        for (const [gx, gy, gr, ga] of [[width - 58, padTop + 24, 2.4, 0.6], [width - 8, padTop + 34, 1.8, 0.5], [56, padTop + height - 22, 2.0, 0.45], [12, padTop + 13, 1.5, 0.4]]) {
+          drawGlowingDot(ctx, gx, gy, gr, '255, 224, 160', dark ? ga : ga * 0.8)
+        }
+        drawSparkle(ctx, width - 51, padTop + 34, 4.2, '255, 238, 190', dark ? 0.55 : 0.44)
+        drawSparkle(ctx, 44, padTop + 9, 3.2, '255, 244, 210', dark ? 0.42 : 0.34)
+      } else if (themeId === 'qingming') {
+        // 清明：柳枝 + 斜雨丝 + 归燕 + 青团 + 一只纸鸢
+        const willowRgb = dark ? '150, 226, 190' : '24, 122, 88'
+        ctx.strokeStyle = `rgba(${willowRgb}, ${dark ? 0.55 : 0.45})`
+        ctx.lineWidth = 1.1
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(width - 2, padTop + 2)
+        ctx.quadraticCurveTo(width - 26, padTop + 10, width - 40, padTop + 30)
+        ctx.stroke()
+        for (let i = 0; i < 7; i++) {
+          const t = 0.15 + i * 0.12
+          const lx = width - 2 - 40 * t
+          const ly = padTop + 2 + 30 * t
+          ctx.beginPath()
+          ctx.ellipse(lx, ly + 2.6, 1.6, 3.4, 0.5, 0, Math.PI * 2)
+          ctx.fillStyle = `rgba(${willowRgb}, ${dark ? 0.45 : 0.36})`
+          ctx.fill()
+        }
+        // 柳条末端再垂几缕细丝
+        ctx.strokeStyle = `rgba(${willowRgb}, ${dark ? 0.3 : 0.22})`
+        ctx.lineWidth = 0.7
+        for (let i = 0; i < 4; i++) {
+          const sx = width - 10 - i * 9
+          ctx.beginPath()
+          ctx.moveTo(sx, padTop + 4 + i * 5)
+          ctx.quadraticCurveTo(sx - 3, padTop + 16 + i * 5, sx - 1, padTop + 27 + i * 5)
+          ctx.stroke()
+        }
+        // 归燕两只
+        const swallowRgb = dark ? '200, 240, 226' : '26, 96, 82'
+        drawSwallow(ctx, width - 62, padTop + 12, 4.0, 0.12, swallowRgb, dark ? 0.68 : 0.54)
+        drawSwallow(ctx, width - 76, padTop + 21, 3.0, 0.28, swallowRgb, dark ? 0.54 : 0.42)
+        const rainCol = dark ? 'rgba(190, 232, 220, 0.42)' : 'rgba(70, 110, 100, 0.32)'
+        ctx.strokeStyle = rainCol
+        ctx.lineWidth = 0.9
+        for (let k = 0; k < 9; k++) {
+          const rx = width - 12 - ((k * 41) % 120)
+          const ry = padTop + 6 + ((k * 27) % Math.max(18, height - 12))
+          ctx.beginPath()
+          ctx.moveTo(rx, ry)
+          ctx.lineTo(rx - 2.6, ry + 10)
+          ctx.stroke()
+        }
+        // 青团：一只带艾叶的糯米团子
+        const qingRgb = dark ? '132, 214, 176' : '34, 130, 96'
+        ctx.fillStyle = `rgba(${qingRgb}, ${dark ? 0.78 : 0.62})`
+        ctx.beginPath()
+        ctx.arc(26, padTop + height - 10, 4.6, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = `rgba(${willowRgb}, ${dark ? 0.5 : 0.4})`
+        ctx.beginPath()
+        ctx.ellipse(30, padTop + height - 15, 3.2, 1.6, -0.5, 0, Math.PI * 2)
+        ctx.fill()
+        // 水面涟漪
+        ctx.strokeStyle = dark ? 'rgba(170, 226, 214, 0.3)' : 'rgba(60, 120, 108, 0.22)'
+        ctx.lineWidth = 0.8
+        for (const [cx5, cr5] of [[52, 7], [52, 4]]) {
+          ctx.beginPath()
+          ctx.ellipse(cx5, padTop + height - 2, cr5, cr5 * 0.3, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        drawKite(ctx, 20, padTop + height - 18, 5.4, -0.2, dark ? '190, 240, 220' : '32, 138, 124', dark ? 0.7 : 0.58)
+      } else if (themeId === 'dragonboat') {
+        // 端午：粽子 + 香囊 + 五彩绳 + 龙舟鼓 + 江水
+        drawZongzi(ctx, width - 17, padTop + 16, 6.8, 0.16, dark ? '150, 226, 172' : '22, 120, 84', dark ? 0.82 : 0.7)
+        drawZongzi(ctx, width - 34, padTop + 9, 4.4, -0.3, dark ? '150, 226, 172' : '22, 120, 84', dark ? 0.6 : 0.5)
+        drawDrum(ctx, width - 52, padTop + 20, 5.0, dark ? '186, 66, 48' : '144, 44, 32', dark ? '255, 226, 168' : '230, 190, 120', dark ? 0.68 : 0.56)
+        ctx.strokeStyle = dark ? 'rgba(130, 224, 244, 0.5)' : 'rgba(14, 116, 144, 0.4)'
+        ctx.lineWidth = 1
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.moveTo(width - 54, padTop + height - 4 - i * 3.4)
+          ctx.quadraticCurveTo(width - 40, padTop + height - 7 - i * 3.4, width - 26, padTop + height - 4 - i * 3.4)
+          ctx.stroke()
+        }
+        // 香囊
+        drawSachet(ctx, 30, padTop + height - 17, 6.2, 0.04, dark ? '226, 92, 104' : '162, 44, 58', dark ? '253, 224, 120' : '196, 148, 30', dark ? 0.72 : 0.58)
+        // 五彩绳：五色线段编成一条辫子（分段换色），而不是一道彩虹
+        const five = ['226, 92, 104', '253, 210, 120', '110, 220, 160', '120, 200, 240', '196, 168, 250']
+        const cordX = 56
+        const cordY = padTop + height - 11
+        const segN = 12
+        const segW = 3.6
+        ctx.lineWidth = 1.5
+        ctx.lineCap = 'round'
+        for (let s = 0; s < segN; s++) {
+          ctx.strokeStyle = `rgba(${five[s % 5]}, ${dark ? 0.68 : 0.54})`
+          ctx.beginPath()
+          ctx.moveTo(cordX + s * segW, cordY + Math.sin(s * 1.1) * 1.6)
+          ctx.lineTo(cordX + (s + 1) * segW, cordY + Math.sin((s + 1) * 1.1) * 1.6)
+          ctx.stroke()
+        }
+        // 两端散开的线头
+        ctx.lineWidth = 0.8
+        for (let i = 0; i < 5; i++) {
+          ctx.strokeStyle = `rgba(${five[i]}, ${dark ? 0.5 : 0.4})`
+          ctx.beginPath()
+          ctx.moveTo(cordX + segN * segW, cordY + Math.sin(segN * 1.1) * 1.6)
+          ctx.lineTo(cordX + segN * segW + 4, cordY + 4 + i * 0.9)
+          ctx.stroke()
+        }
+        const moxaRgb = dark ? '120, 220, 160' : '30, 132, 88'
+        for (let i = 0; i < 5; i++) {
+          const mx = 16 + i * 4.6
+          const my = padTop + height - 16
+          ctx.beginPath()
+          ctx.ellipse(mx, my + i * 2.2, 1.4, 4.2, 0.4 + i * 0.1, 0, Math.PI * 2)
+          ctx.fillStyle = `rgba(${moxaRgb}, ${dark ? 0.5 : 0.42})`
+          ctx.fill()
+        }
+        // 水花溅点
+        for (const [sx2, sy2, sr2] of [[width - 70, padTop + height - 12, 1.5], [width - 76, padTop + height - 18, 1.0], [width - 64, padTop + height - 20, 0.8]]) {
+          drawGlowingDot(ctx, sx2, sy2, sr2, '196, 240, 250', dark ? 0.5 : 0.4)
+        }
+      } else if (themeId === 'ghostfest') {
+        // 中元：河灯 + 莲灯 + 岸边芦苇 + 幽蓝雾气 + 星点
+        drawRiverLantern(ctx, width - 18, padTop + 16, 6.6, 0.1, dark ? '168, 190, 255' : '70, 62, 180', dark ? 0.8 : 0.66)
+        drawRiverLantern(ctx, width - 36, padTop + 10, 4.2, -0.16, dark ? '168, 190, 255' : '70, 62, 180', dark ? 0.58 : 0.48)
+        drawLotusLantern(ctx, width - 30, padTop + 26, 5.2, 0, dark ? '196, 214, 255' : '92, 96, 200', dark ? 0.72 : 0.6)
+        // 芦苇丛
+        drawReedTuft(ctx, 14, padTop + height - 1, Math.min(30, height * 0.72), dark ? '150, 170, 236' : '90, 100, 160', dark ? 0.42 : 0.34, 1)
+        drawReedTuft(ctx, 44, padTop + height - 1, Math.min(20, height * 0.5), dark ? '150, 170, 236' : '90, 100, 160', dark ? 0.3 : 0.24, 2)
+        ctx.save()
+        ctx.globalAlpha = dark ? 0.22 : 0.14
+        const mist = ctx.createRadialGradient(width - 30, padTop + 20, 0, width - 30, padTop + 20, 46)
+        mist.addColorStop(0, 'rgba(150, 172, 246, 1)')
+        mist.addColorStop(1, 'rgba(150, 172, 246, 0)')
+        ctx.fillStyle = mist
+        ctx.beginPath()
+        ctx.arc(width - 30, padTop + 20, 46, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        // 水面反光带
+        ctx.fillStyle = dark ? 'rgba(255, 226, 168, 0.12)' : 'rgba(186, 148, 40, 0.1)'
+        for (const [rx5, ry5, rw5] of [[width - 46, padTop + height - 4, 26], [width - 34, padTop + height - 8, 16]]) {
+          ctx.beginPath()
+          ctx.ellipse(rx5, ry5, rw5 * 0.5, 1.6, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        for (const [sx, sy, sr] of [[width - 52, padTop + 8, 1.6], [width - 62, padTop + 16, 1.2], [24, padTop + 20, 1.4], [36, padTop + 12, 1.1], [64, padTop + 24, 0.9]]) {
+          drawGlowingDot(ctx, sx, sy, sr, '198, 212, 255', dark ? 0.55 : 0.42)
+        }
+      } else if (themeId === 'chongyang') {
+        // 重阳：菊花 + 茱萸红果 + 山间小亭 + 云纹 + 归雁
+        const chrRgb = dark ? '255, 228, 140' : '168, 122, 18'
+        drawChrysanthemum(ctx, width - 17, padTop + 15, 6.6, 0.2, chrRgb, dark ? 0.84 : 0.7)
+        drawChrysanthemum(ctx, width - 34, padTop + 9, 4.2, -0.4, chrRgb, dark ? 0.6 : 0.5)
+        drawChrysanthemum(ctx, 17, padTop + height - 15, 5.0, 0.5, chrRgb, dark ? 0.64 : 0.52)
+        // 亭子立在右下角的“山头”上
+        const hillRgb = dark ? '120, 100, 56' : '150, 130, 90'
+        drawPavilion(ctx, width - 54, padTop + height - 8, 17, hillRgb, dark ? 0.5 : 0.4)
+        const berryRgb = dark ? '248, 113, 113' : '176, 40, 44'
+        for (const [bx, by, br] of [[width - 46, padTop + 22, 2.2], [width - 52, padTop + 28, 1.6], [34, padTop + height - 8, 1.8]]) {
+          ctx.fillStyle = `rgba(${berryRgb}, ${dark ? 0.7 : 0.56})`
+          ctx.beginPath()
+          ctx.arc(bx, by, br, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.strokeStyle = dark ? 'rgba(255, 240, 190, 0.3)' : 'rgba(161, 98, 7, 0.24)'
+        ctx.lineWidth = 0.9
+        for (const cy6 of [padTop + 5, padTop + 11]) {
+          ctx.beginPath()
+          ctx.moveTo(width - 62, cy6)
+          ctx.quadraticCurveTo(width - 54, cy6 - 4, width - 46, cy6)
+          ctx.quadraticCurveTo(width - 40, cy6 + 3, width - 34, cy6 - 1)
+          ctx.stroke()
+        }
+        // 归雁两只
+        const gooseRgb = dark ? '255, 236, 176' : '140, 104, 24'
+        drawGoose(ctx, 44, padTop + 10, 3.4, -0.06, gooseRgb, dark ? 0.6 : 0.48)
+        drawGoose(ctx, 60, padTop + 16, 2.6, -0.02, gooseRgb, dark ? 0.5 : 0.4)
+      } else if (themeId === 'dongzhi') {
+        // 冬至：窗棂 + 窗花 + 汤圆碗 + 梅花 + 饺子 + 暖灯
+        ctx.strokeStyle = dark ? 'rgba(190, 202, 255, 0.34)' : 'rgba(67, 56, 202, 0.26)'
+        ctx.lineWidth = 1.1
+        ctx.strokeRect(width - 34, padTop + 4, 30, 26)
+        ctx.beginPath()
+        ctx.moveTo(width - 19, padTop + 4)
+        ctx.lineTo(width - 19, padTop + 30)
+        ctx.moveTo(width - 34, padTop + 17)
+        ctx.lineTo(width - 4, padTop + 17)
+        ctx.stroke()
+        // 窗花贴在窗心
+        drawPaperCut(ctx, width - 19, padTop + 17, 9.6, 0, dark ? '255, 214, 210' : '186, 56, 74', dark ? 0.42 : 0.34)
+        const warm = ctx.createRadialGradient(width - 19, padTop + 17, 0, width - 19, padTop + 17, 22)
+        warm.addColorStop(0, dark ? 'rgba(255, 226, 176, 0.22)' : 'rgba(214, 168, 92, 0.16)')
+        warm.addColorStop(1, 'rgba(255, 226, 176, 0)')
+        ctx.fillStyle = warm
+        ctx.beginPath()
+        ctx.arc(width - 19, padTop + 17, 22, 0, Math.PI * 2)
+        ctx.fill()
+        // 梅花：一截梅枝 + 三朵花
+        const branchRgb = dark ? 'rgba(160, 170, 220, 0.4)' : 'rgba(84, 92, 140, 0.34)'
+        ctx.strokeStyle = branchRgb
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(width - 46, padTop + 30)
+        ctx.quadraticCurveTo(width - 56, padTop + 24, width - 62, padTop + 12)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(width - 53, padTop + 22)
+        ctx.quadraticCurveTo(width - 47, padTop + 18, width - 43, padTop + 21)
+        ctx.stroke()
+        const plumRgb = dark ? '255, 190, 210' : '200, 84, 124'
+        drawPlumFlower(ctx, width - 62, padTop + 10, 3.6, 0.2, plumRgb, dark ? 0.68 : 0.56)
+        drawPlumFlower(ctx, width - 45, padTop + 20, 3.0, -0.3, plumRgb, dark ? 0.6 : 0.5)
+        drawPlumFlower(ctx, width - 55, padTop + 25, 2.4, 0.5, plumRgb, dark ? 0.5 : 0.4)
+        // 汤圆碗与饺子
+        drawTangyuanBowl(ctx, 34, padTop + height - 12, 9, dark ? '228, 224, 250' : '142, 138, 196', dark ? '255, 250, 240' : '236, 230, 244', dark ? 0.6 : 0.48)
+        drawDumpling(ctx, 68, padTop + height - 13, 5, 0.12, dark ? '232, 238, 255' : '120, 112, 190', dark ? 0.64 : 0.52)
+        drawDumpling(ctx, 82, padTop + height - 8, 3.6, -0.22, dark ? '232, 238, 255' : '120, 112, 190', dark ? 0.5 : 0.4)
+        // 雪堆
+        ctx.strokeStyle = dark ? 'rgba(226, 234, 255, 0.3)' : 'rgba(255, 255, 255, 0.55)'
+        ctx.lineWidth = 1.2
+        ctx.beginPath()
+        ctx.moveTo(6, padTop + height - 2)
+        ctx.quadraticCurveTo(14, padTop + height - 7, 22, padTop + height - 2)
+        ctx.stroke()
       }
 
       ctx.restore()
@@ -1286,74 +2624,863 @@ window.__ModuleLoader__.load({
         layer,
         variant: i % 5,
       }
-      if (themeId === 'sakura') {
-        base.r = layer === 0 ? 2.6 + Math.random() * 1.0 : layer === 1 ? 3.6 + Math.random() * 1.3 : 4.8 + Math.random() * 1.6
-        base.vy *= 0.68
-        base.vx = 6 + Math.random() * 10
+      if (themeId === 'winter') {
+        // 六角雪 / 雪雾微尘 / 急雪斜线 / 冰晶闪点
+        const pick = i % 6
+        if (pick === 0) {
+          base.k = 'crystal'
+          base.r = 1.6 + Math.random() * 1.2
+          base.vy = 6 + Math.random() * 8
+          base.vx = (Math.random() - 0.5) * 6
+          base.vrot = (Math.random() - 0.5) * 0.6
+          base.alpha = 0.3 + Math.random() * 0.2
+        } else if (pick === 1) {
+          base.k = 'dust'
+          base.r = 0.9 + Math.random() * 0.8
+          base.vy = 9 + Math.random() * 10
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 10 + Math.random() * 8
+          base.alpha = 0.16 + Math.random() * 0.14
+        } else if (pick === 2) {
+          base.k = 'flurry'
+          base.r = 1.2 + Math.random() * 0.8
+          base.vy = 42 + Math.random() * 30
+          base.vx = 14 + Math.random() * 12
+          base.swayAmp = 3 + Math.random() * 3
+          base.alpha = 0.24 + Math.random() * 0.16
+        } else {
+          base.k = 'flake'
+          base.r = layer === 0 ? 1.6 + Math.random() * 0.8 : layer === 1 ? 2.4 + Math.random() * 1.0 : 3.4 + Math.random() * 1.2
+          base.vy *= 0.9
+        }
+      } else if (themeId === 'sakura') {
+        // 花瓣 / 整朵小樱 / 上升花粉 / 被风卷起的碎瓣
+        const pick = i % 7
         base.alpha *= 0.85
+        if (pick === 0) {
+          base.k = 'bloom'
+          base.r = 2.8 + Math.random() * 1.2
+          base.vy *= 0.52
+          base.vx = 5 + Math.random() * 8
+          base.swayAmp = 12 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 1.8
+        } else if (pick === 1 || pick === 5) {
+          base.k = 'pollen'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = -(2 + Math.random() * 4)
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 8 + Math.random() * 8
+          base.alpha = 0.24 + Math.random() * 0.16
+        } else if (pick === 2) {
+          base.k = 'wisp'
+          base.r = 2.0 + Math.random() * 1.4
+          base.vy *= 0.4
+          base.vx = 26 + Math.random() * 18
+          base.swayAmp = 6 + Math.random() * 6
+          base.vrot = (Math.random() - 0.5) * 3.4
+        } else {
+          base.k = 'petal'
+          base.r = layer === 0 ? 3.4 + Math.random() * 1.0 : layer === 1 ? 4.6 + Math.random() * 1.2 : 6.0 + Math.random() * 1.6
+          base.vy *= 0.68
+          base.vx = 6 + Math.random() * 10
+        }
       } else if (themeId === 'newyear') {
-        base.r = layer === 0 ? 1.8 + Math.random() * 0.7 : layer === 1 ? 2.5 + Math.random() * 0.9 : 3.2 + Math.random() * 1.1
-        base.vy *= 0.75
-        base.vx = (Math.random() - 0.5) * 14
-        base.vrot = (Math.random() - 0.5) * 2.8
+        // 彩纸 / 星芒 / 长彩带 / 金粉
+        const pick = i % 8
         base.alpha *= 0.8
+        if (pick === 0 || pick === 1 || pick === 5) {
+          base.k = 'confetti'
+          base.r = layer === 0 ? 1.8 + Math.random() * 0.7 : layer === 1 ? 2.5 + Math.random() * 0.9 : 3.2 + Math.random() * 1.1
+          base.vy *= 0.75
+          base.vx = (Math.random() - 0.5) * 14
+          base.vrot = (Math.random() - 0.5) * 2.8
+        } else if (pick === 2 || pick === 6) {
+          base.k = 'spark'
+          base.r = 1.4 + Math.random() * 0.9
+          base.vy = -(2 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.34 + Math.random() * 0.22
+        } else if (pick === 3) {
+          base.k = 'streamer'
+          base.r = 1.2 + Math.random() * 0.8
+          base.vy = 6 + Math.random() * 10
+          base.vx = (Math.random() - 0.5) * 18
+          base.vrot = (Math.random() - 0.5) * 5.2
+          base.alpha = 0.3 + Math.random() * 0.16
+        } else {
+          base.k = 'gold'
+          base.r = 0.9 + Math.random() * 0.7
+          base.vy = 5 + Math.random() * 8
+          base.vx = (Math.random() - 0.5) * 10
+          base.alpha = 0.26 + Math.random() * 0.18
+        }
+      } else if (themeId === 'christmas') {
+        // 雪花 / 悬挂彩球 / 星芒 / 暖金灯光
+        const pick = i % 9
+        if (pick <= 3) {
+          base.k = 'flake'
+          base.r = layer === 0 ? 1.4 + Math.random() * 0.8 : layer === 1 ? 2.2 + Math.random() * 1.0 : 3.2 + Math.random() * 1.3
+          base.vy *= 0.9
+          base.alpha *= 0.95
+        } else if (pick === 4 || pick === 5) {
+          base.k = 'ornament'
+          base.r = 2.2 + Math.random() * 1.4
+          base.vy *= 0.55
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 8 + Math.random() * 8
+          base.alpha = 0.6 + Math.random() * 0.2
+        } else if (pick === 6) {
+          base.k = 'star'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.34 + Math.random() * 0.2
+        } else {
+          base.k = 'warm'
+          base.r = 1.1 + Math.random() * 0.9
+          base.vy = -(1 + Math.random() * 4)
+          base.vx = (Math.random() - 0.5) * 7
+          base.alpha = 0.3 + Math.random() * 0.18
+        }
       } else if (themeId === 'valentine') {
-        base.r = layer === 0 ? 2.8 + Math.random() * 0.9 : layer === 1 ? 3.8 + Math.random() * 1.2 : 5.0 + Math.random() * 1.5
-        base.vy = -(layer === 0 ? 8 + Math.random() * 6 : layer === 1 ? 13 + Math.random() * 8 : 19 + Math.random() * 9)
-        base.vx = (Math.random() - 0.5) * 8
-        base.swayAmp = 10 + Math.random() * 8
+        // 爱心 / 花瓣 / 星芒 / 暖粉光点
+        const pick = i % 8
         base.alpha *= 0.78
+        if (pick === 0 || pick === 1) {
+          base.k = 'heart'
+          base.r = layer === 0 ? 2.8 + Math.random() * 0.9 : layer === 1 ? 3.8 + Math.random() * 1.2 : 5.0 + Math.random() * 1.5
+          base.vy = -(layer === 0 ? 8 + Math.random() * 6 : layer === 1 ? 13 + Math.random() * 8 : 19 + Math.random() * 9)
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 10 + Math.random() * 8
+        } else if (pick === 2 || pick === 3) {
+          base.k = 'petal'
+          base.r = 2.4 + Math.random() * 1.6
+          base.vy = -(3 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 10
+          base.swayAmp = 12 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 2.4
+        } else if (pick === 4) {
+          base.k = 'spark'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy = -(2 + Math.random() * 4)
+          base.vx = (Math.random() - 0.5) * 7
+          base.alpha = 0.34 + Math.random() * 0.2
+        } else {
+          base.k = 'glow'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = -(2 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.26 + Math.random() * 0.16
+        }
       } else if (themeId === 'midautumn') {
-        // 桂花微落 + 清辉微尘
-        base.r = layer === 0 ? 1.5 + Math.random() * 0.7 : layer === 1 ? 2.4 + Math.random() * 1.0 : 3.4 + Math.random() * 1.2
-        base.vy = layer === 0 ? -(4 + Math.random() * 5) : 9 + Math.random() * 9
-        base.vx = (Math.random() - 0.3) * 10
-        base.swayAmp = 9 + Math.random() * 10
+        // 桂花 / 清辉微尘 / 月华光点 / 整簇桂瓣
+        const pick = i % 7
         base.alpha *= 0.82
+        if (pick === 0 || pick === 3) {
+          base.k = 'osmanthus'
+          base.r = layer === 0 ? 1.5 + Math.random() * 0.7 : layer === 1 ? 2.4 + Math.random() * 1.0 : 3.4 + Math.random() * 1.2
+          base.vy = layer === 0 ? -(4 + Math.random() * 5) : 9 + Math.random() * 9
+          base.vx = (Math.random() - 0.3) * 10
+          base.swayAmp = 9 + Math.random() * 10
+        } else if (pick === 1) {
+          base.k = 'moonlit'
+          base.r = 3.0 + Math.random() * 2.2
+          base.vy = -(0.6 + Math.random() * 1.6)
+          base.vx = (Math.random() - 0.5) * 4
+          base.alpha *= 0.5
+        } else {
+          base.k = 'dust'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = -(1.5 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.24 + Math.random() * 0.16
+        }
       } else if (themeId === 'autumn') {
-        base.r = layer === 0 ? 3.0 + Math.random() * 1.2 : layer === 1 ? 4.4 + Math.random() * 1.6 : 6.0 + Math.random() * 2.0
-        base.vy *= 0.75
-        base.vx = 8 + Math.random() * 12
+        // 枫叶 / 飞絮种子 / 被风卷起的叶 / 远处叶影
+        const pick = i % 7
         base.alpha *= 0.86
+        if (pick === 0) {
+          base.k = 'seed'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy *= 0.45
+          base.vx = 10 + Math.random() * 12
+          base.swayAmp = 14 + Math.random() * 10
+          base.alpha = 0.3 + Math.random() * 0.18
+        } else if (pick === 1) {
+          base.k = 'gust'
+          base.r = 2.4 + Math.random() * 1.4
+          base.vy *= 0.5
+          base.vx = 34 + Math.random() * 22
+          base.swayAmp = 8 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 3.6
+        } else {
+          base.k = 'leaf'
+          base.r = layer === 0 ? 3.0 + Math.random() * 1.2 : layer === 1 ? 4.4 + Math.random() * 1.6 : 6.0 + Math.random() * 2.0
+          base.vy *= 0.75
+          base.vx = 8 + Math.random() * 12
+        }
       } else if (themeId === 'summer') {
-        base.r = layer === 0 ? 1.3 + Math.random() * 0.6 : layer === 1 ? 1.9 + Math.random() * 0.8 : 2.5 + Math.random() * 0.9
-        base.vy = -(3.5 + Math.random() * 6)
-        base.vx = (Math.random() - 0.5) * 10
-        base.swayAmp = 14 + Math.random() * 12
+        // 萤火 / 暖雾光团 / 草尖露光 / 花粉光尘
+        const pick = i % 8
         base.alpha *= 0.85
+        if (pick === 0 || pick === 4) {
+          base.k = 'firefly'
+          base.r = 1.6 + Math.random() * 1.0
+          base.vy = -(1 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 14
+          base.swayAmp = 16 + Math.random() * 14
+          base.alpha = 0.5 + Math.random() * 0.2
+        } else if (pick === 1) {
+          base.k = 'haze'
+          base.r = 9 + Math.random() * 10
+          base.vy = -(0.4 + Math.random() * 1.2)
+          base.vx = (Math.random() - 0.5) * 4
+          base.swayAmp = 10 + Math.random() * 6
+          base.alpha = 0.08 + Math.random() * 0.06
+        } else if (pick === 2) {
+          base.k = 'dew'
+          base.r = 1.0 + Math.random() * 0.7
+          base.vy = 2 + Math.random() * 4
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.3 + Math.random() * 0.2
+        } else {
+          base.k = 'pollen'
+          base.r = layer === 0 ? 1.3 + Math.random() * 0.6 : layer === 1 ? 1.9 + Math.random() * 0.8 : 2.5 + Math.random() * 0.9
+          base.vy = -(3.5 + Math.random() * 6)
+          base.vx = (Math.random() - 0.5) * 10
+          base.swayAmp = 14 + Math.random() * 12
+        }
       } else if (themeId === 'lunar') {
-        base.vy = -(layer === 0 ? 8 + Math.random() * 7 : layer === 1 ? 14 + Math.random() * 9 : 21 + Math.random() * 10)
+        // 火星 / 金红纸屑 / 梅花瓣 / 金粉
+        const pick = i % 8
         base.alpha *= 0.82
+        if (pick === 0 || pick === 1) {
+          base.k = 'ember'
+          base.r = 1.1 + Math.random() * 0.9
+          base.vy = -(14 + Math.random() * 14)
+          base.vx = (Math.random() - 0.5) * 10
+          base.alpha = 0.36 + Math.random() * 0.22
+        } else if (pick === 2 || pick === 3) {
+          base.k = 'confetti'
+          base.r = layer === 0 ? 1.6 + Math.random() * 0.6 : layer === 1 ? 2.2 + Math.random() * 0.8 : 3.0 + Math.random() * 1.1
+          base.vy *= 0.8
+          base.vx = (Math.random() - 0.5) * 16
+          base.vrot = (Math.random() - 0.5) * 3.4
+        } else if (pick === 4) {
+          base.k = 'plum'
+          base.r = 1.8 + Math.random() * 1.2
+          base.vy *= 0.75
+          base.vx = 5 + Math.random() * 9
+          base.swayAmp = 10 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 1.6
+        } else {
+          base.k = 'gold'
+          base.r = 0.9 + Math.random() * 0.7
+          base.vy = -(3 + Math.random() * 6)
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.28 + Math.random() * 0.18
+        }
       } else if (themeId === 'halloween') {
-        base.vy = layer === 2 && i % 6 === 0 ? -5 - Math.random() * 6 : base.vy * 0.52
+        // 蝙蝠 / 紫雾 / 南瓜灯火星 / 幽紫尘
+        const pick = i % 8
         base.alpha *= 0.78
-        if (layer === 2 && i % 6 === 0) {
+        if (pick === 0 || pick === 1) {
+          base.k = 'bat'
+          base.vy = -(4 + Math.random() * 7)
           base.vx = (Math.random() < 0.5 ? 1 : -1) * (20 + Math.random() * 14)
-          base.r = 5.0 + Math.random() * 2.0
+          base.r = 4.6 + Math.random() * 2.0
+          base.alpha = 0.5 + Math.random() * 0.2
+        } else if (pick === 2) {
+          base.k = 'mist'
+          base.r = 8 + Math.random() * 10
+          base.vy = -(0.4 + Math.random() * 1.4)
+          base.vx = (Math.random() - 0.5) * 5
+          base.alpha = 0.07 + Math.random() * 0.06
+        } else if (pick === 3 || pick === 4) {
+          base.k = 'ember'
+          base.r = 1.0 + Math.random() * 0.9
+          base.vy = -(5 + Math.random() * 8)
+          base.vx = (Math.random() - 0.5) * 9
+          base.alpha = 0.3 + Math.random() * 0.2
+        } else {
+          base.k = 'dust'
+          base.vy *= 0.52
+          base.alpha = 0.24 + Math.random() * 0.18
         }
       } else if (themeId === 'qixi') {
-        // 星尘缓慢上升 + 疏密不一的星点闪烁
-        base.r = layer === 0 ? 1.1 + Math.random() * 0.7 : layer === 1 ? 1.7 + Math.random() * 0.9 : 2.4 + Math.random() * 1.1
-        base.vy = -(2 + Math.random() * 7)
-        base.vx = (Math.random() - 0.5) * 6
-        base.swayAmp = 6 + Math.random() * 8
+        // 星点 / 星芒 / 上升星尘 / 银河微粒
+        const pick = i % 9
         base.alpha *= 0.8
+        if (pick === 0 || pick === 4) {
+          base.k = 'spark'
+          base.r = 1.3 + Math.random() * 0.9
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 5
+          base.alpha = 0.34 + Math.random() * 0.22
+        } else if (pick === 1) {
+          base.k = 'veil'
+          base.r = 5 + Math.random() * 7
+          base.vy = -(0.3 + Math.random() * 1.2)
+          base.vx = 4 + Math.random() * 6
+          base.alpha = 0.05 + Math.random() * 0.05
+        } else if (pick === 2 || pick === 3) {
+          base.k = 'dust'
+          base.r = 1.0 + Math.random() * 0.7
+          base.vy = -(3 + Math.random() * 6)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.28 + Math.random() * 0.18
+        } else {
+          base.k = 'star'
+          base.r = layer === 0 ? 1.1 + Math.random() * 0.7 : layer === 1 ? 1.7 + Math.random() * 0.9 : 2.4 + Math.random() * 1.1
+          base.vy = -(2 + Math.random() * 7)
+          base.vx = (Math.random() - 0.5) * 6
+          base.swayAmp = 6 + Math.random() * 8
+        }
       } else if (themeId === 'aurora') {
-        // 极光下的碎冰星尘：几乎静止，靠闪烁与轻微下沉制造层次
-        base.r = layer === 0 ? 1.0 + Math.random() * 0.6 : layer === 1 ? 1.5 + Math.random() * 0.8 : 2.1 + Math.random() * 0.9
-        base.vy = 2.5 + Math.random() * 6
-        base.vx = (Math.random() - 0.5) * 5
-        base.swayAmp = 8 + Math.random() * 10
-        base.swayFreq *= 0.6
+        // 碎冰星尘 / 极细雪 / 极光微粒 / 冰面反光闪点
+        const pick = i % 8
         base.alpha *= 0.72
+        if (pick === 0 || pick === 5) {
+          base.k = 'glint'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy = 1 + Math.random() * 3
+          base.vx = (Math.random() - 0.5) * 5
+          base.alpha = 0.34 + Math.random() * 0.2
+        } else if (pick === 1) {
+          base.k = 'snow'
+          base.r = 1.0 + Math.random() * 0.7
+          base.vy = 16 + Math.random() * 16
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 8 + Math.random() * 8
+        } else if (pick === 2 || pick === 3) {
+          base.k = 'veil'
+          base.r = 6 + Math.random() * 8
+          base.vy = -(0.5 + Math.random() * 1.5)
+          base.vx = 12 + Math.random() * 14
+          base.alpha = 0.06 + Math.random() * 0.06
+        } else {
+          base.k = 'star'
+          base.r = layer === 0 ? 1.0 + Math.random() * 0.6 : layer === 1 ? 1.5 + Math.random() * 0.8 : 2.1 + Math.random() * 0.9
+          base.vy = 2.5 + Math.random() * 6
+          base.vx = (Math.random() - 0.5) * 5
+          base.swayAmp = 8 + Math.random() * 10
+          base.swayFreq *= 0.6
+        }
       } else if (themeId === 'plumrain') {
-        // 斜雨：细长、快、少摇摆
-        base.r = layer === 0 ? 1.0 + Math.random() * 0.5 : layer === 1 ? 1.4 + Math.random() * 0.6 : 1.9 + Math.random() * 0.8
-        base.vy = layer === 0 ? 190 + Math.random() * 70 : layer === 1 ? 260 + Math.random() * 90 : 330 + Math.random() * 110
-        base.vx = 34 + Math.random() * 26
-        base.swayAmp = 1.5 + Math.random() * 1.5
-        base.swayFreq *= 0.35
+        // 斜雨 / 被打落的花瓣 / 近处粗雨滴 / 潮湿雾光
+        const pick = i % 10
         base.alpha *= 0.62
+        if (pick === 0) {
+          base.k = 'mist'
+          base.r = 10 + Math.random() * 10
+          base.vy = 6 + Math.random() * 8
+          base.vx = 10 + Math.random() * 8
+          base.swayAmp = 4 + Math.random() * 3
+          base.alpha = 0.07 + Math.random() * 0.05
+        } else if (pick === 1 || pick === 2) {
+          base.k = 'petal'
+          base.r = 1.6 + Math.random() * 1.1
+          base.vy = 30 + Math.random() * 24
+          base.vx = 20 + Math.random() * 16
+          base.swayAmp = 8 + Math.random() * 6
+          base.alpha = 0.3 + Math.random() * 0.16
+        } else if (pick === 3) {
+          base.k = 'drop'
+          base.r = 1.8 + Math.random() * 1.2
+          base.vy = 420 + Math.random() * 160
+          base.vx = 40 + Math.random() * 30
+          base.swayAmp = 1
+        } else {
+          base.k = 'rain'
+          base.r = layer === 0 ? 1.0 + Math.random() * 0.5 : layer === 1 ? 1.4 + Math.random() * 0.6 : 1.9 + Math.random() * 0.8
+          base.vy = layer === 0 ? 190 + Math.random() * 70 : layer === 1 ? 260 + Math.random() * 90 : 330 + Math.random() * 110
+          base.vx = 34 + Math.random() * 26
+          base.swayAmp = 1.5 + Math.random() * 1.5
+          base.swayFreq *= 0.35
+        }
+      } else if (themeId === 'easter') {
+        // 彩蛋 / 春花 / 星芒 / 晨光微尘
+        const pick = i % 8
+        base.alpha *= 0.82
+        if (pick < 3) {
+          base.k = 'egg'
+          base.r = layer === 0 ? 2.4 + Math.random() * 0.8 : layer === 1 ? 4.0 + Math.random() * 1.2 : 5.6 + Math.random() * 1.8
+          base.vy *= 0.62
+          base.vx = 5 + Math.random() * 9
+          base.swayAmp = 8 + Math.random() * 8
+          base.vrot *= 0.75
+        } else if (pick === 3 || pick === 6) {
+          base.k = 'petal'
+          base.r = 2.0 + Math.random() * 1.4
+          base.vy *= 0.55
+          base.vx = 4 + Math.random() * 8
+          base.swayAmp = 10 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 2.2
+        } else if (pick === 4) {
+          base.k = 'spark'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.32 + Math.random() * 0.2
+        } else {
+          base.k = 'glow'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = 3 + Math.random() * 6
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.24 + Math.random() * 0.16
+        }
+      } else if (themeId === 'stpatricks') {
+        // 四叶草 / 金币光点 / 星芒 / 绿尘
+        const pick = i % 8
+        base.alpha *= 0.8
+        if (pick < 3) {
+          base.k = 'clover'
+          base.r = layer === 0 ? 1.8 + Math.random() * 0.7 : layer === 1 ? 2.9 + Math.random() * 1.0 : 4.0 + Math.random() * 1.3
+          base.vy *= 0.7
+          base.vx = 6 + Math.random() * 10
+          base.swayAmp = 10 + Math.random() * 9
+        } else if (pick === 3 || pick === 4) {
+          base.k = 'coin'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = -(2 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 7
+          base.alpha = 0.32 + Math.random() * 0.2
+        } else if (pick === 5) {
+          base.k = 'spark'
+          base.r = 1.2 + Math.random() * 0.8
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.3 + Math.random() * 0.18
+        } else {
+          base.k = 'dust'
+          base.r = 0.9 + Math.random() * 0.7
+          base.vy = 6 + Math.random() * 8
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.22 + Math.random() * 0.14
+        }
+      } else if (themeId === 'independence') {
+        // 三分之一上升（烟花余烬），其余下落（星屑彩纸）
+        const rising = i % 3 === 0
+        base.r = layer === 0 ? 1.6 + Math.random() * 0.7 : layer === 1 ? 2.5 + Math.random() * 1.0 : 3.6 + Math.random() * 1.3
+        if (rising) {
+          base.vy = -(6 + Math.random() * 10)
+          base.vx = (Math.random() - 0.5) * 12
+        } else {
+          base.vy *= 0.8
+          base.vx = (Math.random() - 0.5) * 14
+        }
+        base.vrot = (Math.random() - 0.5) * 2.4
+        base.alpha *= 0.84
+      } else if (themeId === 'oktoberfest') {
+        // 酒沫气泡 / 麦粒 / 星芒 / 泡沫细尘
+        const pick = i % 9
+        base.alpha *= 0.8
+        if (pick < 4) {
+          base.k = 'foam'
+          base.r = layer === 0 ? 1.4 + Math.random() * 0.6 : layer === 1 ? 2.2 + Math.random() * 0.9 : 3.2 + Math.random() * 1.1
+          base.vy = -(4 + Math.random() * 9)
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 9 + Math.random() * 8
+        } else if (pick === 4 || pick === 5) {
+          base.k = 'wheat'
+          base.r = 1.8 + Math.random() * 1.2
+          base.vy *= 0.62
+          base.vx = 6 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 1.6
+        } else if (pick === 6) {
+          base.k = 'spark'
+          base.r = 1.1 + Math.random() * 0.8
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 7
+          base.alpha = 0.3 + Math.random() * 0.18
+        } else {
+          base.k = 'dust'
+          base.r = 0.9 + Math.random() * 0.7
+          base.vy = -(2 + Math.random() * 5)
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.2 + Math.random() * 0.14
+        }
+      } else if (themeId === 'thanksgiving') {
+        // 橡叶 / 麦穗 / 星芒 / 暖尘
+        const pick = i % 8
+        base.alpha *= 0.84
+        if (pick < 3) {
+          base.k = 'leaf'
+          base.r = layer === 0 ? 2.9 + Math.random() * 1.1 : layer === 1 ? 4.2 + Math.random() * 1.4 : 5.8 + Math.random() * 1.8
+          base.vy *= 0.7
+          base.vx = 7 + Math.random() * 11
+        } else if (pick === 3 || pick === 4) {
+          base.k = 'wheat'
+          base.r = 1.8 + Math.random() * 1.2
+          base.vy *= 0.6
+          base.vx = 5 + Math.random() * 9
+          base.swayAmp = 10 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 1.4
+        } else if (pick === 5) {
+          base.k = 'spark'
+          base.r = 1.1 + Math.random() * 0.8
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.3 + Math.random() * 0.18
+        } else {
+          base.k = 'dust'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = 8 + Math.random() * 10
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.22 + Math.random() * 0.14
+        }
+      } else if (themeId === 'carnival') {
+        // 彩纸 / 羽毛 / 飘带 / 星芒：横向风更大、翻滚更快
+        const pick = i % 9
+        base.alpha *= 0.86
+        base.swayFreq *= 1.3
+        if (pick < 4) {
+          base.k = 'confetti'
+          base.r = layer === 0 ? 1.9 + Math.random() * 0.8 : layer === 1 ? 2.9 + Math.random() * 1.1 : 3.9 + Math.random() * 1.3
+          base.vy *= 0.72
+          base.vx = (Math.random() - 0.5) * 22
+          base.vrot = (Math.random() - 0.5) * 4.2
+        } else if (pick < 6) {
+          base.k = 'feather'
+          base.r = 2.4 + Math.random() * 1.6
+          base.vy *= 0.55
+          base.vx = (Math.random() - 0.5) * 18
+          base.vrot = (Math.random() - 0.5) * 2.2
+        } else if (pick === 6 || pick === 7) {
+          base.k = 'streamer'
+          base.r = 1.2 + Math.random() * 0.8
+          base.vy = 8 + Math.random() * 12
+          base.vx = (Math.random() - 0.5) * 26
+          base.vrot = (Math.random() - 0.5) * 5.4
+          base.alpha = 0.32 + Math.random() * 0.18
+        } else {
+          base.k = 'spark'
+          base.r = 1.1 + Math.random() * 0.8
+          base.vy = -(1 + Math.random() * 4)
+          base.vx = (Math.random() - 0.5) * 12
+          base.alpha = 0.3 + Math.random() * 0.18
+        }
+      } else if (themeId === 'superbowl') {
+        // 橄榄球慢速下坠，其余是夺冠时喷起的彩纸
+        const ball = i % 5 === 0
+        base.r = layer === 0 ? 1.6 + Math.random() * 0.7 : layer === 1 ? 2.6 + Math.random() * 1.0 : 3.8 + Math.random() * 1.4
+        if (ball) {
+          base.r *= 1.5
+          base.vy *= 0.55
+          base.vx = (Math.random() - 0.5) * 8
+          base.vrot = (Math.random() - 0.5) * 1.6
+        } else if (i % 3 === 0) {
+          base.vy = -(5 + Math.random() * 9)
+          base.vx = (Math.random() - 0.5) * 14
+          base.vrot = (Math.random() - 0.5) * 3.2
+        } else {
+          base.vy *= 0.78
+          base.vx = (Math.random() - 0.5) * 16
+          base.vrot = (Math.random() - 0.5) * 3.6
+        }
+        base.alpha *= 0.84
+      } else if (themeId === 'aprilfools') {
+        // 彩纸 / 星芒 / 飘带 / 小丑铃声光点
+        const pick = i % 8
+        base.vx = (Math.random() - 0.5) * 24
+        base.vrot = (Math.random() - 0.5) * 4.4
+        base.swayFreq *= 1.25
+        base.alpha *= 0.88
+        if (pick < 4) {
+          base.k = 'confetti'
+          base.r = layer === 0 ? 1.8 + Math.random() * 0.7 : layer === 1 ? 2.7 + Math.random() * 1.0 : 3.7 + Math.random() * 1.3
+          base.vy *= 0.78
+        } else if (pick === 4 || pick === 5) {
+          base.k = 'spark'
+          base.r = 1.2 + Math.random() * 0.9
+          base.vy = -(2 + Math.random() * 5)
+        } else if (pick === 6) {
+          base.k = 'streamer'
+          base.r = 1.2 + Math.random() * 0.8
+          base.vy = 8 + Math.random() * 12
+          base.vrot = (Math.random() - 0.5) * 5.6
+        } else {
+          base.k = 'glow'
+          base.r = 1.0 + Math.random() * 0.8
+          base.vy = -(1 + Math.random() * 4)
+          base.alpha = 0.3 + Math.random() * 0.18
+        }
+      } else if (themeId === 'mothersday') {
+        // 康乃馨 / 花瓣 / 暖光 / 柔尘
+        const pick = i % 8
+        base.alpha *= 0.8
+        base.swayFreq *= 0.85
+        if (pick < 3) {
+          base.k = 'carnation'
+          base.r = layer === 0 ? 2.2 + Math.random() * 0.8 : layer === 1 ? 3.6 + Math.random() * 1.1 : 4.8 + Math.random() * 1.5
+          base.vy *= 0.55
+          base.vx = 3 + Math.random() * 7
+          base.swayAmp = 12 + Math.random() * 10
+        } else if (pick === 3 || pick === 4 || pick === 5) {
+          base.k = 'petal'
+          base.r = 1.6 + Math.random() * 1.0
+          base.vy *= 0.5
+          base.vx = 3 + Math.random() * 6
+          base.swayAmp = 12 + Math.random() * 9
+          base.vrot = (Math.random() - 0.5) * 1.8
+        } else if (pick === 6) {
+          base.k = 'glow'
+          base.r = 1.0 + Math.random() * 0.7
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 5
+          base.alpha = 0.28 + Math.random() * 0.16
+        } else {
+          base.k = 'dust'
+          base.r = 0.9 + Math.random() * 0.6
+          base.vy = 4 + Math.random() * 7
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.2 + Math.random() * 0.14
+        }
+      } else if (themeId === 'fathersday') {
+        // 领带沉稳下落、几乎不旋转，夹着细碎星点
+        const tie = i % 4 !== 0
+        base.r = layer === 0 ? 1.8 + Math.random() * 0.8 : layer === 1 ? 3.0 + Math.random() * 1.1 : 4.4 + Math.random() * 1.4
+        if (tie) {
+          base.vy *= 0.62
+          base.vx = 4 + Math.random() * 6
+          base.vrot = (Math.random() - 0.5) * 0.5
+        } else {
+          base.vy *= 0.4
+          base.vx = (Math.random() - 0.5) * 6
+        }
+        base.alpha *= 0.8
+      } else if (themeId === 'graduation') {
+        // 抛起的学士帽上升，缎带与金粉飘落
+        const thrown = i % 5 === 0
+        base.r = layer === 0 ? 1.8 + Math.random() * 0.7 : layer === 1 ? 2.8 + Math.random() * 1.0 : 4.0 + Math.random() * 1.4
+        if (thrown) {
+          base.vy = -(14 + Math.random() * 16)
+          base.vx = (Math.random() - 0.5) * 12
+          base.vrot = (Math.random() - 0.5) * 1.2
+        } else {
+          base.vy *= 0.7
+          base.vx = (Math.random() - 0.5) * 16
+          base.vrot = (Math.random() - 0.5) * 2.6
+        }
+        base.alpha *= 0.86
+      } else if (themeId === 'dayofdead') {
+        // 万寿菊瓣缓落 + 烛火星点上升
+        const ember = i % 6 === 0
+        base.r = layer === 0 ? 1.5 + Math.random() * 0.7 : layer === 1 ? 2.6 + Math.random() * 1.0 : 3.8 + Math.random() * 1.3
+        if (ember) {
+          base.vy = -(5 + Math.random() * 8)
+          base.vx = (Math.random() - 0.5) * 8
+        } else {
+          base.vy *= 0.6
+          base.vx = 4 + Math.random() * 8
+          base.swayAmp = 10 + Math.random() * 9
+        }
+        base.alpha *= 0.82
+      } else if (themeId === 'lanternfest') {
+        // 四类混飞：孔明灯（大） / 小提灯（中） / 金粉（落） / 灯芯火星（急升）
+        const pick = i % 9
+        base.vrot = (Math.random() - 0.5) * 0.5
+        if (pick < 2) {
+          base.k = 'sky'
+          base.r = 4.0 + Math.random() * 2.4
+          base.vy = -(7 + Math.random() * 6)
+          base.vx = (Math.random() - 0.5) * 6
+          base.swayAmp = 9 + Math.random() * 9
+          base.alpha = 0.56 + Math.random() * 0.2
+        } else if (pick < 5) {
+          base.k = 'lamp'
+          base.r = 2.2 + Math.random() * 1.4
+          base.vy = -(9 + Math.random() * 8)
+          base.vx = (Math.random() - 0.5) * 9
+          base.swayAmp = 12 + Math.random() * 10
+          base.swayFreq *= 1.15
+          base.alpha = 0.48 + Math.random() * 0.2
+        } else if (pick < 7) {
+          base.k = 'gold'
+          base.r = 1.0 + Math.random() * 1.1
+          base.vy = 9 + Math.random() * 11
+          base.vx = (Math.random() - 0.5) * 11
+          base.swayAmp = 6 + Math.random() * 7
+          base.alpha = 0.3 + Math.random() * 0.2
+        } else {
+          base.k = 'ember'
+          base.r = 1.1 + Math.random() * 0.9
+          base.vy = -(15 + Math.random() * 15)
+          base.vx = (Math.random() - 0.5) * 13
+          base.alpha = 0.36 + Math.random() * 0.24
+        }
+      } else if (themeId === 'qingming') {
+        // 斜雨为主，夹纸鸢（高） / 低飞燕子（快） / 杏花瓣（飘）
+        const pick = i % 10
+        base.alpha *= 0.72
+        if (pick === 0) {
+          base.k = 'kite'
+          base.r = 5.0 + Math.random() * 2.6
+          base.y = Math.random() * viewH * 0.52
+          base.vy = -(4 + Math.random() * 6)
+          base.vx = (Math.random() - 0.3) * 9
+          base.swayAmp = 10 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 0.4
+          base.alpha = 0.48 + Math.random() * 0.2
+        } else if (pick === 1 || pick === 6) {
+          base.k = 'swallow'
+          base.r = 2.6 + Math.random() * 1.4
+          base.y = Math.random() * viewH * 0.7
+          base.vy = -(2 + Math.random() * 3)
+          base.vx = 22 + Math.random() * 16
+          base.swayAmp = 4 + Math.random() * 4
+          base.swayFreq *= 0.7
+          base.alpha = 0.34 + Math.random() * 0.18
+        } else if (pick === 2 || pick === 7) {
+          base.k = 'petal'
+          base.r = 1.6 + Math.random() * 1.2
+          base.vy = 13 + Math.random() * 12
+          base.vx = 8 + Math.random() * 10
+          base.swayAmp = 9 + Math.random() * 7
+          base.alpha = 0.3 + Math.random() * 0.2
+        } else {
+          base.k = 'rain'
+          base.r = 1.0 + Math.random() * 0.9
+          base.vy = layer === 0 ? 92 + Math.random() * 40 : layer === 1 ? 132 + Math.random() * 50 : 176 + Math.random() * 60
+          base.vx = 26 + Math.random() * 20
+          base.swayAmp = 2 + Math.random() * 2
+          base.swayFreq *= 0.4
+          base.alpha = 0.34 + Math.random() * 0.2
+        }
+      } else if (themeId === 'dragonboat') {
+        // 粽子（缓落转身） / 艾叶（飘） / 水花（急升） / 江面碎光（闪）
+        const pick = i % 8
+        if (pick < 2) {
+          base.k = 'zongzi'
+          base.r = 3.6 + Math.random() * 2.2
+          base.vy *= 0.7
+          base.vx = (Math.random() - 0.5) * 13
+          base.vrot = (Math.random() - 0.5) * 1.4
+          base.alpha = 0.44 + Math.random() * 0.18
+        } else if (pick < 4) {
+          base.k = 'leaf'
+          base.r = 2.4 + Math.random() * 1.6
+          base.vy *= 0.62
+          base.vx = 6 + Math.random() * 10
+          base.swayAmp = 10 + Math.random() * 9
+          base.vrot = (Math.random() - 0.5) * 2.2
+          base.alpha = 0.36 + Math.random() * 0.18
+        } else if (pick === 4 || pick === 6) {
+          base.k = 'spray'
+          base.r = 1.2 + Math.random() * 1.0
+          base.vy = -(9 + Math.random() * 13)
+          base.vx = (Math.random() - 0.5) * 12
+          base.alpha = 0.4 + Math.random() * 0.22
+        } else {
+          base.k = 'glint'
+          base.r = 1.0 + Math.random() * 0.9
+          base.vy = -(1 + Math.random() * 3)
+          base.vx = (Math.random() - 0.5) * 8
+          base.alpha = 0.26 + Math.random() * 0.2
+        }
+      } else if (themeId === 'ghostfest') {
+        // 河灯（顺流缓漂） / 莲灯（大，慢） / 幽蓝萤点（闪） / 夜雾光团（极大极淡）
+        const pick = i % 11
+        base.swayAmp = 8 + Math.random() * 8
+        if (pick === 0) {
+          base.k = 'lotus'
+          base.r = 5.6 + Math.random() * 2.4
+          base.vy = -(0.6 + Math.random() * 1.6)
+          base.vx = 5 + Math.random() * 7
+          base.swayAmp = 5 + Math.random() * 5
+          base.vrot = (Math.random() - 0.5) * 0.14
+          base.alpha = 0.44 + Math.random() * 0.16
+        } else if (pick <= 3) {
+          base.k = 'river'
+          base.r = 3.0 + Math.random() * 2.0
+          base.vy = -(1.2 + Math.random() * 2.6)
+          base.vx = 9 + Math.random() * 12
+          base.vrot = (Math.random() - 0.5) * 0.22
+          base.alpha = 0.4 + Math.random() * 0.18
+        } else if (pick === 4) {
+          base.k = 'mist'
+          base.r = 14 + Math.random() * 16
+          base.vy = -(0.4 + Math.random() * 1.4)
+          base.vx = (Math.random() - 0.5) * 3
+          base.swayAmp = 12 + Math.random() * 12
+          base.swayFreq *= 0.5
+          base.alpha = 0.1 + Math.random() * 0.08
+        } else {
+          base.k = 'firefly'
+          base.r = 1.1 + Math.random() * 1.0
+          base.vy = -(3 + Math.random() * 6)
+          base.vx = (Math.random() - 0.5) * 6
+          base.swayAmp = 10 + Math.random() * 10
+          base.alpha = 0.3 + Math.random() * 0.22
+        }
+      } else if (themeId === 'chongyang') {
+        // 菊瓣（细） / 整朵小菊（大） / 红叶（飘） / 大雁（高、快）
+        const pick = i % 9
+        if (pick === 0) {
+          base.k = 'goose'
+          base.r = 2.4 + Math.random() * 1.2
+          base.y = Math.random() * viewH * 0.34
+          base.vy = -(1 + Math.random() * 2)
+          base.vx = 18 + Math.random() * 14
+          base.swayAmp = 3 + Math.random() * 3
+          base.swayFreq *= 0.6
+          base.alpha = 0.34 + Math.random() * 0.16
+        } else if (pick === 1 || pick === 5) {
+          base.k = 'bloom'
+          base.r = 3.4 + Math.random() * 2.0
+          base.vy *= 0.56
+          base.vx = 4 + Math.random() * 8
+          base.swayAmp = 9 + Math.random() * 8
+          base.vrot = (Math.random() - 0.5) * 0.7
+          base.alpha = 0.42 + Math.random() * 0.16
+        } else if (pick === 2 || pick === 6) {
+          base.k = 'redleaf'
+          base.r = 2.2 + Math.random() * 1.5
+          base.vy *= 0.66
+          base.vx = 7 + Math.random() * 10
+          base.swayAmp = 11 + Math.random() * 9
+          base.vrot = (Math.random() - 0.5) * 2.4
+          base.alpha = 0.38 + Math.random() * 0.18
+        } else {
+          base.k = 'petal'
+          base.r = 1.4 + Math.random() * 1.1
+          base.vy *= 0.6
+          base.vx = 5 + Math.random() * 9
+          base.swayAmp = 10 + Math.random() * 9
+          base.alpha = 0.3 + Math.random() * 0.18
+        }
+      } else if (themeId === 'dongzhi') {
+        // 寒星（近静止闪烁） / 汤圆热气（上升） / 细雪（六角） / 饺子（极少数）
+        const pick = i % 12
+        if (pick === 0 || pick === 5) {
+          base.k = 'steam'
+          base.r = 2.0 + Math.random() * 1.6
+          base.vy = -(5 + Math.random() * 8)
+          base.vx = (Math.random() - 0.5) * 7
+          base.swayAmp = 10 + Math.random() * 8
+          base.alpha = 0.16 + Math.random() * 0.12
+        } else if (pick === 1) {
+          base.k = 'dumpling'
+          base.r = 3.0 + Math.random() * 1.6
+          base.vy *= 0.5
+          base.vx = (Math.random() - 0.5) * 8
+          base.swayAmp = 8 + Math.random() * 7
+          base.alpha = 0.44 + Math.random() * 0.16
+        } else if (pick < 6) {
+          base.k = 'flake'
+          base.r = 1.8 + Math.random() * 1.2
+          base.vy = 12 + Math.random() * 14
+          base.vx = (Math.random() - 0.5) * 7
+          base.swayAmp = 7 + Math.random() * 6
+          base.vrot = (Math.random() - 0.5) * 1.2
+          base.alpha = 0.34 + Math.random() * 0.2
+        } else {
+          base.k = 'star'
+          base.r = 0.9 + Math.random() * 0.9
+          base.vy = 3 + Math.random() * 7
+          base.vx = (Math.random() - 0.5) * 6
+          base.alpha = 0.26 + Math.random() * 0.2
+        }
       }
       return base
     }
@@ -1555,6 +3682,791 @@ window.__ModuleLoader__.load({
       ctx.restore()
     }
 
+    // ── 西方节日形状：彩蛋 / 三叶草 / 五角星 / 羽毛 / 麦穗 ──────────────────
+    // 统一签名 (ctx, x, y, r, rot, rgb, a)：既喂给精灵缓存，也能直接画在角饰与画布上。
+
+    function drawEasterEgg(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 1.12)
+      ctx.bezierCurveTo(r * 0.58, -r * 1.04, r * 0.72, -r * 0.22, r * 0.7, r * 0.32)
+      ctx.bezierCurveTo(r * 0.68, r * 0.94, r * 0.36, r * 1.14, 0, r * 1.14)
+      ctx.bezierCurveTo(-r * 0.36, r * 1.14, -r * 0.68, r * 0.94, -r * 0.7, r * 0.32)
+      ctx.bezierCurveTo(-r * 0.72, -r * 0.22, -r * 0.58, -r * 1.04, 0, -r * 1.12)
+      ctx.fill()
+      // 手绘波浪条纹 + 顶部高光：4px 大的彩蛋也能看出是蛋
+      const prevAlpha = ctx.globalAlpha
+      ctx.globalAlpha = prevAlpha * 0.26
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'
+      ctx.lineWidth = Math.max(0.7, r * 0.17)
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.6, -r * 0.06)
+      ctx.quadraticCurveTo(0, r * 0.28, r * 0.6, -r * 0.06)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.44, r * 0.64)
+      ctx.quadraticCurveTo(0, r * 0.9, r * 0.44, r * 0.64)
+      ctx.stroke()
+      ctx.globalAlpha = prevAlpha * 0.5
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)'
+      ctx.beginPath()
+      ctx.ellipse(-r * 0.26, -r * 0.5, r * 0.16, r * 0.3, -0.42, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prevAlpha
+      ctx.restore()
+    }
+
+    function drawClover(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      for (let k = 0; k < 3; k++) {
+        const ang = -Math.PI / 2 + (k * Math.PI * 2) / 3
+        ctx.save()
+        ctx.translate(Math.cos(ang) * r * 0.4, Math.sin(ang) * r * 0.4)
+        ctx.rotate(ang + Math.PI / 2)
+        ctx.beginPath()
+        ctx.moveTo(0, r * 0.12)
+        ctx.bezierCurveTo(-r * 0.66, -r * 0.16, -r * 0.34, -r * 0.64, 0, -r * 0.44)
+        ctx.bezierCurveTo(r * 0.34, -r * 0.64, r * 0.66, -r * 0.16, 0, r * 0.12)
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = Math.max(0.7, r * 0.16)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(0, r * 0.16)
+      ctx.quadraticCurveTo(r * 0.18, r * 0.78, r * 0.02, r * 1.1)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    function drawStarShape(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      drawStar5(ctx, 0, 0, r * 1.05, r * 0.46)
+      ctx.restore()
+    }
+
+    function drawFeather(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 1.15)
+      ctx.bezierCurveTo(r * 0.74, -r * 0.5, r * 0.5, r * 0.5, 0, r * 1.1)
+      ctx.bezierCurveTo(-r * 0.5, r * 0.5, -r * 0.74, -r * 0.5, 0, -r * 1.15)
+      ctx.fill()
+      const prevAlpha = ctx.globalAlpha
+      ctx.globalAlpha = prevAlpha * 0.5
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+      ctx.lineWidth = Math.max(0.6, r * 0.12)
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 1.02)
+      ctx.quadraticCurveTo(r * 0.08, 0, 0, r * 1.02)
+      ctx.stroke()
+      ctx.globalAlpha = prevAlpha
+      ctx.restore()
+    }
+
+    function drawWheat(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = Math.max(0.7, r * 0.1)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(0, r * 1.15)
+      ctx.quadraticCurveTo(r * 0.08, 0, 0, -r * 1.02)
+      ctx.stroke()
+      for (let i = 0; i < 4; i++) {
+        const gy = -r * 0.92 + i * r * 0.4
+        for (const side of [-1, 1]) {
+          ctx.beginPath()
+          ctx.ellipse(side * r * 0.23, gy, r * 0.16, r * 0.28, side * 0.62, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      ctx.restore()
+    }
+
+    // 学士帽：菱形帽板 + 帽体 + 流苏
+    function drawCap(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.55)
+      ctx.lineTo(r * 1.02, r * 0.02)
+      ctx.lineTo(0, r * 0.6)
+      ctx.lineTo(-r * 1.02, r * 0.02)
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.42, r * 0.3)
+      ctx.lineTo(r * 0.42, r * 0.3)
+      ctx.lineTo(r * 0.32, r * 0.98)
+      ctx.lineTo(-r * 0.32, r * 0.98)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = Math.max(0.6, r * 0.12)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(r * 0.76, r * 0.16)
+      ctx.quadraticCurveTo(r * 0.9, r * 0.68, r * 0.68, r * 1.02)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // 万寿菊：两圈花瓣 + 浅色花心（亡灵节）
+    function drawMarigold(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      for (let ring = 0; ring < 2; ring++) {
+        const pr = ring === 0 ? r * 0.62 : r * 0.4
+        const dist = ring === 0 ? r * 0.5 : r * 0.26
+        const count = ring === 0 ? 8 : 6
+        for (let k = 0; k < count; k++) {
+          const ang = (k / count) * Math.PI * 2 + ring * 0.4
+          ctx.beginPath()
+          ctx.ellipse(Math.cos(ang) * dist, Math.sin(ang) * dist, pr * 0.54, pr * 0.3, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.85
+      ctx.fillStyle = 'rgba(255, 244, 200, 0.9)'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    // 康乃馨：一圈皱边花瓣 + 浅色花心（母亲节）
+    function drawCarnation(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      for (let k = 0; k < 7; k++) {
+        const ang = (k / 7) * Math.PI * 2
+        ctx.beginPath()
+        ctx.ellipse(Math.cos(ang) * r * 0.42, Math.sin(ang) * r * 0.42, r * 0.5, r * 0.26, ang, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.85
+      ctx.fillStyle = 'rgba(255, 240, 244, 0.92)'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    // 领带：领结 + 领带身（父亲节）
+    function drawTie(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.95)
+      ctx.lineTo(r * 0.42, -r * 0.5)
+      ctx.lineTo(0, -r * 0.24)
+      ctx.lineTo(-r * 0.42, -r * 0.5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.38, -r * 0.26)
+      ctx.lineTo(r * 0.38, -r * 0.26)
+      ctx.lineTo(r * 0.3, r * 0.7)
+      ctx.lineTo(0, r * 1.04)
+      ctx.lineTo(-r * 0.3, r * 0.7)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+
+    // 橄榄球：竖椭圆 + 白色缝线（超级碗）
+    function drawFootball(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.ellipse(0, 0, r * 0.66, r * 1.02, 0, 0, Math.PI * 2)
+      ctx.fill()
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.8
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+      ctx.lineWidth = Math.max(0.5, r * 0.11)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.55)
+      ctx.lineTo(0, r * 0.55)
+      ctx.stroke()
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-r * 0.2, i * r * 0.3)
+        ctx.lineTo(r * 0.2, i * r * 0.3)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    // ── 东亚节日形状：花灯 / 纸鸢 / 粽子 / 菊花 / 饺子 / 河灯 ────────────────
+
+    function drawSkyLantern(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.9)
+      ctx.bezierCurveTo(r * 0.92, -r * 0.74, r * 0.92, r * 0.8, 0, r * 0.94)
+      ctx.bezierCurveTo(-r * 0.92, r * 0.8, -r * 0.92, -r * 0.74, 0, -r * 0.9)
+      ctx.fill()
+      // 灯口最亮的一层暖光（孔明灯的火口）
+      const prevA = ctx.globalAlpha
+      ctx.globalAlpha = prevA * 0.55
+      ctx.fillStyle = 'rgba(255, 250, 222, 0.95)'
+      ctx.beginPath()
+      ctx.ellipse(0, r * 0.46, r * 0.46, r * 0.26, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prevA
+      // 亮边：给灯身勾一圈浅金边，小尺寸下也能读出“灯”的轮廓
+      ctx.strokeStyle = 'rgba(255, 238, 194, 0.8)'
+      ctx.lineWidth = Math.max(0.45, r * 0.09)
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.9)
+      ctx.bezierCurveTo(r * 0.92, -r * 0.74, r * 0.92, r * 0.8, 0, r * 0.94)
+      ctx.bezierCurveTo(-r * 0.92, r * 0.8, -r * 0.92, -r * 0.74, 0, -r * 0.9)
+      ctx.stroke()
+      // 顶盖
+      ctx.fillRect(-r * 0.34, -r * 1.04, r * 0.68, r * 0.18)
+      // 灯口暗面：压一条深色椭圆，形体立刻从“火苗”变成“灯”
+      ctx.fillStyle = 'rgba(40, 16, 6, 0.32)'
+      ctx.beginPath()
+      ctx.ellipse(0, r * 0.9, r * 0.74, r * 0.12, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = Math.max(0.5, r * 0.1)
+      ctx.beginPath()
+      ctx.moveTo(0, r * 1.0)
+      ctx.lineTo(0, r * 1.16)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    function drawKite(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 1.1)
+      ctx.lineTo(r * 0.8, 0)
+      ctx.lineTo(0, r * 1.02)
+      ctx.lineTo(-r * 0.8, 0)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'
+      ctx.lineWidth = Math.max(0.4, r * 0.09)
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.98)
+      ctx.lineTo(0, r * 0.9)
+      ctx.moveTo(-r * 0.68, 0)
+      ctx.lineTo(r * 0.68, 0)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(0, r * 0.98)
+      ctx.quadraticCurveTo(r * 0.34, r * 1.16, 0, r * 1.26)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    function drawZongzi(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 1.02)
+      ctx.lineTo(r * 0.96, r * 0.7)
+      ctx.lineTo(-r * 0.96, r * 0.7)
+      ctx.closePath()
+      ctx.fill()
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.5
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+      ctx.lineWidth = Math.max(0.4, r * 0.1)
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.46, r * 0.18)
+      ctx.lineTo(r * 0.46, r * 0.18)
+      ctx.moveTo(0, -r * 0.86)
+      ctx.lineTo(0, r * 0.6)
+      ctx.stroke()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    function drawChrysanthemum(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      for (let ring = 0; ring < 2; ring++) {
+        const petalLen = ring === 0 ? r * 0.95 : r * 0.6
+        const petalW = ring === 0 ? r * 0.17 : r * 0.15
+        const count = ring === 0 ? 10 : 7
+        for (let k = 0; k < count; k++) {
+          ctx.save()
+          ctx.rotate((k / count) * Math.PI * 2 + ring * 0.35)
+          ctx.beginPath()
+          ctx.ellipse(0, -petalLen * 0.55, petalW, petalLen * 0.5, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.85
+      ctx.fillStyle = 'rgba(255, 246, 200, 0.95)'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    function drawDumpling(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.arc(0, r * 0.12, r * 0.94, Math.PI, 0)
+      ctx.quadraticCurveTo(r * 0.5, r * 0.94, 0, r * 0.96)
+      ctx.quadraticCurveTo(-r * 0.5, r * 0.94, -r * 0.94, r * 0.12)
+      ctx.fill()
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.55
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+      ctx.lineWidth = Math.max(0.4, r * 0.1)
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath()
+        ctx.moveTo(i * r * 0.3, r * 0.16)
+        ctx.lineTo(i * r * 0.26, r * 0.6)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    function drawRiverLantern(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.78, -r * 0.22)
+      ctx.lineTo(r * 0.78, -r * 0.22)
+      ctx.lineTo(r * 0.58, r * 0.78)
+      ctx.lineTo(-r * 0.58, r * 0.78)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillRect(-r * 0.9, r * 0.78, r * 1.8, r * 0.16)
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.9
+      ctx.fillStyle = 'rgba(255, 236, 168, 0.95)'
+      ctx.beginPath()
+      ctx.ellipse(0, -r * 0.52, r * 0.22, r * 0.4, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    // ── 东亚节日细节件：燕子 / 大雁 / 莲灯 / 梅花 / 香囊 / 汤圆碗 / 灯谜签 / 窗花 / 亭 / 芦苇 / 舟鼓 ──
+
+    // 燕子：剪尾 + 后掠双翼，清明低飞时的轮廓
+    function drawSwallow(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      // 身体
+      ctx.beginPath()
+      ctx.ellipse(0, 0, r * 0.4, r * 0.6, 0, 0, Math.PI * 2)
+      ctx.fill()
+      // 双翼后掠
+      for (const s of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(s * r * 0.2, -r * 0.12)
+        ctx.quadraticCurveTo(s * r * 1.14, -r * 0.76, s * r * 1.34, -r * 0.1)
+        ctx.quadraticCurveTo(s * r * 0.86, r * 0.14, s * r * 0.22, r * 0.24)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // 剪刀尾
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.18, r * 0.44)
+      ctx.lineTo(-r * 0.66, r * 1.06)
+      ctx.lineTo(0, r * 0.76)
+      ctx.lineTo(r * 0.66, r * 1.06)
+      ctx.lineTo(r * 0.18, r * 0.44)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+
+    // 大雁：长颈 + 展开的双翼，重阳南飞雁阵里的单体
+    function drawGoose(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      // 身体
+      ctx.beginPath()
+      ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.32, 0, 0, Math.PI * 2)
+      ctx.fill()
+      // 颈与头
+      ctx.beginPath()
+      ctx.moveTo(r * 0.56, -r * 0.08)
+      ctx.quadraticCurveTo(r * 1.06, -r * 0.24, r * 1.2, -r * 0.54)
+      ctx.lineTo(r * 1.4, -r * 0.5)
+      ctx.quadraticCurveTo(r * 1.18, -r * 0.08, r * 0.6, r * 0.12)
+      ctx.closePath()
+      ctx.fill()
+      // 双翼（上下扇动）
+      for (const s of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(-r * 0.16, s * r * 0.08)
+        ctx.quadraticCurveTo(-r * 0.44, s * r * 0.78, -r * 0.96, s * r * 0.4)
+        ctx.quadraticCurveTo(-r * 0.5, s * r * 0.26, -r * 0.1, -s * r * 0.02)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+
+    // 莲灯：外圈八瓣 + 灯芯 + 浮水座，中元放河灯的主灯
+    function drawLotusLantern(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a * 0.86})`
+      // 外层花瓣：宽一点、短一点，才不会读成星芒
+      for (let k = 0; k < 10; k++) {
+        ctx.save()
+        ctx.rotate((k / 10) * Math.PI * 2)
+        ctx.beginPath()
+        ctx.ellipse(0, -r * 0.44, r * 0.29, r * 0.42, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+      // 内层花瓣
+      ctx.fillStyle = `rgba(${rgb}, ${a * 0.6})`
+      for (let k = 0; k < 6; k++) {
+        ctx.save()
+        ctx.rotate((k / 6) * Math.PI * 2 + 0.3)
+        ctx.beginPath()
+        ctx.ellipse(0, -r * 0.2, r * 0.19, r * 0.26, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.9
+      ctx.fillStyle = 'rgba(255, 226, 160, 0.95)'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = prev
+      // 浮水座
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.ellipse(0, r * 0.86, r * 0.82, r * 0.16, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+
+    // 梅花：五瓣 + 细蕊，冬至夜里贴在枝头
+    function drawPlumFlower(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      for (let k = 0; k < 5; k++) {
+        ctx.save()
+        ctx.rotate((k / 5) * Math.PI * 2)
+        ctx.beginPath()
+        ctx.ellipse(0, -r * 0.5, r * 0.4, r * 0.46, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.fillStyle = 'rgba(255, 248, 214, 0.92)'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255, 246, 208, 0.72)'
+      ctx.lineWidth = Math.max(0.4, r * 0.07)
+      ctx.lineCap = 'round'
+      for (let k = 0; k < 5; k++) {
+        const ang = (k / 5) * Math.PI * 2 + 0.35
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(Math.cos(ang) * r * 0.34, Math.sin(ang) * r * 0.34)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    // 香囊：袋身 + 抽绳 + 挂绳 + 流苏 + 菱纹，端午角饰
+    function drawSachet(ctx, x, y, r, rot, bodyRgb, cordRgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.fillStyle = `rgba(${bodyRgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.5, -r * 0.44)
+      ctx.quadraticCurveTo(-r * 1.04, r * 0.5, 0, r * 0.92)
+      ctx.quadraticCurveTo(r * 1.04, r * 0.5, r * 0.5, -r * 0.44)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = `rgba(${cordRgb}, ${a})`
+      ctx.lineWidth = Math.max(0.6, r * 0.11)
+      ctx.lineCap = 'round'
+      // 抽绳
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.56, -r * 0.44)
+      ctx.lineTo(r * 0.56, -r * 0.44)
+      ctx.stroke()
+      // 袋口弧 + 挂绳
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.42, -r * 0.44)
+      ctx.quadraticCurveTo(0, -r * 0.84, r * 0.42, -r * 0.44)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.72)
+      ctx.lineTo(0, -r * 1.14)
+      ctx.stroke()
+      // 流苏
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath()
+        ctx.moveTo(k * r * 0.18, r * 0.86)
+        ctx.lineTo(k * r * 0.26, r * 1.32)
+        ctx.stroke()
+      }
+      // 菱纹
+      const prev = ctx.globalAlpha
+      ctx.globalAlpha = prev * 0.6
+      ctx.beginPath()
+      ctx.moveTo(0, -r * 0.12)
+      ctx.lineTo(r * 0.3, r * 0.22)
+      ctx.lineTo(0, r * 0.56)
+      ctx.lineTo(-r * 0.3, r * 0.22)
+      ctx.closePath()
+      ctx.stroke()
+      ctx.globalAlpha = prev
+      ctx.restore()
+    }
+
+    // 汤圆碗：三颗汤圆 + 碗身 + 热气，元宵与冬至共用
+    function drawTangyuanBowl(ctx, x, y, r, bowlRgb, ballRgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      // 热气
+      ctx.strokeStyle = `rgba(255, 250, 240, ${a * 0.34})`
+      ctx.lineWidth = Math.max(0.5, r * 0.09)
+      ctx.lineCap = 'round'
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath()
+        ctx.moveTo(k * r * 0.34, -r * 0.72)
+        ctx.quadraticCurveTo(k * r * 0.34 + r * 0.22, -r * 1.06, k * r * 0.34, -r * 1.4)
+        ctx.stroke()
+      }
+      // 汤圆
+      ctx.fillStyle = `rgba(${ballRgb}, ${a})`
+      for (const [bx, by, br] of [[-r * 0.3, -r * 0.5, r * 0.26], [r * 0.04, -r * 0.62, r * 0.3], [r * 0.36, -r * 0.46, r * 0.24]]) {
+        ctx.beginPath()
+        ctx.arc(bx, by, br, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // 碗身
+      ctx.fillStyle = `rgba(${bowlRgb}, ${a})`
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.8, -r * 0.34)
+      ctx.quadraticCurveTo(-r * 0.66, r * 0.5, 0, r * 0.56)
+      ctx.quadraticCurveTo(r * 0.66, r * 0.5, r * 0.8, -r * 0.34)
+      ctx.closePath()
+      ctx.fill()
+      // 碗口
+      ctx.strokeStyle = `rgba(${ballRgb}, ${a * 0.7})`
+      ctx.lineWidth = Math.max(0.6, r * 0.1)
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.82, -r * 0.34)
+      ctx.lineTo(r * 0.82, -r * 0.34)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // 灯谜纸签：卷边小纸条 + 三行谜面 + 系绳
+    function drawRiddleSlip(ctx, x, y, w, h, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      // 系绳
+      ctx.strokeStyle = `rgba(170, 100, 40, ${a * 0.75})`
+      ctx.lineWidth = Math.max(0.5, w * 0.09)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, -h * 0.28)
+      ctx.stroke()
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.beginPath()
+      ctx.roundRect(-w / 2, 0, w, h, Math.min(2, w * 0.2))
+      ctx.fill()
+      // 谜面字迹
+      ctx.strokeStyle = `rgba(118, 60, 24, ${a * 0.72})`
+      ctx.lineWidth = Math.max(0.45, w * 0.08)
+      for (let i = 0; i < 3; i++) {
+        const yy = h * (0.26 + i * 0.24)
+        ctx.beginPath()
+        ctx.moveTo(-w * 0.28, yy)
+        ctx.lineTo(w * 0.28, yy)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    // 窗花：四折对称团花，贴在冬至窗棂上
+    function drawPaperCut(ctx, x, y, r, rot, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rot)
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = Math.max(0.55, r * 0.1)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2)
+      ctx.stroke()
+      for (let k = 0; k < 4; k++) {
+        ctx.save()
+        ctx.rotate((k / 4) * Math.PI * 2 + Math.PI / 4)
+        ctx.beginPath()
+        ctx.moveTo(0, -r * 0.18)
+        ctx.quadraticCurveTo(r * 0.44, -r * 0.5, 0, -r * 0.86)
+        ctx.quadraticCurveTo(-r * 0.44, -r * 0.5, 0, -r * 0.18)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(0, -r * 0.5, r * 0.11, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // 山顶亭：台基 + 立柱 + 栏板 + 双层飞檐 + 宝顶，重阳画卷用
+    function drawPavilion(ctx, x, y, s, rgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.fillStyle = `rgba(${rgb}, ${a})`
+      ctx.fillRect(-s * 0.52, -s * 0.1, s * 1.04, s * 0.1)
+      for (const px of [-0.34, -0.1, 0.1, 0.34]) ctx.fillRect(s * px - s * 0.02, -s * 0.62, s * 0.04, s * 0.52)
+      ctx.fillRect(-s * 0.44, -s * 0.28, s * 0.88, s * 0.05)
+      ctx.beginPath()
+      ctx.moveTo(-s * 0.68, -s * 0.62)
+      ctx.quadraticCurveTo(-s * 0.2, -s * 0.8, 0, -s * 0.96)
+      ctx.quadraticCurveTo(s * 0.2, -s * 0.8, s * 0.68, -s * 0.62)
+      ctx.quadraticCurveTo(s * 0.3, -s * 0.58, 0, -s * 0.58)
+      ctx.quadraticCurveTo(-s * 0.3, -s * 0.58, -s * 0.68, -s * 0.62)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(-s * 0.56, -s * 0.74)
+      ctx.quadraticCurveTo(-s * 0.18, -s * 0.9, 0, -s * 1.06)
+      ctx.quadraticCurveTo(s * 0.18, -s * 0.9, s * 0.56, -s * 0.74)
+      ctx.quadraticCurveTo(0, -s * 0.84, -s * 0.56, -s * 0.74)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(0, -s * 1.06)
+      ctx.lineTo(-s * 0.05, -s * 1.2)
+      ctx.lineTo(s * 0.05, -s * 1.2)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+
+    // 芦苇丛：斜茎 + 穗 + 一两片叶，中元岸边
+    function drawReedTuft(ctx, x, y, h, rgb, a, seed) {
+      ctx.save()
+      ctx.strokeStyle = `rgba(${rgb}, ${a})`
+      ctx.lineWidth = 1
+      ctx.lineCap = 'round'
+      for (let k = 0; k < 5; k++) {
+        const lean = (k - 2) * 0.26 + (seed || 0) * 0.05
+        const hh = h * (0.6 + ((k * 37) % 40) / 100)
+        const tipX = x + lean * hh * 0.44
+        const tipY = y - hh
+        ctx.beginPath()
+        ctx.moveTo(x + (k - 2) * 1.7, y)
+        ctx.quadraticCurveTo(x + lean * hh * 0.12, y - hh * 0.62, tipX, tipY)
+        ctx.stroke()
+        // 穗
+        ctx.beginPath()
+        ctx.moveTo(tipX, tipY)
+        ctx.lineTo(tipX + lean * 5.4, tipY - hh * 0.14)
+        ctx.stroke()
+        // 叶
+        ctx.beginPath()
+        ctx.moveTo(x + lean * hh * 0.1, y - hh * 0.46)
+        ctx.quadraticCurveTo(x + lean * hh * 0.24 + 5, y - hh * 0.54, x + lean * hh * 0.3 + 9, y - hh * 0.44)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    // 龙舟鼓：鼓身 + 鼓皮 + 交叉鼓槌
+    function drawDrum(ctx, x, y, r, bodyRgb, skinRgb, a) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.strokeStyle = `rgba(${skinRgb}, ${a * 0.9})`
+      ctx.lineWidth = Math.max(0.5, r * 0.1)
+      ctx.lineCap = 'round'
+      for (const s of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(s * r * 1.1, -r * 0.86)
+        ctx.lineTo(s * r * 0.28, r * 0.34)
+        ctx.stroke()
+      }
+      ctx.fillStyle = `rgba(${bodyRgb}, ${a})`
+      ctx.beginPath()
+      ctx.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = `rgba(${skinRgb}, ${a * 0.86})`
+      ctx.beginPath()
+      ctx.ellipse(0, 0, r * 0.72, r * 0.5, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+
     // 形状精灵缓存：花瓣/枫叶/爱心/彩纸/星芒等路径图形预渲染为位图，
     // 每帧只做一次 drawImage + 旋转/压扁，避免重复走贝塞尔路径（约省 40~60% 绘制耗时）。
     const shapeSprites = new Map()
@@ -1588,6 +4500,26 @@ window.__ModuleLoader__.load({
       confetti: (g, rgb, r) => drawConfetti(g, 0, 0, r, 0, 0, rgb, 1),
       sparkle: (g, rgb, r) => drawSparkle(g, 0, 0, r, rgb, 1),
       osmanthus: (g, rgb, r) => drawOsmanthus(g, 0, 0, r, 0, rgb, 1),
+      egg: (g, rgb, r) => drawEasterEgg(g, 0, 0, r, 0, rgb, 1),
+      clover: (g, rgb, r) => drawClover(g, 0, 0, r, 0, rgb, 1),
+      star: (g, rgb, r) => drawStarShape(g, 0, 0, r, 0, rgb, 1),
+      feather: (g, rgb, r) => drawFeather(g, 0, 0, r, 0, rgb, 1),
+      wheat: (g, rgb, r) => drawWheat(g, 0, 0, r, 0, rgb, 1),
+      cap: (g, rgb, r) => drawCap(g, 0, 0, r, 0, rgb, 1),
+      marigold: (g, rgb, r) => drawMarigold(g, 0, 0, r, 0, rgb, 1),
+      carnation: (g, rgb, r) => drawCarnation(g, 0, 0, r, 0, rgb, 1),
+      tie: (g, rgb, r) => drawTie(g, 0, 0, r, 0, rgb, 1),
+      football: (g, rgb, r) => drawFootball(g, 0, 0, r, 0, rgb, 1),
+      lantern: (g, rgb, r) => drawSkyLantern(g, 0, 0, r, 0, rgb, 1),
+      kite: (g, rgb, r) => drawKite(g, 0, 0, r, 0, rgb, 1),
+      zongzi: (g, rgb, r) => drawZongzi(g, 0, 0, r, 0, rgb, 1),
+      chrysanthemum: (g, rgb, r) => drawChrysanthemum(g, 0, 0, r, 0, rgb, 1),
+      dumpling: (g, rgb, r) => drawDumpling(g, 0, 0, r, 0, rgb, 1),
+      riverLantern: (g, rgb, r) => drawRiverLantern(g, 0, 0, r, 0, rgb, 1),
+      swallow: (g, rgb, r) => drawSwallow(g, 0, 0, r, 0, rgb, 1),
+      goose: (g, rgb, r) => drawGoose(g, 0, 0, r, 0, rgb, 1),
+      lotusLantern: (g, rgb, r) => drawLotusLantern(g, 0, 0, r, 0, rgb, 1),
+      plum: (g, rgb, r) => drawPlumFlower(g, 0, 0, r, 0, rgb, 1),
     }
 
     function drawSkyBridge(ctx, x, y, r, rgb, a) {
@@ -1701,6 +4633,39 @@ window.__ModuleLoader__.load({
       qixi: { top: '150, 122, 240', topA: 0.17, bot: '88, 68, 178', botA: 0.12, bokeh: ['200, 172, 255', '255, 226, 152'], bokehA: 0.086, bokehN: 9, moon: 0, clouds: 0.35, rays: 0, fire: 0, bolt: 0 },
       aurora: { top: '58, 198, 170', topA: 0.11, bot: '28, 96, 118', botA: 0.09, bokeh: ['150, 240, 210', '182, 230, 255'], bokehA: 0.058, bokehN: 6, moon: 0, clouds: 0.15, rays: 0, fire: 0, bolt: 0 },
       plumrain: { top: '118, 158, 198', topA: 0.15, bot: '58, 88, 118', botA: 0.13, bokeh: ['182, 208, 234', '152, 178, 210'], bokehA: 0.058, bokehN: 6, moon: 0, clouds: 0.85, rays: 0, fire: 0, bolt: 1 },
+      carnival: { top: '198, 128, 240', topA: 0.16, bot: '240, 168, 96', botA: 0.12, bokeh: ['226, 176, 255', '255, 216, 152'], bokehA: 0.082, bokehN: 9, moon: 0, clouds: 0.3, rays: 0, fire: 0, bolt: 0 },
+      easter: { top: '255, 226, 240', topA: 0.16, bot: '190, 232, 206', botA: 0.11, bokeh: ['255, 226, 240', '206, 240, 214'], bokehA: 0.074, bokehN: 8, moon: 0, clouds: 0.22, rays: 1, fire: 0, bolt: 0 },
+      stpatricks: { top: '96, 214, 150', topA: 0.15, bot: '34, 116, 84', botA: 0.12, bokeh: ['150, 240, 190', '255, 226, 140'], bokehA: 0.074, bokehN: 8, moon: 0, clouds: 0.3, rays: 1, fire: 0, bolt: 0 },
+      independence: { top: '88, 132, 220', topA: 0.16, bot: '198, 72, 84', botA: 0.12, bokeh: ['180, 206, 255', '255, 176, 176'], bokehA: 0.082, bokehN: 9, moon: 0, clouds: 0.2, rays: 0, fire: 1, bolt: 0 },
+      oktoberfest: { top: '120, 170, 226', topA: 0.14, bot: '196, 152, 72', botA: 0.12, bokeh: ['255, 226, 170', '198, 224, 248'], bokehA: 0.074, bokehN: 8, moon: 0, clouds: 0.25, rays: 0, fire: 0, bolt: 0 },
+      thanksgiving: { top: '255, 190, 120', topA: 0.15, bot: '150, 78, 36', botA: 0.15, bokeh: ['255, 202, 142', '228, 158, 92'], bokehA: 0.078, bokehN: 8, moon: 0, clouds: 0.3, rays: 0, fire: 0, bolt: 0 },
+      superbowl: { top: '96, 214, 150', topA: 0.14, bot: '24, 96, 64', botA: 0.12, bokeh: ['170, 244, 198', '255, 236, 170'], bokehA: 0.074, bokehN: 8, moon: 0, clouds: 0.2, rays: 0, fire: 0.5, bolt: 0 },
+      aprilfools: { top: '255, 168, 190', topA: 0.16, bot: '150, 178, 255', botA: 0.11, bokeh: ['255, 188, 206', '255, 232, 150'], bokehA: 0.078, bokehN: 9, moon: 0, clouds: 0.2, rays: 0, fire: 0, bolt: 0 },
+      mothersday: { top: '255, 196, 208', topA: 0.16, bot: '228, 150, 170', botA: 0.11, bokeh: ['255, 208, 220', '255, 232, 236'], bokehA: 0.072, bokehN: 8, moon: 0, clouds: 0.2, rays: 1, fire: 0, bolt: 0 },
+      fathersday: { top: '110, 148, 196', topA: 0.15, bot: '44, 66, 100', botA: 0.13, bokeh: ['176, 200, 236', '255, 224, 168'], bokehA: 0.070, bokehN: 7, moon: 0, clouds: 0.3, rays: 0, fire: 0, bolt: 0 },
+      graduation: { top: '130, 196, 246', topA: 0.15, bot: '198, 158, 60', botA: 0.11, bokeh: ['182, 220, 255', '255, 226, 150'], bokehA: 0.076, bokehN: 8, moon: 0, clouds: 0.25, rays: 1, fire: 0.55, bolt: 0 },
+      dayofdead: { top: '250, 176, 74', topA: 0.16, bot: '128, 74, 180', botA: 0.13, bokeh: ['255, 202, 122', '198, 168, 246'], bokehA: 0.080, bokehN: 9, moon: 0, clouds: 0.35, rays: 0, fire: 0, bolt: 0 },
+      lanternfest: { top: '255, 186, 92', topA: 0.16, bot: '216, 96, 64', botA: 0.12, bokeh: ['255, 214, 140', '255, 172, 122'], bokehA: 0.084, bokehN: 9, moon: 1, clouds: 0.3, rays: 0, fire: 0.5, bolt: 0 },
+      qingming: { top: '150, 214, 200', topA: 0.14, bot: '52, 96, 92', botA: 0.11, bokeh: ['190, 232, 220', '150, 196, 190'], bokehA: 0.058, bokehN: 6, moon: 0, clouds: 0.75, rays: 0, fire: 0, bolt: 1 },
+      dragonboat: { top: '120, 210, 232', topA: 0.15, bot: '24, 88, 108', botA: 0.12, bokeh: ['170, 232, 246', '255, 196, 150'], bokehA: 0.072, bokehN: 8, moon: 0, clouds: 0.4, rays: 0, fire: 0, bolt: 0 },
+      ghostfest: { top: '120, 148, 232', topA: 0.16, bot: '40, 48, 108', botA: 0.13, bokeh: ['168, 190, 255', '255, 214, 150'], bokehA: 0.078, bokehN: 9, moon: 0, clouds: 0.6, rays: 0, fire: 0, bolt: 0 },
+      chongyang: { top: '250, 206, 110', topA: 0.15, bot: '150, 108, 44', botA: 0.11, bokeh: ['255, 226, 150', '236, 192, 110'], bokehA: 0.072, bokehN: 8, moon: 0, clouds: 0.55, rays: 1, fire: 0, bolt: 0 },
+      dongzhi: { top: '130, 148, 226', topA: 0.14, bot: '52, 62, 132', botA: 0.12, bokeh: ['176, 190, 255', '255, 226, 168'], bokehA: 0.066, bokehN: 7, moon: 0, clouds: 0.35, rays: 0, fire: 0, bolt: 0 },
+    }
+
+    // 烟花配色：新春暖金红、跨年金蓝紫、独立日红白蓝、狂欢节金紫绿
+    const FIREWORK_PALETTES = {
+      lunar: ['255, 178, 96', '255, 118, 108', '255, 236, 168'],
+      newyear: ['255, 224, 150', '160, 214, 255', '246, 190, 255'],
+      independence: ['255, 138, 138', '176, 214, 255', '246, 246, 255'],
+      carnival: ['244, 176, 255', '255, 224, 138', '150, 240, 190'],
+      superbowl: ['190, 248, 214', '255, 244, 214', '150, 200, 246'],
+      graduation: ['126, 200, 250', '255, 226, 150', '236, 246, 255'],
+      aprilfools: ['255, 148, 172', '253, 224, 71', '150, 200, 246'],
+      dayofdead: ['250, 178, 74', '198, 168, 246', '255, 214, 140'],
+      lanternfest: ['255, 206, 122', '255, 168, 120', '255, 232, 176'],
+      ghostfest: ['168, 190, 255', '255, 226, 168', '226, 232, 255'],
+      chongyang: ['255, 228, 140', '255, 240, 190', '236, 186, 96'],
     }
 
     const blobSprites = new Map()
@@ -1750,7 +4715,7 @@ window.__ModuleLoader__.load({
       return c
     }
 
-    // ── 13 套主题专属「远景剪影 + 流动光影画卷」（离屏缓存一次，每帧仅一次 drawImage） ──
+    // ── 31 套主题专属「远景剪影 + 流动光影画卷」（离屏缓存一次，每帧仅一次 drawImage） ──
     function drawRidge(g, w, h, baseY, amp, freq, phase, color, rimColor) {
       g.save()
       g.beginPath()
@@ -2399,11 +5364,1160 @@ window.__ModuleLoader__.load({
         g.arc(bx, by, 22, 0, Math.PI, true)
         g.closePath()
         g.fill()
+      } else if (themeId === 'easter') {
+        // 缓丘花田 + 草地彩蛋 + 兔子剪影
+        drawRidge(g, w, h, h * 0.86, h * 0.075, 1.6, 0.7, dark ? `rgba(30, 44, 40, ${0.34 * a})` : `rgba(158, 200, 172, ${0.20 * a})`, null)
+        drawRidge(g, w, h, h * 0.93, h * 0.05, 2.1, 2.4, dark ? `rgba(22, 34, 32, ${0.46 * a})` : `rgba(128, 178, 150, ${0.24 * a})`, null)
+        const eggCols = dark
+          ? ['rgba(247,168,196,0.55)', 'rgba(168,230,201,0.5)', 'rgba(208,184,240,0.5)']
+          : ['rgba(226,120,158,0.34)', 'rgba(90,168,132,0.32)', 'rgba(150,120,206,0.30)']
+        const eggs = [[0.14, 0.955, 5.5], [0.19, 0.972, 4.2], [0.72, 0.96, 5], [0.79, 0.978, 3.6], [0.34, 0.985, 4.6]]
+        for (let i = 0; i < eggs.length; i++) {
+          const [ex, ey, er] = eggs[i]
+          g.fillStyle = eggCols[i % eggCols.length]
+          g.beginPath()
+          g.ellipse(w * ex, h * ey, er, er * 1.28, 0, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 兔子剪影：身体 + 头 + 双长耳
+        const bx2 = w * 0.88
+        const by2 = h * 0.985
+        const bs = Math.min(1, h / 820)
+        g.fillStyle = dark ? 'rgba(16, 26, 30, 0.55)' : 'rgba(96, 124, 118, 0.28)'
+        g.beginPath()
+        g.ellipse(bx2, by2 - 6 * bs, 13 * bs, 9 * bs, 0, 0, Math.PI * 2)
+        g.arc(bx2 + 9 * bs, by2 - 15 * bs, 6 * bs, 0, Math.PI * 2)
+        g.fill()
+        g.beginPath()
+        g.ellipse(bx2 + 7 * bs, by2 - 24 * bs, 2.1 * bs, 7 * bs, 0.16, 0, Math.PI * 2)
+        g.ellipse(bx2 + 11 * bs, by2 - 24 * bs, 2.1 * bs, 7 * bs, -0.1, 0, Math.PI * 2)
+        g.fill()
+      } else if (themeId === 'stpatricks') {
+        // 翠绿丘陵 + 彩虹拱 + 金罐
+        drawRidge(g, w, h, h * 0.84, h * 0.08, 1.7, 0.4, dark ? `rgba(14, 46, 30, ${0.40 * a})` : `rgba(126, 190, 154, ${0.20 * a})`, null)
+        drawRidge(g, w, h, h * 0.92, h * 0.055, 2.3, 2.9, dark ? `rgba(9, 34, 22, ${0.50 * a})` : `rgba(98, 164, 130, ${0.24 * a})`, null)
+        const rainbow = ['255, 138, 138', '255, 204, 128', '252, 236, 140', '150, 226, 168', '150, 200, 246', '190, 170, 246']
+        g.save()
+        g.lineCap = 'round'
+        for (let i = 0; i < rainbow.length; i++) {
+          g.strokeStyle = `rgba(${rainbow[i]}, ${(dark ? 0.19 : 0.14) * a})`
+          g.lineWidth = Math.max(2, h * 0.006)
+          g.beginPath()
+          g.arc(w * 0.78, h * 1.02, Math.min(w * 0.19, h * 0.19) - i * Math.max(2.5, h * 0.0065), Math.PI * 1.02, Math.PI * 1.98)
+          g.stroke()
+        }
+        g.restore()
+        // 金罐 + 溢出的小金币
+        const px = w * 0.9
+        const py = h * 0.955
+        g.fillStyle = dark ? 'rgba(36, 28, 12, 0.6)' : 'rgba(120, 92, 40, 0.3)'
+        g.beginPath()
+        g.ellipse(px, py, 11, 8, 0, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = dark ? 'rgba(250, 214, 120, 0.7)' : 'rgba(186, 140, 32, 0.5)'
+        for (const [jx, jy] of [[-4, -5], [3, -7], [0, -2], [6, -3], [-7, -1]]) {
+          g.beginPath()
+          g.arc(px + jx, py + jy, 1.7, 0, Math.PI * 2)
+          g.fill()
+        }
+      } else if (themeId === 'independence') {
+        // 城市天际线 + 窗光 + 星条旗
+        const skyline = [[0, 0.82], [0.05, 0.78], [0.09, 0.85], [0.13, 0.80], [0.18, 0.87], [0.22, 0.83], [0.27, 0.88], [0.82, 0.90], [0.86, 0.84], [0.90, 0.88], [0.95, 0.82], [1, 0.86]]
+        g.fillStyle = dark ? 'rgba(10, 16, 32, 0.62)' : 'rgba(92, 112, 148, 0.24)'
+        g.beginPath()
+        g.moveTo(0, h)
+        for (const [sx, sy] of skyline) g.lineTo(w * sx, h * sy)
+        g.lineTo(w, h)
+        g.closePath()
+        g.fill()
+        g.fillStyle = dark ? 'rgba(255, 232, 168, 0.66)' : 'rgba(196, 148, 40, 0.42)'
+        for (let i = 0; i < 34; i++) {
+          g.fillRect(w * (0.02 + ((i * 37) % 96) / 100), h * (0.845 + ((i * 13) % 9) / 100), 2.1, 3.2)
+        }
+        // 旗杆 + 条纹旗 + 蓝色星区
+        const fx = w * 0.16
+        const fy = h * 0.985
+        const fTop = fy - h * 0.2
+        const fw = Math.min(46, w * 0.05)
+        const fh = fw * 0.62
+        g.strokeStyle = dark ? 'rgba(180, 198, 226, 0.42)' : 'rgba(96, 118, 152, 0.32)'
+        g.lineWidth = 1.6
+        g.beginPath()
+        g.moveTo(fx, fy)
+        g.lineTo(fx, fTop)
+        g.stroke()
+        for (let i = 0; i < 7; i++) {
+          g.fillStyle = i % 2 === 0
+            ? `rgba(214, 62, 72, ${dark ? 0.62 : 0.42})`
+            : `rgba(246, 248, 252, ${dark ? 0.50 : 0.62})`
+          g.fillRect(fx, fTop + (i * fh) / 7, fw, fh / 7)
+        }
+        g.fillStyle = `rgba(46, 78, 168, ${dark ? 0.66 : 0.46})`
+        g.fillRect(fx, fTop, fw * 0.42, fh * 0.54)
+      } else if (themeId === 'oktoberfest') {
+        // 阿尔卑斯山脊 + 两顶蓝白条纹帐篷
+        const peaks = [[0, 0.90], [0.08, 0.78], [0.17, 0.88], [0.30, 0.74], [0.44, 0.86], [0.58, 0.76], [0.72, 0.88], [0.86, 0.79], [1, 0.90]]
+        g.fillStyle = dark ? 'rgba(10, 22, 36, 0.55)' : 'rgba(96, 128, 164, 0.20)'
+        g.beginPath()
+        g.moveTo(0, h)
+        for (const [px2, py2] of peaks) g.lineTo(w * px2, h * py2)
+        g.lineTo(w, h)
+        g.closePath()
+        g.fill()
+        for (const [tx, tw] of [[0.18, 0.10], [0.32, 0.075]]) {
+          const cx2 = w * tx
+          const baseY2 = h * 0.965
+          const tw2 = w * tw
+          const th2 = tw2 * 0.66
+          g.save()
+          g.beginPath()
+          g.moveTo(cx2 - tw2 / 2, baseY2)
+          g.lineTo(cx2, baseY2 - th2)
+          g.lineTo(cx2 + tw2 / 2, baseY2)
+          g.closePath()
+          g.clip()
+          for (let i = 0; i < 6; i++) {
+            g.fillStyle = i % 2 === 0
+              ? `rgba(216, 234, 250, ${dark ? 0.30 : 0.26})`
+              : `rgba(96, 136, 188, ${dark ? 0.30 : 0.22})`
+            g.fillRect(cx2 - tw2 / 2 + (tw2 / 6) * i, baseY2 - th2, tw2 / 6, th2)
+          }
+          g.restore()
+        }
+      } else if (themeId === 'thanksgiving') {
+        // 谷仓 + 干草卷 + 南瓜堆
+        drawRidge(g, w, h, h * 0.85, h * 0.06, 1.4, 1.1, dark ? `rgba(40, 26, 16, ${0.38 * a})` : `rgba(198, 168, 132, ${0.20 * a})`, null)
+        const bx3 = w * 0.16
+        const by3 = h * 0.985
+        const bw = Math.min(74, w * 0.062)
+        const bh = bw * 0.56
+        g.fillStyle = dark ? 'rgba(58, 30, 18, 0.66)' : 'rgba(150, 96, 62, 0.32)'
+        g.fillRect(bx3 - bw / 2, by3 - bh, bw, bh)
+        g.beginPath()
+        g.moveTo(bx3 - bw * 0.62, by3 - bh)
+        g.lineTo(bx3, by3 - bh - bh * 0.52)
+        g.lineTo(bx3 + bw * 0.62, by3 - bh)
+        g.closePath()
+        g.fill()
+        g.fillStyle = dark ? 'rgba(255, 206, 128, 0.55)' : 'rgba(206, 148, 62, 0.40)'
+        g.fillRect(bx3 - bw * 0.2, by3 - bh * 0.72, bw * 0.4, bh * 0.3)
+        g.strokeStyle = dark ? 'rgba(214, 176, 112, 0.34)' : 'rgba(176, 132, 66, 0.30)'
+        g.lineWidth = 1.1
+        for (const [hx, hy, hr] of [[0.62, 0.972, 7], [0.69, 0.982, 5]]) {
+          g.beginPath()
+          g.arc(w * hx, h * hy, hr, 0, Math.PI * 2)
+          g.stroke()
+          g.beginPath()
+          g.arc(w * hx, h * hy, hr * 0.55, 0, Math.PI * 2)
+          g.stroke()
+        }
+        for (const [pxx, pyy, prr] of [[0.86, 0.978, 8], [0.91, 0.990, 6]]) {
+          g.fillStyle = dark ? 'rgba(226, 122, 40, 0.62)' : 'rgba(196, 104, 26, 0.42)'
+          g.beginPath()
+          g.ellipse(w * pxx, h * pyy, prr, prr * 0.78, 0, 0, Math.PI * 2)
+          g.fill()
+        }
+      } else if (themeId === 'carnival') {
+        // 拱廊建筑剪影 + 悬挂三角彩旗
+        const cols = [[0, 0.90], [0.06, 0.86], [0.12, 0.90], [0.18, 0.87], [0.24, 0.91], [0.76, 0.91], [0.82, 0.87], [0.88, 0.90], [0.94, 0.86], [1, 0.90]]
+        g.fillStyle = dark ? 'rgba(26, 16, 40, 0.60)' : 'rgba(126, 100, 152, 0.22)'
+        g.beginPath()
+        g.moveTo(0, h)
+        for (const [sx, sy] of cols) g.lineTo(w * sx, h * sy)
+        g.lineTo(w, h)
+        g.closePath()
+        g.fill()
+        // 彩旗挂在建筑上方（贴着底部，不压正文）
+        const flagCols = ['rgba(232,121,249,0.52)', 'rgba(253,224,71,0.52)', 'rgba(134,239,172,0.52)', 'rgba(244,164,96,0.52)']
+        const top2 = h * 0.858
+        g.strokeStyle = dark ? 'rgba(226, 206, 246, 0.22)' : 'rgba(120, 96, 148, 0.20)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(0, top2)
+        g.quadraticCurveTo(w * 0.5, top2 + h * 0.045, w, top2 - h * 0.004)
+        g.stroke()
+        const flags = 16
+        for (let i = 0; i < flags; i++) {
+          const t2 = (i + 0.5) / flags
+          const fxp = w * t2
+          const fyp = top2 + Math.sin(t2 * Math.PI) * h * 0.034 - h * 0.004 * t2
+          g.fillStyle = flagCols[i % flagCols.length]
+          g.beginPath()
+          g.moveTo(fxp - 6, fyp)
+          g.lineTo(fxp + 6, fyp)
+          g.lineTo(fxp, fyp + 11)
+          g.closePath()
+          g.fill()
+        }
+      } else if (themeId === 'superbowl') {
+        // 球场草皮 + 白色码线 + 门柱 + 看台灯海
+        g.fillStyle = dark ? 'rgba(12, 40, 26, 0.66)' : 'rgba(118, 186, 140, 0.26)'
+        g.fillRect(0, h * 0.88, w, h * 0.12)
+        for (let i = 0; i < 14; i++) {
+          if (i % 2 === 1) continue
+          g.fillStyle = dark ? 'rgba(24, 62, 38, 0.42)' : 'rgba(96, 168, 118, 0.18)'
+          g.fillRect(w * (i / 14), h * 0.88, w / 14, h * 0.12)
+        }
+        g.strokeStyle = dark ? 'rgba(226, 244, 232, 0.20)' : 'rgba(255, 255, 255, 0.50)'
+        g.lineWidth = 1
+        for (let i = 1; i < 7; i++) {
+          const lx = w * (0.08 + i * 0.13)
+          g.beginPath()
+          g.moveTo(lx, h * 0.90)
+          g.lineTo(lx, h * 0.99)
+          g.stroke()
+        }
+        const gy2 = h * 0.965
+        g.strokeStyle = dark ? 'rgba(238, 246, 255, 0.45)' : 'rgba(90, 110, 140, 0.40)'
+        g.lineWidth = 1.8
+        g.beginPath()
+        g.moveTo(w * 0.90, gy2)
+        g.lineTo(w * 0.90, gy2 - h * 0.075)
+        g.lineTo(w * 0.945, gy2 - h * 0.060)
+        g.moveTo(w * 0.90, gy2 - h * 0.075)
+        g.lineTo(w * 0.855, gy2 - h * 0.060)
+        g.stroke()
+        for (let i = 0; i < 22; i++) {
+          g.fillStyle = dark ? 'rgba(255, 246, 206, 0.50)' : 'rgba(196, 168, 90, 0.40)'
+          g.beginPath()
+          g.arc(w * (0.03 + ((i * 29) % 94) / 100), h * (0.83 + ((i * 7) % 6) / 100), 1.5, 0, Math.PI * 2)
+          g.fill()
+        }
+      } else if (themeId === 'aprilfools') {
+        // 红白条纹马戏团帐篷 + 顶旗 + 笑脸气球
+        const tx2 = w * 0.16
+        const ty2 = h * 0.985
+        const tw4 = Math.min(150, w * 0.13)
+        const th4 = tw4 * 0.62
+        g.save()
+        g.beginPath()
+        g.moveTo(tx2 - tw4 / 2, ty2)
+        g.lineTo(tx2, ty2 - th4)
+        g.lineTo(tx2 + tw4 / 2, ty2)
+        g.closePath()
+        g.clip()
+        for (let i = 0; i < 8; i++) {
+          g.fillStyle = i % 2 === 0
+            ? `rgba(244, 63, 94, ${dark ? 0.42 : 0.30})`
+            : `rgba(250, 248, 244, ${dark ? 0.34 : 0.46})`
+          g.fillRect(tx2 - tw4 / 2 + (tw4 / 8) * i, ty2 - th4, tw4 / 8, th4)
+        }
+        g.restore()
+        g.strokeStyle = dark ? 'rgba(226, 206, 236, 0.40)' : 'rgba(120, 100, 140, 0.34)'
+        g.lineWidth = 1.2
+        g.beginPath()
+        g.moveTo(tx2, ty2 - th4)
+        g.lineTo(tx2, ty2 - th4 - 12)
+        g.stroke()
+        g.fillStyle = `rgba(253, 224, 71, ${dark ? 0.70 : 0.60})`
+        g.beginPath()
+        g.moveTo(tx2, ty2 - th4 - 12)
+        g.lineTo(tx2 + 12, ty2 - th4 - 8)
+        g.lineTo(tx2, ty2 - th4 - 4)
+        g.closePath()
+        g.fill()
+        const bx3 = w * 0.90
+        const by4 = h * 0.93
+        g.fillStyle = `rgba(253, 224, 71, ${dark ? 0.50 : 0.42})`
+        g.beginPath()
+        g.ellipse(bx3, by4, 11, 12, 0, 0, Math.PI * 2)
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(226, 206, 236, 0.34)' : 'rgba(120, 100, 140, 0.30)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(bx3, by4 + 12)
+        g.quadraticCurveTo(bx3 + 6, by4 + 30, bx3 - 2, by4 + 46)
+        g.stroke()
+      } else if (themeId === 'mothersday') {
+        // 康乃馨花丛 + 窗边暖光
+        drawRidge(g, w, h, h * 0.90, h * 0.04, 1.6, 1.2, dark ? `rgba(48, 24, 32, ${0.30 * a})` : `rgba(226, 186, 196, ${0.20 * a})`, null)
+        for (let i = 0; i < 16; i++) {
+          const fx = w * (0.05 + ((i * 17) % 90) / 100)
+          const fy = h * (0.95 + ((i * 11) % 4) / 100)
+          const fr = 3.4 + ((i * 7) % 4)
+          g.fillStyle = dark ? 'rgba(255, 170, 190, 0.42)' : 'rgba(206, 74, 116, 0.30)'
+          g.beginPath()
+          g.arc(fx, fy, fr, 0, Math.PI * 2)
+          g.fill()
+          g.strokeStyle = dark ? 'rgba(96, 168, 120, 0.34)' : 'rgba(76, 132, 90, 0.28)'
+          g.lineWidth = 1
+          g.beginPath()
+          g.moveTo(fx, fy + fr)
+          g.lineTo(fx + 1.5, fy + fr + 7)
+          g.stroke()
+        }
+        const wx3 = w * 0.78
+        const wy3 = h * 0.86
+        const wg3 = g.createRadialGradient(wx3, wy3, 0, wx3, wy3, 60)
+        wg3.addColorStop(0, dark ? 'rgba(255, 214, 200, 0.24)' : 'rgba(214, 122, 140, 0.16)')
+        wg3.addColorStop(1, 'rgba(255, 214, 200, 0)')
+        g.fillStyle = wg3
+        g.beginPath()
+        g.arc(wx3, wy3, 60, 0, Math.PI * 2)
+        g.fill()
+      } else if (themeId === 'fathersday') {
+        // 书桌平面 + 台灯暖光 + 远城灯点
+        drawRidge(g, w, h, h * 0.90, h * 0.045, 1.4, 0.6, dark ? `rgba(16, 26, 44, ${0.42 * a})` : `rgba(126, 148, 178, ${0.20 * a})`, null)
+        g.fillStyle = dark ? 'rgba(12, 20, 34, 0.66)' : 'rgba(108, 126, 152, 0.26)'
+        g.fillRect(0, h * 0.94, w, h * 0.06)
+        const lx3 = w * 0.13
+        const ly3 = h * 0.94
+        const lg3 = g.createRadialGradient(lx3, ly3 - 14, 0, lx3, ly3 - 14, 54)
+        lg3.addColorStop(0, dark ? 'rgba(255, 226, 168, 0.34)' : 'rgba(214, 168, 92, 0.20)')
+        lg3.addColorStop(1, 'rgba(255, 226, 168, 0)')
+        g.fillStyle = lg3
+        g.beginPath()
+        g.arc(lx3, ly3 - 14, 54, 0, Math.PI * 2)
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(190, 208, 232, 0.44)' : 'rgba(76, 96, 124, 0.38)'
+        g.lineWidth = 1.4
+        g.beginPath()
+        g.moveTo(lx3, ly3)
+        g.lineTo(lx3, ly3 - 20)
+        g.stroke()
+        g.fillStyle = dark ? 'rgba(255, 226, 168, 0.62)' : 'rgba(214, 168, 92, 0.46)'
+        g.beginPath()
+        g.moveTo(lx3 - 11, ly3 - 26)
+        g.lineTo(lx3 + 11, ly3 - 26)
+        g.lineTo(lx3 + 7, ly3 - 18)
+        g.lineTo(lx3 - 7, ly3 - 18)
+        g.closePath()
+        g.fill()
+        g.fillStyle = dark ? 'rgba(255, 232, 168, 0.42)' : 'rgba(196, 148, 40, 0.32)'
+        for (let i = 0; i < 18; i++) {
+          g.fillRect(w * (0.62 + ((i * 23) % 34) / 100), h * (0.885 + ((i * 7) % 4) / 100), 1.6, 2.4)
+        }
+      } else if (themeId === 'graduation') {
+        // 校园主楼 + 钟楼尖顶 + 台阶 + 飘起的气球
+        drawRidge(g, w, h, h * 0.88, h * 0.04, 1.5, 0.8, dark ? `rgba(14, 30, 48, ${0.40 * a})` : `rgba(140, 172, 198, ${0.20 * a})`, null)
+        const bx4 = w * 0.20
+        const by5 = h * 0.985
+        const bw2 = Math.min(120, w * 0.10)
+        const bh2 = bw2 * 0.34
+        g.fillStyle = dark ? 'rgba(12, 26, 44, 0.60)' : 'rgba(112, 140, 168, 0.28)'
+        g.fillRect(bx4 - bw2 / 2, by5 - bh2, bw2, bh2)
+        g.fillRect(bx4 - bw2 * 0.10, by5 - bh2 * 2.1, bw2 * 0.20, bh2 * 1.1)
+        g.beginPath()
+        g.moveTo(bx4 - bw2 * 0.13, by5 - bh2 * 2.1)
+        g.lineTo(bx4, by5 - bh2 * 2.7)
+        g.lineTo(bx4 + bw2 * 0.13, by5 - bh2 * 2.1)
+        g.closePath()
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(255, 226, 150, 0.70)' : 'rgba(176, 132, 32, 0.60)'
+        g.lineWidth = 1.1
+        g.beginPath()
+        g.arc(bx4, by5 - bh2 * 1.72, bw2 * 0.062, 0, Math.PI * 2)
+        g.stroke()
+        g.fillStyle = dark ? 'rgba(255, 226, 150, 0.50)' : 'rgba(196, 148, 40, 0.40)'
+        for (let i = 0; i < 5; i++) {
+          g.fillRect(bx4 - bw2 * 0.36 + i * bw2 * 0.16, by5 - bh2 * 0.72, bw2 * 0.07, bh2 * 0.28)
+        }
+        for (const [gx, gy, gr] of [[0.78, 0.80, 6], [0.84, 0.74, 4.6], [0.90, 0.84, 5.2]]) {
+          g.fillStyle = dark ? 'rgba(126, 200, 250, 0.50)' : 'rgba(2, 132, 199, 0.34)'
+          g.beginPath()
+          g.ellipse(w * gx, h * gy, gr, gr * 1.2, 0, 0, Math.PI * 2)
+          g.fill()
+          g.strokeStyle = dark ? 'rgba(226, 240, 255, 0.32)' : 'rgba(80, 110, 140, 0.26)'
+          g.lineWidth = 0.8
+          g.beginPath()
+          g.moveTo(w * gx, h * gy + gr * 1.2)
+          g.quadraticCurveTo(w * gx + 4, h * (gy + 0.06), w * gx, h * (gy + 0.10))
+          g.stroke()
+        }
+      } else if (themeId === 'dayofdead') {
+        // 祭坛台阶 + 一排骨烛 + 万寿菊花环 + 纸雕彩旗
+        const by6 = h * 0.985
+        g.fillStyle = dark ? 'rgba(30, 18, 42, 0.66)' : 'rgba(150, 118, 158, 0.24)'
+        for (let i = 0; i < 3; i++) {
+          const sw2 = w * (0.26 - i * 0.06)
+          const sh2 = h * 0.034
+          g.fillRect(w * 0.5 - sw2 / 2, by6 - sh2 * (i + 1) - i * 2, sw2, sh2)
+        }
+        for (const [cx5, ch5] of [[0.40, 12], [0.44, 16], [0.50, 20], [0.56, 16], [0.60, 12]]) {
+          const cxp = w * cx5
+          const cyp = by6 - h * 0.102
+          g.fillStyle = dark ? 'rgba(226, 206, 246, 0.55)' : 'rgba(140, 118, 168, 0.42)'
+          g.fillRect(cxp - 1.6, cyp - ch5, 3.2, ch5)
+          const fg3 = g.createRadialGradient(cxp, cyp - ch5 - 2, 0, cxp, cyp - ch5 - 2, 10)
+          fg3.addColorStop(0, 'rgba(255, 224, 150, 0.60)')
+          fg3.addColorStop(1, 'rgba(255, 200, 120, 0)')
+          g.fillStyle = fg3
+          g.beginPath()
+          g.arc(cxp, cyp - ch5 - 2, 10, 0, Math.PI * 2)
+          g.fill()
+        }
+        for (let i = 0; i <= 18; i++) {
+          const tt = i / 18
+          const px3 = w * (0.32 + tt * 0.36)
+          const py3 = by6 - h * 0.135 - Math.sin(tt * Math.PI) * h * 0.055
+          g.fillStyle = dark ? 'rgba(250, 178, 74, 0.55)' : 'rgba(196, 112, 26, 0.40)'
+          g.beginPath()
+          g.arc(px3, py3, 2.6, 0, Math.PI * 2)
+          g.fill()
+        }
+        g.strokeStyle = dark ? 'rgba(216, 196, 246, 0.30)' : 'rgba(120, 96, 150, 0.24)'
+        g.lineWidth = 0.9
+        for (let i = 0; i < 8; i++) {
+          const fx2 = w * (0.06 + i * 0.03)
+          g.beginPath()
+          g.moveTo(fx2, h * 0.90)
+          g.lineTo(fx2 + 9, h * 0.90)
+          g.lineTo(fx2 + 9, h * 0.905)
+          g.lineTo(fx2 + 4.5, h * 0.917)
+          g.lineTo(fx2, h * 0.905)
+          g.closePath()
+          g.stroke()
+        }
+      } else if (themeId === 'lanternfest') {
+        // 灯会：拱桥剪影 + 一串暖色花灯 + 水面倒影
+        g.fillStyle = dark ? 'rgba(48, 22, 14, 0.62)' : 'rgba(140, 96, 66, 0.26)'
+        g.beginPath()
+        g.moveTo(w * 0.06, h)
+        g.quadraticCurveTo(w * 0.2, h * 0.86, w * 0.34, h)
+        g.closePath()
+        g.fill()
+        const lampX = [0.42, 0.5, 0.58, 0.66, 0.74, 0.82]
+        g.strokeStyle = dark ? 'rgba(226, 176, 110, 0.34)' : 'rgba(150, 104, 62, 0.3)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(w * 0.38, h * 0.9)
+        g.quadraticCurveTo(w * 0.62, h * 0.84, w * 0.86, h * 0.9)
+        g.stroke()
+        for (let i = 0; i < lampX.length; i++) {
+          const lx = w * lampX[i]
+          const ly = h * (0.895 - Math.sin((lampX[i] - 0.38) * 4.2) * 0.02)
+          g.fillStyle = dark ? 'rgba(255, 206, 122, 0.72)' : 'rgba(214, 132, 32, 0.5)'
+          g.beginPath()
+          g.ellipse(lx, ly, 4.6, 6, 0, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = dark ? 0.3 : 0.2
+          g.fillStyle = 'rgba(255, 214, 140, 1)'
+          g.beginPath()
+          g.arc(lx, ly, 13, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+          g.fillStyle = dark ? 'rgba(255, 196, 120, 0.16)' : 'rgba(226, 150, 60, 0.12)'
+          g.beginPath()
+          g.ellipse(lx, h * 0.975, 5.4, 2.2, 0, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 拱桥：桥洞剪影 + 桥面石阶
+        g.fillStyle = dark ? 'rgba(44, 20, 12, 0.66)' : 'rgba(132, 90, 60, 0.28)'
+        g.beginPath()
+        g.moveTo(w * 0.02, h)
+        g.quadraticCurveTo(w * 0.17, h * 0.8, w * 0.32, h)
+        g.lineTo(w * 0.28, h)
+        g.quadraticCurveTo(w * 0.17, h * 0.87, w * 0.07, h)
+        g.closePath()
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(226, 176, 110, 0.18)' : 'rgba(150, 104, 62, 0.16)'
+        g.lineWidth = 0.9
+        for (let i = 0; i < 5; i++) {
+          const tt = 0.18 + i * 0.16
+          const sx2 = w * (0.03 + tt * 0.26)
+          const sy2 = h * (0.995 - Math.sin(tt * Math.PI) * 0.19)
+          g.beginPath()
+          g.moveTo(sx2, sy2)
+          g.lineTo(sx2 + w * 0.022, sy2 - h * 0.012)
+          g.stroke()
+        }
+        // 水面横向反光条
+        g.strokeStyle = dark ? 'rgba(255, 206, 130, 0.16)' : 'rgba(214, 132, 32, 0.12)'
+        g.lineWidth = 1
+        for (let i = 0; i < 7; i++) {
+          const yy = h * (0.906 + i * 0.013)
+          const x0 = w * (0.3 + ((i * 17) % 40) / 100)
+          g.beginPath()
+          g.moveTo(x0, yy)
+          g.lineTo(x0 + w * (0.1 + (i % 3) * 0.05), yy)
+          g.stroke()
+        }
+        // 右岸柳枝挂灯
+        g.strokeStyle = dark ? 'rgba(226, 176, 110, 0.26)' : 'rgba(150, 104, 62, 0.22)'
+        g.lineWidth = 1.1
+        g.beginPath()
+        g.moveTo(w * 0.998, h * 0.9)
+        g.quadraticCurveTo(w * 0.94, h * 0.868, w * 0.898, h * 0.9)
+        g.stroke()
+        for (let i = 0; i < 3; i++) {
+          const lx2 = w * (0.902 + i * 0.03)
+          const ly2 = h * 0.9 + i * h * 0.002
+          g.fillStyle = dark ? 'rgba(255, 206, 122, 0.8)' : 'rgba(214, 132, 32, 0.58)'
+          g.beginPath()
+          g.ellipse(lx2, ly2 + 5, 3.4, 4.4, 0, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = dark ? 0.22 : 0.13
+          g.fillStyle = 'rgba(255, 214, 140, 1)'
+          g.beginPath()
+          g.arc(lx2, ly2 + 5, 10, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+        }
+        // 天上升起的孔明灯（越远越小）
+        for (const [sx3, sy3, sr3, sa3] of [[0.2, 0.62, 4.6, 0.5], [0.28, 0.5, 3.6, 0.4], [0.36, 0.4, 2.8, 0.3], [0.88, 0.66, 3.2, 0.36]]) {
+          g.globalAlpha = dark ? sa3 : sa3 * 0.7
+          g.fillStyle = 'rgba(255, 214, 150, 1)'
+          g.beginPath()
+          g.ellipse(w * sx3, h * sy3, sr3 * 0.72, sr3, 0, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = dark ? sa3 * 0.36 : sa3 * 0.22
+          g.beginPath()
+          g.arc(w * sx3, h * sy3, sr3 * 3, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+        }
+      } else if (themeId === 'qingming') {
+        // 清明：三层远山薄雾 + 田埂 + 岸边垂柳 + 雨中茅屋 + 池塘 + 天上纸鸢与归燕
+        drawRidge(g, w, h, h * 0.74, h * 0.105, 1.15, 3.6, dark ? `rgba(28, 62, 54, ${0.2 * a})` : `rgba(176, 212, 196, ${0.13 * a})`, null)
+        drawRidge(g, w, h, h * 0.84, h * 0.08, 1.6, 0.9, dark ? `rgba(20, 44, 38, ${0.36 * a})` : `rgba(150, 200, 178, ${0.20 * a})`, null)
+        drawRidge(g, w, h, h * 0.92, h * 0.05, 2.2, 2.4, dark ? `rgba(14, 34, 30, ${0.46 * a})` : `rgba(120, 176, 152, ${0.24 * a})`, null)
+        const willowRgb = dark ? 'rgba(140, 210, 176, 0.44)' : 'rgba(24, 116, 84, 0.34)'
+        g.strokeStyle = willowRgb
+        g.lineWidth = 1.4
+        g.lineCap = 'round'
+        // 垂柳：树干 + 一片冠影 + 从冠缘垂下的柳条（柳条挂叶）
+        const trunkX = w * 0.115
+        const crownY = h * 0.838
+        const crownRX = w * 0.072
+        const crownRY = h * 0.036
+        g.beginPath()
+        g.moveTo(trunkX, h * 0.99)
+        g.quadraticCurveTo(trunkX + 4, h * 0.92, trunkX - 2, crownY + crownRY * 0.6)
+        g.stroke()
+        // 冠影：五团低透明椭圆叠成树冠，叠出中间的浓度、边缘自然散开
+        const crownBlobs = [[0, 0, 1, 1], [-0.55, 0.22, 0.78, 0.85], [0.55, 0.26, 0.74, 0.82], [-0.34, -0.3, 0.68, 0.72], [0.36, -0.26, 0.64, 0.7]]
+        for (const [ox, oy, rx, ry] of crownBlobs) {
+          g.fillStyle = dark ? 'rgba(140, 210, 176, 0.085)' : 'rgba(24, 116, 84, 0.07)'
+          g.beginPath()
+          g.ellipse(trunkX + crownRX * ox, crownY + crownRY * oy, crownRX * rx, crownRY * ry, 0, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 冠内碎叶：几笔短线，避免树冠只是一团雾
+        g.strokeStyle = dark ? 'rgba(150, 216, 182, 0.26)' : 'rgba(24, 116, 84, 0.2)'
+        g.lineWidth = 1
+        for (let i = 0; i < 10; i++) {
+          const fx7 = trunkX + ((i % 5) - 2) * crownRX * 0.32 + (i % 2) * 6
+          const fy7 = crownY + (((i * 7) % 3) - 1) * crownRY * 0.55
+          g.beginPath()
+          g.moveTo(fx7 - 4, fy7 + 2)
+          g.quadraticCurveTo(fx7, fy7 - 3, fx7 + 4, fy7 + 1)
+          g.stroke()
+        }
+        // 柳条
+        const leafFill = dark ? 'rgba(140, 210, 176, 0.32)' : 'rgba(24, 116, 84, 0.26)'
+        for (let i = 0; i < 13; i++) {
+          const sx = trunkX + (i - 6) * (crownRX * 0.15)
+          const edge = Math.abs(i - 6) / 6
+          const sy = crownY + crownRY * (0.15 + edge * 0.7)
+          const len = h * (0.062 + ((i * 17) % 6) * 0.011)
+          const swing = (i % 2 === 0 ? 1 : -1) * (3 + (i % 3))
+          g.beginPath()
+          g.moveTo(sx, sy)
+          g.quadraticCurveTo(sx + swing, sy + len * 0.5, sx - swing * 0.6, sy + len)
+          g.stroke()
+          g.fillStyle = leafFill
+          for (let k = 1; k <= 3; k++) {
+            const tt2 = k / 3.6
+            const pxx = sx + swing * (tt2 * 1.4 - tt2 * tt2 * 1.6)
+            const pyy = sy + len * tt2
+            g.beginPath()
+            g.ellipse(pxx, pyy, 1.1, 2.2, 0.5, 0, Math.PI * 2)
+            g.fill()
+          }
+        }
+        // 天上纸鸢
+        drawKite(g, w * 0.76, h * 0.2, 7.5, 0.2, dark ? '190, 240, 220' : '32, 138, 124', dark ? 0.42 : 0.3)
+        g.strokeStyle = dark ? 'rgba(190, 232, 220, 0.22)' : 'rgba(70, 110, 100, 0.18)'
+        g.lineWidth = 0.7
+        g.beginPath()
+        g.moveTo(w * 0.76, h * 0.235)
+        g.quadraticCurveTo(w * 0.6, h * 0.42, w * 0.46, h * 0.62)
+        g.stroke()
+        // 雨中茅屋两间（杏花村里的人家）
+        for (const [hx6, hw6, hh6, ha6] of [[0.70, 0.062, 0.05, 0.62], [0.785, 0.044, 0.038, 0.5]]) {
+          const bx6 = w * hx6
+          const by6 = h * 0.958
+          const bwd = w * hw6
+          const bht = h * hh6
+          g.fillStyle = dark ? `rgba(54, 86, 74, ${0.5 * a + 0.36 * ha6})` : `rgba(112, 148, 132, ${0.3 * a + 0.2 * ha6})`
+          g.fillRect(bx6 - bwd / 2, by6 - bht, bwd, bht)
+          g.beginPath()
+          g.moveTo(bx6 - bwd * 0.68, by6 - bht)
+          g.lineTo(bx6, by6 - bht * 1.62)
+          g.lineTo(bx6 + bwd * 0.68, by6 - bht)
+          g.closePath()
+          g.fill()
+          // 檐口一道亮线，把屋顶从底色里拉出来
+          g.strokeStyle = dark ? 'rgba(196, 222, 206, 0.28)' : 'rgba(255, 255, 255, 0.42)'
+          g.lineWidth = 1
+          g.beginPath()
+          g.moveTo(bx6 - bwd * 0.66, by6 - bht + 0.5)
+          g.lineTo(bx6, by6 - bht * 1.6)
+          g.lineTo(bx6 + bwd * 0.66, by6 - bht + 0.5)
+          g.stroke()
+          g.fillStyle = dark ? 'rgba(255, 226, 170, 0.26)' : 'rgba(255, 248, 214, 0.42)'
+          g.fillRect(bx6 - bwd * 0.16, by6 - bht * 0.74, bwd * 0.32, bht * 0.3)
+        }
+        // 池塘与涟漪
+        const pond = g.createLinearGradient(0, h * 0.93, 0, h)
+        pond.addColorStop(0, dark ? 'rgba(60, 120, 112, 0.2)' : 'rgba(126, 182, 162, 0.16)')
+        pond.addColorStop(1, 'rgba(60, 120, 112, 0)')
+        g.fillStyle = pond
+        g.beginPath()
+        g.ellipse(w * 0.27, h * 0.966, w * 0.105, h * 0.032, 0, 0, Math.PI * 2)
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(180, 232, 216, 0.22)' : 'rgba(80, 140, 126, 0.18)'
+        g.lineWidth = 0.8
+        for (const [qx, qr] of [[0.225, 0.05], [0.225, 0.032], [0.315, 0.036]]) {
+          g.beginPath()
+          g.ellipse(w * qx, h * 0.963, w * qr, h * 0.011, 0, 0, Math.PI * 2)
+          g.stroke()
+        }
+        // 田埂斜线
+        g.strokeStyle = dark ? 'rgba(120, 170, 146, 0.18)' : 'rgba(110, 150, 130, 0.16)'
+        for (let i = 0; i < 3; i++) {
+          g.beginPath()
+          g.moveTo(w * (0.38 + i * 0.1), h * 0.992)
+          g.lineTo(w * (0.46 + i * 0.1), h * 0.948)
+          g.stroke()
+        }
+        // 归燕三只
+        const swRgb = dark ? '196, 240, 224' : '26, 96, 82'
+        drawSwallow(g, w * 0.6, h * 0.16, 5, 0.1, swRgb, dark ? 0.34 : 0.24)
+        drawSwallow(g, w * 0.655, h * 0.22, 4, 0.2, swRgb, dark ? 0.3 : 0.2)
+        drawSwallow(g, w * 0.545, h * 0.25, 3.4, 0.05, swRgb, dark ? 0.26 : 0.17)
+      } else if (themeId === 'dragonboat') {
+        // 端午：江面波光 + 龙舟剪影 + 招魂旗
+        const river = g.createLinearGradient(0, h * 0.86, 0, h)
+        river.addColorStop(0, dark ? 'rgba(34, 211, 238, 0.10)' : 'rgba(14, 116, 144, 0.08)')
+        river.addColorStop(1, 'rgba(14, 116, 144, 0)')
+        g.fillStyle = river
+        g.fillRect(0, h * 0.86, w, h * 0.14)
+        // 远处的石桥与第二条龙舟（雾里更小更淡）
+        g.strokeStyle = dark ? 'rgba(140, 210, 230, 0.2)' : 'rgba(60, 140, 166, 0.16)'
+        g.lineWidth = 1.6
+        g.beginPath()
+        g.moveTo(w * 0.02, h * 0.9)
+        g.quadraticCurveTo(w * 0.14, h * 0.855, w * 0.26, h * 0.9)
+        g.stroke()
+        for (let i = 0; i < 4; i++) {
+          const bx8 = w * (0.05 + i * 0.05)
+          g.beginPath()
+          g.moveTo(bx8, h * 0.9)
+          g.lineTo(bx8, h * 0.915)
+          g.stroke()
+        }
+        g.fillStyle = dark ? 'rgba(226, 96, 72, 0.34)' : 'rgba(178, 62, 40, 0.22)'
+        g.beginPath()
+        g.ellipse(w * 0.72, h * 0.905, w * 0.036, h * 0.008, 0, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = dark ? 'rgba(226, 96, 72, 0.4)' : 'rgba(178, 62, 40, 0.26)'
+        g.beginPath()
+        g.moveTo(w * 0.684, h * 0.905)
+        g.lineTo(w * 0.664, h * 0.892)
+        g.lineTo(w * 0.69, h * 0.897)
+        g.closePath()
+        g.fill()
+        // 远处旗杆上的两面招魂旗
+        for (const [fx4, fh4] of [[0.34, 0.05], [0.4, 0.042]]) {
+          g.strokeStyle = dark ? 'rgba(226, 196, 150, 0.26)' : 'rgba(140, 100, 70, 0.22)'
+          g.beginPath()
+          g.moveTo(w * fx4, h * 0.9)
+          g.lineTo(w * fx4, h * (0.9 - fh4))
+          g.stroke()
+          g.fillStyle = dark ? 'rgba(232, 92, 76, 0.4)' : 'rgba(186, 58, 44, 0.28)'
+          g.beginPath()
+          g.moveTo(w * fx4, h * (0.9 - fh4))
+          g.lineTo(w * (fx4 + 0.026), h * (0.907 - fh4))
+          g.lineTo(w * fx4, h * (0.913 - fh4))
+          g.closePath()
+          g.fill()
+        }
+        g.strokeStyle = dark ? 'rgba(150, 226, 246, 0.20)' : 'rgba(60, 140, 166, 0.18)'
+        g.lineWidth = 1
+        for (let i = 0; i < 5; i++) {
+          g.beginPath()
+          g.moveTo(0, h * (0.9 + i * 0.022))
+          g.quadraticCurveTo(w * 0.3, h * (0.895 + i * 0.022), w * 0.6, h * (0.9 + i * 0.022))
+          g.quadraticCurveTo(w * 0.85, h * (0.905 + i * 0.022), w, h * (0.9 + i * 0.022))
+          g.stroke()
+        }
+        // 龙舟：梭形船身 + 龙头（颈/下颌/角/须/眼） + 六个划手 + 鼓 + 船尾旗 + 入水桨
+        const bx5 = w * 0.6
+        const by7 = h * 0.94
+        const bw3 = Math.min(132, w * 0.115)
+        const boatRgb = dark ? 'rgba(232, 104, 76, 0.8)' : 'rgba(178, 62, 40, 0.56)'
+        g.fillStyle = boatRgb
+        g.beginPath()
+        g.moveTo(bx5 - bw3 * 0.5, by7 - bw3 * 0.1)
+        g.quadraticCurveTo(bx5, by7 + bw3 * 0.3, bx5 + bw3 * 0.5, by7 - bw3 * 0.1)
+        g.quadraticCurveTo(bx5, by7 - bw3 * 0.02, bx5 - bw3 * 0.5, by7 - bw3 * 0.1)
+        g.closePath()
+        g.fill()
+        // 船舷亮线
+        g.strokeStyle = dark ? 'rgba(255, 200, 170, 0.34)' : 'rgba(255, 226, 210, 0.4)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(bx5 - bw3 * 0.46, by7 - bw3 * 0.08)
+        g.quadraticCurveTo(bx5, by7 + bw3 * 0.02, bx5 + bw3 * 0.46, by7 - bw3 * 0.08)
+        g.stroke()
+        // 龙头：侧面剪影
+        g.fillStyle = boatRgb
+        g.beginPath()
+        g.moveTo(bx5 - bw3 * 0.48, by7 - bw3 * 0.06)
+        g.quadraticCurveTo(bx5 - bw3 * 0.6, by7 - bw3 * 0.24, bx5 - bw3 * 0.64, by7 - bw3 * 0.34)
+        g.lineTo(bx5 - bw3 * 0.78, by7 - bw3 * 0.33)
+        g.lineTo(bx5 - bw3 * 0.8, by7 - bw3 * 0.26)
+        g.lineTo(bx5 - bw3 * 0.66, by7 - bw3 * 0.22)
+        g.quadraticCurveTo(bx5 - bw3 * 0.58, by7 - bw3 * 0.16, bx5 - bw3 * 0.52, by7 - bw3 * 0.02)
+        g.closePath()
+        g.fill()
+        // 龙角
+        g.beginPath()
+        g.moveTo(bx5 - bw3 * 0.66, by7 - bw3 * 0.33)
+        g.lineTo(bx5 - bw3 * 0.56, by7 - bw3 * 0.5)
+        g.lineTo(bx5 - bw3 * 0.54, by7 - bw3 * 0.31)
+        g.closePath()
+        g.fill()
+        // 龙须
+        g.strokeStyle = boatRgb
+        g.lineWidth = 1.2
+        g.beginPath()
+        g.moveTo(bx5 - bw3 * 0.8, by7 - bw3 * 0.27)
+        g.quadraticCurveTo(bx5 - bw3 * 0.92, by7 - bw3 * 0.18, bx5 - bw3 * 0.86, by7 - bw3 * 0.08)
+        g.stroke()
+        // 龙眼
+        g.fillStyle = dark ? 'rgba(255, 236, 168, 0.95)' : 'rgba(250, 224, 150, 0.85)'
+        g.beginPath()
+        g.arc(bx5 - bw3 * 0.7, by7 - bw3 * 0.28, bw3 * 0.018, 0, Math.PI * 2)
+        g.fill()
+        // 划手：六个小半身坐在舷内
+        const crewRgb = dark ? 'rgba(255, 214, 150, 0.55)' : 'rgba(150, 96, 60, 0.42)'
+        for (let i = 0; i < 6; i++) {
+          const rx6 = bx5 - bw3 * 0.26 + i * bw3 * 0.088
+          g.fillStyle = crewRgb
+          g.beginPath()
+          g.arc(rx6, by7 - bw3 * 0.14, bw3 * 0.021, 0, Math.PI * 2)
+          g.fill()
+          g.beginPath()
+          g.moveTo(rx6 - bw3 * 0.02, by7 - bw3 * 0.11)
+          g.lineTo(rx6 + bw3 * 0.02, by7 - bw3 * 0.11)
+          g.lineTo(rx6 + bw3 * 0.016, by7 - bw3 * 0.03)
+          g.lineTo(rx6 - bw3 * 0.016, by7 - bw3 * 0.03)
+          g.closePath()
+          g.fill()
+        }
+        // 鼓
+        g.fillStyle = dark ? 'rgba(255, 214, 140, 0.7)' : 'rgba(196, 148, 40, 0.5)'
+        g.beginPath()
+        g.ellipse(bx5 + bw3 * 0.05, by7 - bw3 * 0.18, bw3 * 0.05, bw3 * 0.04, 0, 0, Math.PI * 2)
+        g.fill()
+        // 船尾旗
+        g.strokeStyle = dark ? 'rgba(226, 196, 150, 0.5)' : 'rgba(140, 100, 70, 0.4)'
+        g.lineWidth = 1.2
+        g.beginPath()
+        g.moveTo(bx5 + bw3 * 0.5, by7 - bw3 * 0.1)
+        g.lineTo(bx5 + bw3 * 0.5, by7 - bw3 * 0.48)
+        g.stroke()
+        g.fillStyle = dark ? 'rgba(253, 224, 120, 0.62)' : 'rgba(206, 158, 40, 0.48)'
+        g.beginPath()
+        g.moveTo(bx5 + bw3 * 0.5, by7 - bw3 * 0.48)
+        g.lineTo(bx5 + bw3 * 0.64, by7 - bw3 * 0.41)
+        g.lineTo(bx5 + bw3 * 0.5, by7 - bw3 * 0.34)
+        g.closePath()
+        g.fill()
+        // 桨：从舷边斜插入水
+        g.strokeStyle = dark ? 'rgba(240, 214, 176, 0.48)' : 'rgba(140, 100, 70, 0.4)'
+        g.lineWidth = 1.3
+        for (let i = 0; i < 6; i++) {
+          const px2 = bx5 - bw3 * 0.3 + i * bw3 * 0.095
+          g.beginPath()
+          g.moveTo(px2, by7 - bw3 * 0.04)
+          g.lineTo(px2 - bw3 * 0.07, by7 + bw3 * 0.16)
+          g.stroke()
+        }
+        // 鼓点扩散的弧线
+        g.strokeStyle = dark ? 'rgba(255, 226, 168, 0.26)' : 'rgba(196, 148, 40, 0.2)'
+        for (let i = 0; i < 3; i++) {
+          g.beginPath()
+          g.arc(bx5 + bw3 * 0.05, by7 - bw3 * 0.18, bw3 * (0.08 + i * 0.055), Math.PI * 1.15, Math.PI * 1.85)
+          g.stroke()
+        }
+        // 船尾翻起的浪花
+        g.lineWidth = 1
+        for (let i = 0; i < 4; i++) {
+          g.beginPath()
+          g.moveTo(bx5 + bw3 * 0.44, by7 + bw3 * 0.02)
+          g.quadraticCurveTo(bx5 + bw3 * (0.6 + i * 0.06), by7 - bw3 * (0.02 + i * 0.02), bx5 + bw3 * (0.74 + i * 0.07), by7 + bw3 * 0.06)
+          g.stroke()
+        }
+        // 岸上的人影与彩旗
+        const crowdRgb = dark ? 'rgba(24, 44, 56, 0.6)' : 'rgba(108, 138, 150, 0.34)'
+        g.fillStyle = crowdRgb
+        for (let i = 0; i < 8; i++) {
+          const cx7 = w * (0.06 + i * 0.021)
+          const cyy = h * 0.962 - (i % 3) * h * 0.004
+          g.beginPath()
+          g.arc(cx7, cyy - h * 0.014, w * 0.0026, 0, Math.PI * 2)
+          g.fill()
+          g.fillRect(cx7 - w * 0.0024, cyy - h * 0.011, w * 0.0048, h * 0.014)
+        }
+        // 彩旗
+        for (let i = 0; i < 5; i++) {
+          const fx5 = w * (0.05 + i * 0.045)
+          const tops = ['226, 92, 104', '253, 210, 120', '110, 220, 160', '120, 200, 240', '196, 168, 250']
+          g.strokeStyle = dark ? 'rgba(226, 196, 150, 0.3)' : 'rgba(140, 100, 70, 0.24)'
+          g.beginPath()
+          g.moveTo(fx5, h * 0.968)
+          g.lineTo(fx5, h * 0.93)
+          g.stroke()
+          g.fillStyle = `rgba(${tops[i]}, ${dark ? 0.4 : 0.3})`
+          g.beginPath()
+          g.moveTo(fx5, h * 0.932)
+          g.lineTo(fx5 + w * 0.016, h * 0.94)
+          g.lineTo(fx5, h * 0.948)
+          g.closePath()
+          g.fill()
+        }
+      } else if (themeId === 'ghostfest') {
+        // 中元：暗色河面 + 顺流漂远的河灯 + 岸边芦苇
+        const river2 = g.createLinearGradient(0, h * 0.88, 0, h)
+        river2.addColorStop(0, dark ? 'rgba(60, 74, 150, 0.16)' : 'rgba(90, 104, 180, 0.10)')
+        river2.addColorStop(1, 'rgba(30, 36, 80, 0)')
+        g.fillStyle = river2
+        g.fillRect(0, h * 0.88, w, h * 0.12)
+        // 河灯分两排、大小错落，像一群漂远的灯而不是一排路灯
+        for (let i = 0; i < 8; i++) {
+          const lx2 = w * (0.16 + i * 0.096)
+          const ly2 = h * (0.95 - (i % 3) * 0.019 + ((i * 37) % 5 - 2) * 0.0035)
+          const sc2 = 0.78 + (i % 4) * 0.12
+          const tilt2 = ((i * 53) % 7 - 3) * 0.022
+          // 灯芯光
+          g.globalAlpha = dark ? 0.3 : 0.18
+          g.fillStyle = 'rgba(255, 226, 168, 1)'
+          g.beginPath()
+          g.arc(lx2, ly2 - 1, 9 * sc2, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+          // 灯身：真正的小河灯造型，而不是一个发光方块
+          drawRiverLantern(g, lx2, ly2, 3.2 * sc2, tilt2, '255, 226, 168', dark ? 0.72 : 0.54)
+          // 水面散开的一圈暖光
+          g.fillStyle = dark ? 'rgba(255, 226, 168, 0.16)' : 'rgba(196, 156, 52, 0.13)'
+          g.beginPath()
+          g.ellipse(lx2, ly2 + 2.2 * sc2, 7.4 * sc2, 1.6 * sc2, 0, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 岸边芦苇只留在两侧，避免和灯串叠成一排“路灯杆”
+        g.strokeStyle = dark ? 'rgba(150, 170, 236, 0.26)' : 'rgba(90, 100, 160, 0.22)'
+        g.lineWidth = 1
+        for (let i = 0; i < 7; i++) {
+          const rx2 = w * (0.012 + i * 0.013)
+          g.beginPath()
+          g.moveTo(rx2, h * 0.94)
+          g.quadraticCurveTo(rx2 - 2, h * 0.9, rx2 + 2, h * 0.86)
+          g.stroke()
+        }
+        // 一轮朦胧的月：光晕为渐变，避免出现硬边圆盘
+        const mx9 = w * 0.84
+        const my9 = h * 0.16
+        const mr9 = Math.min(34, h * 0.06)
+        const mglow = g.createRadialGradient(mx9, my9, 0, mx9, my9, mr9 * 2.6)
+        mglow.addColorStop(0, dark ? 'rgba(226, 232, 255, 0.3)' : 'rgba(226, 232, 255, 0.2)')
+        mglow.addColorStop(0.34, dark ? 'rgba(210, 220, 255, 0.12)' : 'rgba(210, 220, 255, 0.09)')
+        mglow.addColorStop(1, 'rgba(210, 220, 255, 0)')
+        g.fillStyle = mglow
+        g.beginPath()
+        g.arc(mx9, my9, mr9 * 2.6, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = dark ? 'rgba(246, 249, 255, 0.82)' : 'rgba(250, 252, 255, 0.88)'
+        g.beginPath()
+        g.arc(mx9, my9, mr9 * 0.5, 0, Math.PI * 2)
+        g.fill()
+        // 两处淡淡的月海，避免圆盘读成“洞”
+        g.fillStyle = dark ? 'rgba(176, 190, 236, 0.3)' : 'rgba(198, 210, 240, 0.34)'
+        g.beginPath()
+        g.arc(mx9 - mr9 * 0.14, my9 - mr9 * 0.1, mr9 * 0.14, 0, Math.PI * 2)
+        g.fill()
+        g.beginPath()
+        g.arc(mx9 + mr9 * 0.12, my9 + mr9 * 0.14, mr9 * 0.1, 0, Math.PI * 2)
+        g.fill()
+        // 对岸灯火
+        for (let i = 0; i < 11; i++) {
+          const dx9 = w * (0.04 + i * 0.088)
+          const dy9 = h * (0.9 + ((i * 7) % 3) * 0.006)
+          g.globalAlpha = dark ? 0.24 : 0.16
+          g.fillStyle = 'rgba(255, 214, 150, 1)'
+          g.beginPath()
+          g.arc(dx9, dy9, 5.2, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = dark ? 0.62 : 0.44
+          g.beginPath()
+          g.arc(dx9, dy9, 1.5, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+        }
+        // 河灯的水面倒影：只用几段逐段变宽变淡的短横光，不做长竖条
+        for (let i = 0; i < 8; i++) {
+          const lx3 = w * (0.16 + i * 0.096)
+          const ly3 = h * (0.956 - (i % 3) * 0.017)
+          for (let k = 0; k < 4; k++) {
+            const t3 = k / 4
+            g.globalAlpha = (dark ? 0.24 : 0.16) * (1 - t3 * 0.75)
+            g.fillStyle = 'rgba(255, 226, 168, 1)'
+            g.beginPath()
+            g.ellipse(lx3, ly3 + h * (0.006 + t3 * 0.013), 2.2 + t3 * 3.6, 0.9, 0, 0, Math.PI * 2)
+            g.fill()
+          }
+          g.globalAlpha = 1
+        }
+        // 水面波纹
+        g.strokeStyle = dark ? 'rgba(150, 170, 236, 0.16)' : 'rgba(90, 100, 160, 0.13)'
+        g.lineWidth = 0.9
+        for (let i = 0; i < 6; i++) {
+          const yy2 = h * (0.952 + i * 0.008)
+          const x1 = w * (((i * 23) % 60) / 100)
+          g.beginPath()
+          g.moveTo(x1, yy2)
+          g.lineTo(x1 + w * 0.16, yy2)
+          g.stroke()
+        }
+        // 岸边成簇的芦苇与柳影
+        drawReedTuft(g, w * 0.985, h * 0.975, Math.min(54, h * 0.095), dark ? '150, 170, 236' : '90, 100, 160', dark ? 0.5 : 0.4, 3)
+        drawReedTuft(g, w * 0.945, h * 0.975, Math.min(38, h * 0.07), dark ? '150, 170, 236' : '90, 100, 160', dark ? 0.4 : 0.32, 1)
+        // 两盏升起的孔明灯
+        for (const [sx4, sy4, sr4, sa4] of [[0.2, 0.44, 4.4, 0.36], [0.27, 0.32, 3.2, 0.26]]) {
+          g.globalAlpha = dark ? sa4 : sa4 * 0.7
+          g.fillStyle = 'rgba(255, 214, 150, 1)'
+          g.beginPath()
+          g.ellipse(w * sx4, h * sy4, sr4 * 0.7, sr4, 0, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = dark ? sa4 * 0.34 : sa4 * 0.2
+          g.beginPath()
+          g.arc(w * sx4, h * sy4, sr4 * 2.8, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+        }
+      } else if (themeId === 'chongyang') {
+        // 重阳：三重远山 + 云海 + 山顶小亭 + 登山石阶 + 雁阵 + 山脚菊丛
+        drawRidge(g, w, h, h * 0.71, h * 0.125, 1.05, 2.7, dark ? `rgba(62, 52, 26, ${0.3 * a})` : `rgba(224, 208, 172, ${0.16 * a})`, null)
+        // 云海：两层柔和横向光带
+        for (const [cy8, ch8, ca8] of [[0.78, 0.03, 0.6], [0.855, 0.02, 0.42]]) {
+          const band = g.createLinearGradient(0, h * cy8, 0, h * (cy8 + ch8))
+          band.addColorStop(0, dark ? 'rgba(255, 240, 200, 0)' : 'rgba(255, 252, 240, 0)')
+          band.addColorStop(0.5, dark ? `rgba(255, 240, 200, ${0.16 * ca8})` : `rgba(255, 255, 250, ${0.34 * ca8})`)
+          band.addColorStop(1, dark ? 'rgba(255, 240, 200, 0)' : 'rgba(255, 252, 240, 0)')
+          g.fillStyle = band
+          g.fillRect(0, h * cy8, w, h * ch8)
+        }
+        drawRidge(g, w, h, h * 0.8, h * 0.10, 1.3, 0.4, dark ? `rgba(52, 42, 18, ${0.46 * a})` : `rgba(206, 186, 146, ${0.24 * a})`, dark ? `rgba(255, 236, 180, ${0.14 * a})` : `rgba(255, 250, 232, ${0.3 * a})`)
+        drawRidge(g, w, h, h * 0.89, h * 0.07, 1.9, 2.0, dark ? `rgba(30, 24, 10, ${0.62 * a})` : `rgba(178, 158, 118, ${0.28 * a})`, null)
+        g.fillStyle = dark ? 'rgba(44, 34, 16, 0.6)' : 'rgba(188, 168, 128, 0.30)'
+        g.strokeStyle = dark ? 'rgba(255, 232, 176, 0.2)' : 'rgba(255, 250, 232, 0.34)'
+        g.lineWidth = 0.9
+        for (let i = 0; i < 5; i++) {
+          const stx = w * (0.152 + i * 0.014)
+          const sty = h * (0.948 - i * 0.021)
+          g.fillRect(stx, sty, w * 0.052, h * 0.021)
+          g.beginPath()
+          g.moveTo(stx, sty)
+          g.lineTo(stx + w * 0.052, sty)
+          g.stroke()
+        }
+        const chrRgb2 = dark ? 'rgba(255, 228, 140, 0.55)' : 'rgba(168, 122, 18, 0.42)'
+        for (let i = 0; i < 9; i++) {
+          const fx3 = w * (0.06 + i * 0.05)
+          const fy3 = h * (0.965 + (i % 3) * 0.008)
+          g.fillStyle = chrRgb2
+          for (let k = 0; k < 6; k++) {
+            const ang2 = (k / 6) * Math.PI * 2
+            g.beginPath()
+            g.ellipse(fx3 + Math.cos(ang2) * 2.6, fy3 + Math.sin(ang2) * 2.6, 2.2, 1.2, ang2, 0, Math.PI * 2)
+            g.fill()
+          }
+          g.fillStyle = dark ? 'rgba(255, 246, 200, 0.7)' : 'rgba(206, 168, 60, 0.6)'
+          g.beginPath()
+          g.arc(fx3, fy3, 1.4, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 山脊上的小亭
+        drawPavilion(g, w * 0.47, h * 0.792, Math.min(26, w * 0.026), dark ? '72, 56, 26' : '168, 146, 106', dark ? 0.72 : 0.5)
+        // 登山的人影：两人一前一后
+        const climberRgb = dark ? 'rgba(24, 18, 8, 0.72)' : 'rgba(140, 120, 84, 0.5)'
+        for (const [cx8, cy9, cs8] of [[0.212, 0.9, 1.15], [0.232, 0.884, 1.0]]) {
+          const bx8 = w * cx8
+          const by8 = h * cy9
+          g.fillStyle = climberRgb
+          g.beginPath()
+          g.arc(bx8, by8 - 8 * cs8, 2.2 * cs8, 0, Math.PI * 2)
+          g.fill()
+          g.fillRect(bx8 - 1.7 * cs8, by8 - 5.6 * cs8, 3.4 * cs8, 7 * cs8)
+          g.strokeStyle = climberRgb
+          g.lineWidth = 1.1
+          g.beginPath()
+          g.moveTo(bx8, by8 + 1.4)
+          g.lineTo(bx8 - 2.6 * cs8, by8 + 5.6)
+          g.moveTo(bx8, by8 + 1.4)
+          g.lineTo(bx8 + 2.6 * cs8, by8 + 5.6)
+          // 登山杖
+          g.moveTo(bx8 + 3.4 * cs8, by8 - 2)
+          g.lineTo(bx8 + 4.8 * cs8, by8 + 6)
+          g.stroke()
+        }
+        // 雁阵：五只排成斜一
+        const gooseRgb2 = dark ? '228, 200, 132' : '150, 116, 44'
+        for (let i = 0; i < 5; i++) {
+          const col = i % 2 === 0 ? 3.6 : 3.0
+          drawGoose(g, w * (0.6 + (i % 3) * 0.028), h * (0.17 + Math.floor(i / 3) * 0.045), col, -0.04, gooseRgb2, dark ? 0.4 : 0.28)
+        }
+        // 山脚的红枫丛
+        for (const [mx8, my8, mr8] of [[0.9, 0.945, 5.2], [0.94, 0.958, 4.0], [0.86, 0.958, 3.2]]) {
+          g.fillStyle = dark ? 'rgba(220, 110, 70, 0.4)' : 'rgba(186, 88, 52, 0.28)'
+          for (let k = 0; k < 5; k++) {
+            const ang3 = (k / 5) * Math.PI * 2
+            g.beginPath()
+            g.ellipse(w * mx8 + Math.cos(ang3) * mr8, h * my8 + Math.sin(ang3) * mr8, mr8 * 0.9, mr8 * 0.55, ang3, 0, Math.PI * 2)
+            g.fill()
+          }
+        }
+      } else if (themeId === 'dongzhi') {
+        // 冬至：雪岭 + 雪夜村舍 + 炊烟 + 篱笆 + 窗灯 + 梅枝
+        drawRidge(g, w, h, h * 0.79, h * 0.078, 0.95, 1.1, dark ? `rgba(30, 38, 70, ${0.5 * a})` : `rgba(186, 196, 226, ${0.2 * a})`, dark ? `rgba(190, 206, 255, ${0.1 * a})` : `rgba(255, 255, 255, ${0.26 * a})`)
+        drawRidge(g, w, h, h * 0.86, h * 0.05, 1.5, 1.4, dark ? `rgba(16, 22, 44, ${0.46 * a})` : `rgba(160, 172, 210, ${0.22 * a})`, null)
+        const hx2 = w * 0.18
+        const hy2 = h * 0.97
+        const hw2 = Math.min(78, w * 0.066)
+        const hh2 = hw2 * 0.5
+        g.fillStyle = dark ? 'rgba(58, 66, 112, 0.85)' : 'rgba(96, 106, 146, 0.36)'
+        g.fillRect(hx2 - hw2 / 2, hy2 - hh2, hw2, hh2)
+        g.beginPath()
+        g.moveTo(hx2 - hw2 * 0.62, hy2 - hh2)
+        g.lineTo(hx2, hy2 - hh2 - hh2 * 0.56)
+        g.lineTo(hx2 + hw2 * 0.62, hy2 - hh2)
+        g.closePath()
+        g.fill()
+        // 雪顶
+        g.strokeStyle = dark ? 'rgba(226, 234, 255, 0.55)' : 'rgba(255, 255, 255, 0.7)'
+        g.lineWidth = 2.2
+        g.beginPath()
+        g.moveTo(hx2 - hw2 * 0.6, hy2 - hh2 + 1)
+        g.lineTo(hx2, hy2 - hh2 - hh2 * 0.56)
+        g.lineTo(hx2 + hw2 * 0.6, hy2 - hh2 + 1)
+        g.stroke()
+        // 暖窗
+        const wg4 = g.createRadialGradient(hx2, hy2 - hh2 * 0.5, 0, hx2, hy2 - hh2 * 0.5, 26)
+        wg4.addColorStop(0, 'rgba(255, 226, 176, 0.62)')
+        wg4.addColorStop(1, 'rgba(255, 226, 176, 0)')
+        g.fillStyle = wg4
+        g.beginPath()
+        g.arc(hx2, hy2 - hh2 * 0.5, 26, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = 'rgba(255, 232, 168, 0.86)'
+        g.fillRect(hx2 - 6, hy2 - hh2 * 0.72, 12, 11)
+        // 梅枝
+        g.strokeStyle = dark ? 'rgba(150, 160, 210, 0.42)' : 'rgba(80, 90, 140, 0.34)'
+        g.lineWidth = 1.3
+        g.beginPath()
+        g.moveTo(w * 0.86, h * 0.98)
+        g.quadraticCurveTo(w * 0.9, h * 0.9, w * 0.97, h * 0.86)
+        g.stroke()
+        for (let i = 0; i < 6; i++) {
+          const t2 = i / 6
+          g.fillStyle = dark ? 'rgba(255, 190, 210, 0.6)' : 'rgba(206, 96, 132, 0.5)'
+          g.beginPath()
+          g.arc(w * (0.87 + t2 * 0.1), h * (0.97 - t2 * 0.11), 2.2, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 远处的第二间屋 + 烟囱炊烟
+        const hx3 = w * 0.34
+        const hy3 = h * 0.972
+        const hw3 = Math.min(52, w * 0.044)
+        const hh3 = hw3 * 0.46
+        g.fillStyle = dark ? 'rgba(48, 56, 98, 0.8)' : 'rgba(96, 106, 146, 0.3)'
+        g.fillRect(hx3 - hw3 / 2, hy3 - hh3, hw3, hh3)
+        g.beginPath()
+        g.moveTo(hx3 - hw3 * 0.62, hy3 - hh3)
+        g.lineTo(hx3, hy3 - hh3 - hh3 * 0.54)
+        g.lineTo(hx3 + hw3 * 0.62, hy3 - hh3)
+        g.closePath()
+        g.fill()
+        g.strokeStyle = dark ? 'rgba(226, 234, 255, 0.4)' : 'rgba(255, 255, 255, 0.6)'
+        g.lineWidth = 1.6
+        g.beginPath()
+        g.moveTo(hx3 - hw3 * 0.6, hy3 - hh3 + 1)
+        g.lineTo(hx3, hy3 - hh3 - hh3 * 0.54)
+        g.lineTo(hx3 + hw3 * 0.6, hy3 - hh3 + 1)
+        g.stroke()
+        g.fillStyle = dark ? 'rgba(255, 232, 168, 0.6)' : 'rgba(255, 240, 196, 0.7)'
+        g.fillRect(hx3 - hw3 * 0.12, hy3 - hh3 * 0.66, hw3 * 0.24, hh3 * 0.34)
+        // 炊烟：两缕向上渐隐的曲线，越往上越淡
+        g.lineWidth = 1.2
+        g.lineCap = 'round'
+        for (let k = 0; k < 2; k++) {
+          const sx9 = hx3 + hw3 * (0.24 + k * 0.12)
+          const y0 = hy3 - hh3 * 1.48
+          const y1 = hy3 - hh3 * 3.0
+          const sm = g.createLinearGradient(0, y0, 0, y1)
+          sm.addColorStop(0, dark ? 'rgba(206, 216, 250, 0.26)' : 'rgba(168, 178, 214, 0.24)')
+          sm.addColorStop(0.55, dark ? 'rgba(206, 216, 250, 0.11)' : 'rgba(168, 178, 214, 0.1)')
+          sm.addColorStop(1, 'rgba(206, 216, 250, 0)')
+          g.strokeStyle = sm
+          g.beginPath()
+          g.moveTo(sx9, y0)
+          g.bezierCurveTo(sx9 + 7, y0 - (y0 - y1) * 0.35, sx9 - 7, y0 - (y0 - y1) * 0.7, sx9 + 2, y1)
+          g.stroke()
+        }
+        // 门口的红灯笼
+        const dlx = hx3 + hw3 * 0.36
+        const dly = hy3 - hh3 * 0.92
+        g.globalAlpha = dark ? 0.24 : 0.16
+        g.fillStyle = 'rgba(255, 150, 120, 1)'
+        g.beginPath()
+        g.arc(dlx, dly, 9, 0, Math.PI * 2)
+        g.fill()
+        g.globalAlpha = 1
+        g.fillStyle = dark ? 'rgba(239, 92, 78, 0.78)' : 'rgba(200, 62, 52, 0.6)'
+        g.beginPath()
+        g.ellipse(dlx, dly, 2.4, 3.0, 0, 0, Math.PI * 2)
+        g.fill()
+        // 篱笆
+        g.strokeStyle = dark ? 'rgba(120, 132, 176, 0.34)' : 'rgba(120, 128, 164, 0.26)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(w * 0.42, h * 0.958)
+        g.lineTo(w * 0.66, h * 0.958)
+        g.moveTo(w * 0.42, h * 0.968)
+        g.lineTo(w * 0.66, h * 0.968)
+        g.stroke()
+        for (let i = 0; i < 9; i++) {
+          const fx6 = w * (0.425 + i * 0.028)
+          g.beginPath()
+          g.moveTo(fx6, h * 0.952)
+          g.lineTo(fx6, h * 0.974)
+          g.stroke()
+        }
+        // 雪地脚印：一串斜向的小凹点
+        g.fillStyle = dark ? 'rgba(190, 202, 250, 0.3)' : 'rgba(120, 130, 168, 0.24)'
+        for (let i = 0; i < 10; i++) {
+          const px9 = w * (0.6 + i * 0.021)
+          const py9 = h * (0.985 - i * 0.0032)
+          g.beginPath()
+          g.ellipse(px9, py9, 1.5, 0.8, 0.3, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 长夜寒星
+        for (const [sx10, sy10, sr10, sa10] of [[0.08, 0.12, 1.5, 0.36], [0.14, 0.2, 1.1, 0.3], [0.72, 0.1, 1.3, 0.32], [0.62, 0.22, 0.9, 0.24], [0.3, 0.16, 1.0, 0.22]]) {
+          g.globalAlpha = dark ? sa10 : sa10 * 0.6
+          g.fillStyle = 'rgba(224, 234, 255, 1)'
+          g.beginPath()
+          g.arc(w * sx10, h * sy10, sr10, 0, Math.PI * 2)
+          g.fill()
+          g.globalAlpha = 1
+        }
       }
       g.restore()
     }
 
-    // 静态底色：顶部/底部光雾 + 13 套主题专属意境剪影画卷 + 四角暗角，尺寸/主题/明暗不变时直接复用
+    // 静态底色：顶部/底部光雾 + 31 套主题专属意境剪影画卷 + 四角暗角，尺寸/主题/明暗不变时直接复用
     function buildAmbientBase(viewW, viewH, dark, themeId, scenic) {
       const cfg = AMBIENT[themeId] || AMBIENT.winter
       const k = dark ? 1 : 0.62
@@ -2814,9 +6928,7 @@ window.__ModuleLoader__.load({
         if (now > state.nextFire) {
           state.nextFire = now + 1800 + Math.random() * 3200
           if (state.fireworks.length < 3) {
-            const palette = themeId === 'lunar'
-              ? ['255, 178, 96', '255, 118, 108', '255, 236, 168']
-              : ['255, 224, 150', '160, 214, 255', '246, 190, 255']
+            const palette = FIREWORK_PALETTES[themeId] || FIREWORK_PALETTES.newyear
             const rgb = palette[Math.floor(Math.random() * palette.length)]
             const sparks = []
             for (let i = 0; i < 20; i++) {
@@ -2866,7 +6978,11 @@ window.__ModuleLoader__.load({
     }
 
     // 静态星空层：按尺寸/主题缓存一次，每帧只做一次 drawImage + 缓慢闪烁
-    const STARFIELD_DENSITY = { qixi: 1, aurora: 0.85, midautumn: 0.45, winter: 0.25 }
+    const STARFIELD_DENSITY = {
+      qixi: 1, aurora: 0.85, midautumn: 0.45, winter: 0.25, independence: 0.55, carnival: 0.35,
+      graduation: 0.3, dayofdead: 0.4, fathersday: 0.3, superbowl: 0.25,
+      ghostfest: 0.5, dongzhi: 0.45, qingming: 0.15, lanternfest: 0.3, chongyang: 0.25,
+    }
     function buildStarField(viewW, viewH, dark, themeId) {
       const sc = Math.min(window.devicePixelRatio || 1, 2)
       const c = document.createElement('canvas')
@@ -3010,6 +7126,78 @@ window.__ModuleLoader__.load({
         dark: ['186, 230, 253', '148, 163, 184', '224, 242, 254', '165, 180, 252', '203, 213, 225'],
         light: ['71, 85, 105', '100, 116, 139', '51, 65, 85', '30, 64, 175', '71, 85, 105'],
       },
+      easter: {
+        dark: ['247, 168, 196', '168, 230, 201', '168, 200, 240', '245, 226, 160', '208, 184, 240'],
+        light: ['206, 88, 132', '60, 158, 116', '78, 124, 196', '188, 146, 44', '140, 108, 196'],
+      },
+      stpatricks: {
+        dark: ['134, 239, 172', '74, 222, 128', '255, 226, 140', '190, 246, 206', '160, 230, 180'],
+        light: ['22, 132, 74', '21, 128, 61', '176, 120, 20', '30, 140, 86', '36, 120, 68'],
+      },
+      independence: {
+        dark: ['255, 180, 180', '190, 214, 255', '248, 246, 255', '255, 222, 222', '176, 206, 255'],
+        light: ['186, 40, 52', '40, 80, 186', '34, 58, 120', '192, 116, 116', '78, 108, 196'],
+      },
+      oktoberfest: {
+        dark: ['255, 238, 196', '226, 180, 90', '198, 224, 248', '246, 214, 150', '210, 232, 255'],
+        light: ['172, 118, 26', '148, 94, 20', '58, 108, 168', '182, 136, 48', '78, 118, 178'],
+      },
+      thanksgiving: {
+        dark: ['230, 161, 92', '214, 124, 72', '246, 198, 132', '196, 104, 60', '232, 176, 104'],
+        light: ['168, 88, 24', '148, 68, 24', '182, 122, 42', '130, 62, 24', '192, 138, 58'],
+      },
+      carnival: {
+        dark: ['232, 121, 249', '253, 224, 71', '134, 239, 172', '244, 164, 96', '190, 200, 255'],
+        light: ['162, 28, 175', '158, 118, 10', '22, 132, 74', '184, 82, 24', '68, 88, 188'],
+      },
+      superbowl: {
+        dark: ['150, 240, 190', '255, 236, 170', '236, 246, 255', '214, 120, 74', '176, 232, 205'],
+        light: ['22, 128, 61', '176, 124, 32', '30, 64, 110', '150, 78, 36', '36, 120, 80'],
+      },
+      aprilfools: {
+        dark: ['255, 148, 172', '253, 224, 71', '150, 200, 246', '134, 239, 172', '255, 196, 150'],
+        light: ['190, 18, 60', '176, 124, 32', '40, 90, 170', '22, 128, 61', '186, 84, 26'],
+      },
+      mothersday: {
+        dark: ['255, 186, 202', '255, 208, 220', '255, 170, 190', '255, 228, 236', '250, 196, 214'],
+        light: ['194, 24, 91', '214, 62, 110', '178, 30, 86', '226, 110, 140', '160, 24, 78'],
+      },
+      fathersday: {
+        dark: ['150, 178, 214', '186, 206, 236', '255, 224, 168', '132, 158, 196', '210, 224, 244'],
+        light: ['47, 75, 110', '62, 92, 132', '176, 124, 32', '84, 110, 146', '38, 62, 96'],
+      },
+      graduation: {
+        dark: ['126, 200, 250', '253, 224, 71', '186, 220, 250', '255, 226, 150', '150, 196, 240'],
+        light: ['2, 132, 199', '202, 138, 4', '14, 116, 176', '176, 124, 32', '40, 150, 190'],
+      },
+      dayofdead: {
+        dark: ['250, 178, 74', '255, 214, 140', '198, 168, 246', '246, 240, 255', '226, 150, 96'],
+        light: ['196, 112, 26', '176, 84, 20', '109, 40, 217', '120, 100, 150', '160, 90, 24'],
+      },
+      lanternfest: {
+        dark: ['255, 206, 122', '255, 168, 120', '255, 232, 176', '246, 138, 96', '252, 216, 150'],
+        light: ['196, 108, 20', '192, 84, 40', '206, 138, 40', '176, 62, 32', '210, 156, 60'],
+      },
+      qingming: {
+        dark: ['150, 226, 208', '190, 232, 216', '128, 208, 190', '222, 240, 230', '110, 190, 176'],
+        light: ['24, 122, 110', '46, 118, 102', '32, 138, 124', '70, 108, 96', '28, 104, 94'],
+      },
+      dragonboat: {
+        dark: ['130, 224, 244', '255, 186, 142', '198, 240, 250', '150, 226, 172', '255, 214, 180'],
+        light: ['14, 116, 144', '176, 84, 32', '30, 108, 132', '22, 120, 84', '150, 78, 30'],
+      },
+      ghostfest: {
+        dark: ['168, 190, 255', '255, 226, 168', '132, 156, 240', '226, 232, 255', '255, 200, 140'],
+        light: ['55, 48, 163', '176, 124, 32', '70, 62, 180', '96, 104, 176', '150, 108, 30'],
+      },
+      chongyang: {
+        dark: ['255, 228, 140', '250, 206, 110', '255, 240, 190', '236, 186, 96', '214, 160, 80'],
+        light: ['168, 122, 18', '150, 104, 14', '186, 142, 40', '132, 92, 16', '196, 156, 62'],
+      },
+      dongzhi: {
+        dark: ['190, 202, 255', '150, 166, 246', '232, 238, 255', '255, 226, 176', '172, 186, 250'],
+        light: ['67, 56, 202', '58, 50, 170', '80, 70, 210', '176, 124, 32', '96, 88, 196'],
+      },
     }
 
     // ── 热路径工具：每帧只解析一次的东西 ────────────────────────────────
@@ -3112,40 +7300,173 @@ window.__ModuleLoader__.load({
       qixi: 'sparkle',
       aurora: 'sparkle',
       midautumn: 'osmanthus',
+      easter: 'egg',
+      stpatricks: 'clover',
+      independence: 'star',
+      thanksgiving: 'leaf',
+      carnival: 'confetti',
+      oktoberfest: 'wheat',
+      superbowl: 'football',
+      aprilfools: 'confetti',
+      mothersday: 'carnation',
+      fathersday: 'tie',
+      graduation: 'cap',
+      dayofdead: 'marigold',
+      lanternfest: 'lantern',
+      qingming: 'kite',
+      dragonboat: 'zongzi',
+      ghostfest: 'riverLantern',
+      chongyang: 'chrysanthemum',
+      dongzhi: 'dumpling',
     }
     // 顶边装饰需要动画的主题（其余只在积雪/尺寸变化时重绘）
-    const ANIMATED_TOP = new Set(['christmas', 'halloween', 'lunar', 'summer', 'newyear', 'valentine', 'midautumn', 'qixi', 'aurora', 'plumrain'])
+    const ANIMATED_TOP = new Set([
+      'christmas', 'halloween', 'lunar', 'summer', 'newyear', 'valentine', 'midautumn', 'qixi', 'aurora', 'plumrain',
+      'easter', 'stpatricks', 'independence', 'oktoberfest', 'thanksgiving', 'carnival',
+      'superbowl', 'aprilfools', 'mothersday', 'fathersday', 'graduation', 'dayofdead',
+      'lanternfest', 'qingming', 'dragonboat', 'ghostfest', 'chongyang', 'dongzhi',
+    ])
+    // 顶边小彩灯配色（圣诞有自己的彩灯画法，这张表供其它节日复用）
+    const TOP_BULBS = {
+      easter: ['247, 168, 196', '168, 230, 201', '208, 184, 240', '245, 226, 160'],
+      carnival: ['232, 121, 249', '253, 224, 71', '134, 239, 172', '244, 164, 96'],
+      independence: ['255, 158, 158', '234, 242, 255', '120, 168, 240', '255, 214, 214'],
+      stpatricks: ['134, 239, 172', '253, 224, 71', '110, 234, 158', '255, 226, 140'],
+      thanksgiving: ['230, 161, 92', '255, 214, 150', '214, 124, 72', '246, 198, 132'],
+      superbowl: ['170, 244, 198', '255, 244, 214', '150, 200, 246', '214, 120, 74'],
+      aprilfools: ['255, 148, 172', '253, 224, 71', '150, 200, 246', '134, 239, 172'],
+      mothersday: ['255, 186, 202', '255, 214, 224', '255, 170, 190', '255, 232, 238'],
+      fathersday: ['150, 178, 214', '210, 224, 244', '255, 224, 168', '132, 158, 196'],
+      graduation: ['126, 200, 250', '253, 224, 71', '186, 220, 250', '255, 226, 150'],
+      dayofdead: ['250, 178, 74', '255, 214, 140', '198, 168, 246', '246, 240, 255'],
+      lanternfest: ['255, 206, 122', '255, 168, 120', '255, 232, 176', '246, 138, 96'],
+      qingming: ['150, 226, 208', '222, 240, 230', '128, 208, 190', '190, 232, 216'],
+      dragonboat: ['130, 224, 244', '255, 186, 142', '198, 240, 250', '150, 226, 172'],
+      ghostfest: ['168, 190, 255', '255, 226, 168', '132, 156, 240', '226, 232, 255'],
+      chongyang: ['255, 228, 140', '250, 206, 110', '255, 240, 190', '236, 186, 96'],
+      dongzhi: ['190, 202, 255', '150, 166, 246', '232, 238, 255', '255, 226, 176'],
+    }
 
     // 粒子绘制器 (ctx, f, alpha, near, tSec, palette, dark, baseTransform)
     const PARTICLE_DRAWERS = {
       winter(g, f, a, near, t, pal, dark, base) {
         const rgb = dark ? '238, 246, 255' : '148, 180, 214'
-        if (f.layer >= 1 && f.variant >= 2) drawFlakeAt(g, f.x, f.y, f.r * 1.35, f.rot, rgb, a * 0.92, f.variant % 2, base)
-        else drawGlowAt(g, getGlowSprite(rgb, f.r * 0.95), f.x, f.y, a * 0.85, base)
+        if (f.k === 'crystal') {
+          const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + f.phase * 2)
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, '214, 232, 255', a * tw * 0.9, base)
+        } else if (f.k === 'dust') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.1), f.x, f.y, a * 0.7, base)
+        } else if (f.k === 'flurry') {
+          // 急雪：短促的斜线
+          g.globalAlpha = clamp01(a * 0.8)
+          g.strokeStyle = strokeColor(rgb)
+          g.lineWidth = Math.max(0.7, f.r * 0.5)
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.lineTo(f.x - 5, f.y + 12)
+          g.stroke()
+        } else if (f.layer >= 1 && f.variant >= 2) {
+          drawFlakeAt(g, f.x, f.y, f.r * 1.35, f.rot, rgb, a * 0.92, f.variant % 2, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 0.95), f.x, f.y, a * 0.85, base)
+        }
       },
       christmas(g, f, a, near, t, pal, dark, base) {
         const rgb = dark ? '242, 248, 255' : '152, 182, 214'
-        if (f.variant <= 2) {
-          if (f.layer >= 1 && f.variant === 2) drawFlakeAt(g, f.x, f.y, f.r * 1.3, f.rot, rgb, a * 0.88, 0, base)
-          else drawGlowAt(g, getGlowSprite(rgb, f.r * 0.92), f.x, f.y, a * 0.82, base)
-        } else {
+        if (f.k === 'ornament') {
+          // 彩球：外圈柔光 + 球体 + 顶部小挂钩
+          const ball = dark ? ['236, 96, 96', '250, 204, 120', '134, 209, 172'][f.variant % 3] : ['186, 40, 48', '182, 128, 26', '34, 120, 86'][f.variant % 3]
+          drawGlowAt(g, getGlowSprite(ball, f.r * 2.0), f.x, f.y, a * 0.2, base)
+          drawGlowAt(g, getGlowSprite(ball, f.r * 0.95), f.x, f.y, a * 0.95, base)
+          g.globalAlpha = clamp01(a * 0.6)
+          g.strokeStyle = 'rgba(226, 232, 244, 0.8)'
+          g.lineWidth = Math.max(0.5, f.r * 0.1)
+          g.beginPath()
+          g.moveTo(f.x, f.y - f.r * 0.85)
+          g.lineTo(f.x, f.y - f.r * 1.35)
+          g.stroke()
+        } else if (f.k === 'star') {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.0 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, '255, 244, 206', a * tw * 0.9, base)
+        } else if (f.k === 'warm') {
           const warm = dark ? PARTICLE_PALETTES.christmasWarm.dark : PARTICLE_PALETTES.christmasWarm.light
-          drawGlowAt(g, getGlowSprite(warm[f.variant - 3], f.r * 0.9), f.x, f.y, a * 0.72, base)
+          const tw = 0.6 + 0.4 * Math.sin(t * 1.4 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(warm[f.variant % warm.length], f.r * (0.9 + tw * 0.5)), f.x, f.y, a * tw * 0.8, base)
+        } else if (f.k === 'flake' || (f.k === undefined && f.layer >= 1 && f.variant === 2)) {
+          drawFlakeAt(g, f.x, f.y, f.r * 1.3, f.rot, rgb, a * 0.9, f.variant % 2, base)
+        } else if (f.k === undefined) {
+          if (f.variant <= 2) drawGlowAt(g, getGlowSprite(rgb, f.r * 0.92), f.x, f.y, a * 0.82, base)
+          else {
+            const warm = dark ? PARTICLE_PALETTES.christmasWarm.dark : PARTICLE_PALETTES.christmasWarm.light
+            drawGlowAt(g, getGlowSprite(warm[(f.variant - 3) % warm.length], f.r * 0.9), f.x, f.y, a * 0.72, base)
+          }
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 0.92), f.x, f.y, a * 0.82, base)
         }
       },
       halloween(g, f, a, near, t, pal, dark, base) {
-        if (f.vy < 0 && f.r > 4.2) drawTinyBat(g, f.x, f.y, f.r, t * 7 + f.phase, dark, a * 0.85)
-        else drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.78, base)
+        const rgb = pal[f.variant]
+        if (f.k === 'bat' || (f.k === undefined && f.vy < 0 && f.r > 4.2)) {
+          drawTinyBat(g, f.x, f.y, f.r, t * 7 + f.phase, dark, a * 0.85)
+        } else if (f.k === 'mist') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 2.2), f.x, f.y, a * 0.42, base)
+        } else if (f.k === 'ember') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.4 + f.phase * 3))
+          drawGlowAt(g, getGlowSprite('255, 190, 110', f.r * (1.0 + tw * 0.5)), f.x, f.y, a * tw, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 0.9), f.x, f.y, a * 0.78, base)
+        }
       },
-      sakura(g, f, a, near, t, pal, base_) {
-        drawShapeAt(g, 'sakura', f.x, f.y, f.r, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.88, base_)
+      sakura(g, f, a, near, t, pal, dark, base_) {
+        const rgb = pal[f.variant]
+        if (f.k === 'bloom') {
+          // 整朵小樱：五片花瓣围一圈
+          for (let k = 0; k < 5; k++) {
+            const ang = (k / 5) * Math.PI * 2 + f.phase * 0.25
+            drawShapeAt(g, 'sakura', f.x + Math.cos(ang) * f.r * 0.46, f.y + Math.sin(ang) * f.r * 0.46, f.r * 0.72, ang + 0.6, 0.9, rgb, a * 0.6, base_)
+          }
+          drawGlowAt(g, getGlowSprite('255, 226, 240', f.r * 0.7), f.x, f.y, a * 0.26, base_)
+        } else if (f.k === 'pollen') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.phase * 2))
+          drawGlowAt(g, getGlowSprite('255, 236, 244', f.r), f.x, f.y, a * tw, base_)
+        } else if (f.k === 'wisp') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r, f.rot, 0.3 + 0.7 * Math.abs(Math.cos(t * 2.4 + f.phase)), rgb, a * 0.8, base_)
+        } else {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.2 + f.phase)), rgb, a * 0.88, base_)
+        }
       },
       summer(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
         const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 1.5 + f.phase * 2))
-        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.85 + pulse * 0.35)), f.x, f.y, (a + near * 0.3) * pulse * 0.85, base)
+        if (f.k === 'firefly') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 2.2), f.x, f.y, a * pulse * 0.22, base)
+          drawGlowAt(g, getGlowSprite('255, 250, 200', f.r * 0.6), f.x, f.y, (a + near * 0.3) * pulse * 0.9, base)
+        } else if (f.k === 'haze') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.6), f.x, f.y, a * 0.35, base)
+        } else if (f.k === 'dew') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.6 + pulse * 0.5), 0, 1, '236, 255, 214', a * pulse * 0.8, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.85 + pulse * 0.35)), f.x, f.y, (a + near * 0.3) * pulse * 0.85, base)
+        }
       },
       autumn(g, f, a, near, t, pal, dark, base) {
-        drawShapeAt(g, 'leaf', f.x, f.y, f.r, f.rot, 0.46 + 0.54 * Math.abs(Math.cos(t * 1.1 + f.phase)), pal[f.variant], a * 0.88, base)
+        const rgb = pal[f.variant]
+        if (f.k === 'seed') {
+          const tw = 0.5 + 0.5 * Math.sin(t * 1.4 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite('255, 236, 200', f.r * 1.2), f.x, f.y, a * tw * 0.8, base)
+        } else if (f.k === 'gust') {
+          // 被风卷起的叶：拖一条短尾
+          g.globalAlpha = clamp01(a * 0.4)
+          g.strokeStyle = strokeColor(rgb)
+          g.lineWidth = Math.max(0.8, f.r * 0.4)
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.lineTo(f.x - f.r * 3.2, f.y - f.r * 0.9)
+          g.stroke()
+          drawShapeAt(g, 'leaf', f.x, f.y, f.r, f.rot, 0.4 + 0.6 * Math.abs(Math.cos(t * 2.2 + f.phase)), rgb, a * 0.86, base)
+        } else {
+          drawShapeAt(g, 'leaf', f.x, f.y, f.r, f.rot, 0.46 + 0.54 * Math.abs(Math.cos(t * 1.1 + f.phase)), rgb, a * 0.88, base)
+        }
       },
       newyear(g, f, a, near, t, pal, dark, base) {
         if (f.variant % 2 === 0) {
@@ -3156,7 +7477,17 @@ window.__ModuleLoader__.load({
         }
       },
       valentine(g, f, a, near, t, pal, dark, base) {
-        if (f.variant <= 2) {
+        if (f.k === 'heart') {
+          const pulse = 0.86 + 0.14 * Math.sin(t * 1.4 + f.phase * 2)
+          drawShapeAt(g, 'heart', f.x, f.y, f.r * 0.82 * pulse, Math.sin(t * 0.9 + f.phase) * 0.35, 1, pal[f.variant], a * 0.82, base)
+        } else if (f.k === 'petal') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.0 + f.phase)), pal[f.variant], a * 0.78, base)
+        } else if (f.k === 'spark') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.0 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        } else if (f.k === 'glow') {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r), f.x, f.y, a * 0.7, base)
+        } else if (f.variant <= 2) {
           drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.0 + f.phase)), pal[f.variant], a * 0.82, base)
         } else {
           const pulse = 0.86 + 0.14 * Math.sin(t * 1.4 + f.phase * 2)
@@ -3164,40 +7495,327 @@ window.__ModuleLoader__.load({
         }
       },
       midautumn(g, f, a, near, t, pal, dark, base) {
-        if (f.layer >= 1) {
+        if (f.k === 'osmanthus' || (f.k === undefined && f.layer >= 1)) {
           drawShapeAt(g, 'osmanthus', f.x, f.y, f.r * 1.1, f.rot, 1, pal[f.variant], a * 0.86, base)
+        } else if (f.k === 'moonlit') {
+          drawGlowAt(g, getGlowSprite('255, 248, 214', f.r * 1.8), f.x, f.y, a * 0.4, base)
         } else {
           const pulse = 0.55 + 0.45 * Math.sin(t * 1.2 + f.phase * 2)
           drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * pulse * 0.75, base)
         }
       },
       lunar(g, f, a, near, t, pal, dark, base) {
-        const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.4 + f.phase * 2))
-        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.9 + tw * 0.35)), f.x, f.y, a * (0.7 + tw * 0.35), base)
+        const rgb = pal[f.variant]
+        if (f.k === 'ember') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.4 + f.phase * 3))
+          drawGlowAt(g, getGlowSprite('255, 206, 140', f.r * (1.0 + tw * 0.5)), f.x, f.y, a * tw, base)
+        } else if (f.k === 'confetti') {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r, f.rot, 0.25 + 0.75 * Math.abs(Math.cos(t * 2.2 + f.phase)), rgb, a * 0.92, base)
+        } else if (f.k === 'plum') {
+          drawShapeAt(g, 'plum', f.x, f.y, f.r, f.rot * 0.5, 0.75 + 0.25 * Math.abs(Math.cos(t * 1.1 + f.phase)), '255, 214, 232', a * 0.86, base)
+        } else if (f.k === 'gold') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * 0.9, 0, 1, rgb, a * 0.8, base)
+        } else {
+          const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.4 + f.phase * 2))
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.9 + tw * 0.35)), f.x, f.y, a * (0.7 + tw * 0.35), base)
+        }
       },
       qixi(g, f, a, near, t, pal, dark, base) {
         const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.1 + f.phase * 2.6))
-        if (f.layer === 2 && f.variant >= 3) {
+        if (f.k === 'spark') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        } else if (f.k === 'veil') {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 2.2), f.x, f.y, a * 0.45, base)
+        } else if (f.layer === 2 && f.variant >= 3 && f.k === undefined) {
           drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
         } else {
           drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.8 + tw * 0.45)), f.x, f.y, a * tw * 0.8, base)
         }
-        if (f.layer === 2) drawSkyBridge(g, f.x, f.y + f.r * 3.2, f.r * 0.8, pal[0], a * 0.22)
+        if (f.layer === 2 && f.k === 'star') drawSkyBridge(g, f.x, f.y + f.r * 3.2, f.r * 0.8, pal[0], a * 0.22)
       },
       aurora(g, f, a, near, t, pal, dark, base) {
         const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 0.9 + f.phase * 2.2))
-        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.9 + tw * 0.5)), f.x, f.y, (a * tw + near * 0.35) * 0.85, base)
+        const rgb = pal[f.variant]
+        if (f.k === 'glint') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.6 + tw * 0.6), 0, 1, '214, 244, 255', a * tw * 0.85, base)
+        } else if (f.k === 'snow') {
+          drawFlakeAt(g, f.x, f.y, f.r * 1.1, f.rot, '226, 244, 255', a * 0.6, 0, base)
+        } else if (f.k === 'veil') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 2.4), f.x, f.y, a * 0.5, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.9 + tw * 0.5)), f.x, f.y, (a * tw + near * 0.35) * 0.85, base)
+        }
       },
       plumrain(g, f, a, near, t, pal, dark, base) {
-        // 雨丝是均匀色描边：用绝对 alpha + 缓存的颜色串，省掉 save/restore 与每粒子的 rgba 拼接
-        g.globalAlpha = clamp01(a * 0.9)
-        g.strokeStyle = strokeColor(pal[f.variant])
-        g.lineWidth = Math.max(0.7, f.r * 0.42)
-        const len = 10 + f.layer * 6
-        g.beginPath()
-        g.moveTo(f.x, f.y)
-        g.lineTo(f.x - len * 0.30, f.y + len)
-        g.stroke()
+        const rgb = pal[f.variant]
+        if (f.k === 'mist') {
+          drawGlowAt(g, getGlowSprite('186, 230, 253', f.r * 1.8), f.x, f.y, a * 0.42, base)
+        } else if (f.k === 'petal') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r, f.rot, 0.45 + 0.55 * Math.abs(Math.cos(t * 1.3 + f.phase)), '226, 236, 224', a * 0.7, base)
+        } else {
+          // 雨丝是均匀色描边：用绝对 alpha + 缓存的颜色串，省掉 save/restore 与每粒子的 rgba 拼接
+          g.globalAlpha = clamp01(a * 0.9)
+          g.strokeStyle = strokeColor(rgb)
+          g.lineWidth = Math.max(0.7, f.r * (f.k === 'drop' ? 0.62 : 0.42))
+          const len = (f.k === 'drop' ? 16 : 10) + f.layer * 6
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.lineTo(f.x - len * 0.30, f.y + len)
+          g.stroke()
+        }
+      },
+      easter(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'egg' || (f.k === undefined && f.layer >= 1)) {
+          drawShapeAt(g, 'egg', f.x, f.y, f.r * 1.05, f.rot, 0.74 + 0.26 * Math.abs(Math.cos(f.rot * 0.9 + t * 0.8)), pal[f.variant], a * 0.9, base)
+        } else if (f.k === 'petal') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.95, f.rot, 0.5 + 0.5 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.78, base)
+        } else if (f.k === 'spark') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.0 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, '255, 244, 214', a * tw * 0.85, base)
+        } else {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.1 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.95), f.x, f.y, a * (0.5 + pulse * 0.45), base)
+        }
+      },
+      stpatricks(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'clover' || (f.k === undefined && f.layer >= 1)) {
+          drawShapeAt(g, 'clover', f.x, f.y, f.r, f.rot, 0.6 + 0.4 * Math.abs(Math.cos(t * 1.1 + f.phase)), pal[f.variant], a * 0.88, base)
+        } else if (f.k === 'coin') {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.8 + f.phase * 2))
+          drawGlowAt(g, getGlowSprite('253, 224, 120', f.r * (0.9 + tw * 0.4)), f.x, f.y, a * tw * 0.9, base)
+        } else if (f.k === 'spark') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * 0.9, 0, 1, '255, 246, 200', a * 0.8, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.95), f.x, f.y, a * 0.8, base)
+        }
+      },
+      independence(g, f, a, near, t, pal, dark, base) {
+        if (f.vy < 0) {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        } else if (f.layer >= 1) {
+          drawShapeAt(g, 'star', f.x, f.y, f.r * 0.9, f.rot * 0.5, 0.7 + 0.3 * Math.abs(Math.cos(f.rot + t)), pal[f.variant], a * 0.9, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.75, base)
+        }
+      },
+      oktoberfest(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'foam' || (f.k === undefined && f.vy < 0)) {
+          const pulse = 0.55 + 0.45 * Math.sin(t * 1.6 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.9 + pulse * 0.35)), f.x, f.y, a * (0.55 + pulse * 0.4), base)
+        } else if (f.k === 'spark') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * 0.9, 0, 1, '255, 246, 214', a * 0.8, base)
+        } else if (f.k === 'dust') {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r), f.x, f.y, a * 0.7, base)
+        } else {
+          drawShapeAt(g, 'wheat', f.x, f.y, f.r * 1.1, f.rot * 0.6, 0.85 + 0.15 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.8, base)
+        }
+      },
+      thanksgiving(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'leaf' || (f.k === undefined && f.layer >= 1)) {
+          drawShapeAt(g, 'leaf', f.x, f.y, f.r, f.rot, 0.5 + 0.5 * Math.abs(Math.cos(t * 1.05 + f.phase)), pal[f.variant], a * 0.88, base)
+        } else if (f.k === 'wheat') {
+          drawShapeAt(g, 'wheat', f.x, f.y, f.r * 1.1, f.rot * 0.5, 0.85 + 0.15 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.85, base)
+        } else if (f.k === 'spark') {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * 0.9, 0, 1, '255, 238, 196', a * 0.8, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.7, base)
+        }
+      },
+      carnival(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'confetti' || (f.k === undefined && f.variant % 2 === 0)) {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r * 1.1, f.rot, 0.3 + 0.7 * Math.abs(Math.cos(t * 2.4 + f.phase)), pal[f.variant], a * 0.92, base)
+        } else if (f.k === 'feather' || f.k === undefined) {
+          drawShapeAt(g, 'feather', f.x, f.y, f.r * 1.15, Math.sin(t * 0.9 + f.phase) * 0.6, 0.8 + 0.2 * Math.abs(Math.cos(t * 1.3 + f.phase)), pal[f.variant], a * 0.78, base)
+        } else if (f.k === 'streamer') {
+          g.globalAlpha = clamp01(a * 0.75)
+          g.strokeStyle = strokeColor(pal[f.variant])
+          g.lineWidth = Math.max(1, f.r * 0.6)
+          g.lineCap = 'round'
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.quadraticCurveTo(f.x + Math.cos(f.rot) * f.r * 2.4, f.y + Math.sin(f.rot) * f.r * 2.4, f.x + Math.cos(f.rot) * f.r * 4.2, f.y + Math.sin(f.rot) * f.r * 4.2)
+          g.stroke()
+        } else {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.2 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        }
+      },
+      superbowl(g, f, a, near, t, pal, dark, base) {
+        if (f.vy > 0 && f.r > 5) {
+          drawShapeAt(g, 'football', f.x, f.y, f.r, f.rot, 1, pal[3], a * 0.9, base)
+        } else if (f.vy < 0) {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r * 1.1, f.rot, 0.3 + 0.7 * Math.abs(Math.cos(t * 2.2 + f.phase)), pal[f.variant], a * 0.92, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.8, base)
+        }
+      },
+      aprilfools(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'confetti' || (f.k === undefined && f.variant % 2 === 0)) {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r * 1.1, f.rot, 0.25 + 0.75 * Math.abs(Math.cos(t * 2.8 + f.phase)), pal[f.variant], a * 0.92, base)
+        } else if (f.k === 'streamer') {
+          g.globalAlpha = clamp01(a * 0.75)
+          g.strokeStyle = strokeColor(pal[f.variant])
+          g.lineWidth = Math.max(1, f.r * 0.55)
+          g.lineCap = 'round'
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.quadraticCurveTo(f.x + Math.cos(f.rot) * f.r * 2.6, f.y + Math.sin(f.rot) * f.r * 2.6, f.x + Math.cos(f.rot) * f.r * 4.4, f.y + Math.sin(f.rot) * f.r * 4.4)
+          g.stroke()
+        } else if (f.k === 'glow') {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r), f.x, f.y, a * 0.72, base)
+        } else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 2.4 + f.phase * 2)
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.4), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        }
+      },
+      mothersday(g, f, a, near, t, pal, dark, base) {
+        if (f.k === 'carnation' || (f.k === undefined && f.layer >= 1)) {
+          drawShapeAt(g, 'carnation', f.x, f.y, f.r, f.rot * 0.6, 0.7 + 0.3 * Math.abs(Math.cos(t * 0.9 + f.phase)), pal[f.variant], a * 0.88, base)
+        } else if (f.k === 'petal') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.5 + 0.5 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.74, base)
+        } else if (f.k === 'glow' || f.k === 'dust') {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.0 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.95), f.x, f.y, a * (0.45 + pulse * 0.45), base)
+        } else {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.0 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.95), f.x, f.y, a * (0.45 + pulse * 0.45), base)
+        }
+      },
+      fathersday(g, f, a, near, t, pal, dark, base) {
+        if (f.vy > 0 && f.r > 3.2 && f.variant !== 4) {
+          drawShapeAt(g, 'tie', f.x, f.y, f.r * 1.05, f.rot, 1, pal[f.variant], a * 0.88, base)
+        } else if (f.variant === 4) {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.phase * 2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.4), 0, 1, pal[2], a * tw * 0.8, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.72, base)
+        }
+      },
+      graduation(g, f, a, near, t, pal, dark, base) {
+        if (f.vy < 0) {
+          drawShapeAt(g, 'cap', f.x, f.y, f.r * 1.1, Math.sin(t * 1.1 + f.phase) * 0.5, 0.8 + 0.2 * Math.abs(Math.cos(t * 1.4 + f.phase)), pal[f.variant], a * 0.92, base)
+        } else if (f.layer >= 1) {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r * 1.05, f.rot, 0.3 + 0.7 * Math.abs(Math.cos(t * 2.2 + f.phase)), pal[f.variant], a * 0.88, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.7, base)
+        }
+      },
+      dayofdead(g, f, a, near, t, pal, dark, base) {
+        if (f.vy < 0) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.5 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.95), f.x, f.y, a * (0.5 + pulse * 0.45), base)
+        } else if (f.layer >= 1) {
+          drawShapeAt(g, 'marigold', f.x, f.y, f.r, f.rot, 0.75 + 0.25 * Math.abs(Math.cos(t * 1.1 + f.phase)), pal[f.variant], a * 0.9, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.72, base)
+        }
+      },
+      lanternfest(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'sky' || f.k === 'lamp') {
+          // 灯体外先垫一层柔光晕，远近与明暗立刻分层
+          const halo = f.k === 'sky' ? 2.5 : 1.9
+          drawGlowAt(g, getGlowSprite('255, 214, 150', f.r * halo), f.x, f.y, a * 0.2, base)
+          drawShapeAt(g, 'lantern', f.x, f.y, f.r, Math.sin(t * 0.7 + f.phase) * 0.22, 0.82 + 0.18 * Math.abs(Math.cos(t * 1.1 + f.phase)), rgb, a * 1.05, base)
+          // 灯口一滴亮芯
+          drawGlowAt(g, getGlowSprite('255, 246, 214', f.r * 0.3), f.x, f.y - f.r * 1.08, a * (f.k === 'sky' ? 0.55 : 0.4), base)
+        } else if (f.k === 'ember') {
+          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.6 + f.phase * 3))
+          drawGlowAt(g, getGlowSprite('255, 236, 190', f.r * (1.0 + tw * 0.5)), f.x, f.y, a * tw, base)
+        } else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 1.8 + f.phase * 2)
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.45), 0, 1, rgb, a * (0.55 + tw * 0.45), base)
+        }
+      },
+      qingming(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'kite') {
+          // 风筝线：从纸鸢斜斜拉向地面，线细到几乎看不见
+          g.globalAlpha = clamp01(a * 0.3)
+          g.strokeStyle = strokeColor(rgb)
+          g.lineWidth = 0.7
+          g.beginPath()
+          g.moveTo(f.x, f.y + f.r * 1.1)
+          g.quadraticCurveTo(f.x - f.r * 8, f.y + f.r * 16, f.x - f.r * 15, f.y + f.r * 30)
+          g.stroke()
+          g.globalAlpha = 1
+          drawShapeAt(g, 'kite', f.x, f.y, f.r * 1.1, Math.sin(t * 0.55 + f.phase) * 0.38, 0.9 + 0.1 * Math.abs(Math.cos(t * 0.8 + f.phase)), rgb, a * 0.95, base)
+        } else if (f.k === 'swallow') {
+          const flap = Math.sin(t * 7 + f.phase)
+          drawShapeAt(g, 'swallow', f.x, f.y, f.r * 1.2, -0.1 + flap * 0.08, 0.72 + 0.28 * Math.abs(flap), rgb, a * 0.92, base)
+        } else if (f.k === 'petal') {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.5 + 0.5 * Math.abs(Math.cos(t * 1.1 + f.phase)), rgb, a * 0.74, base)
+        } else {
+          // 细雨：与梅雨同款细条描边，省掉每粒子的路径与渐变
+          g.globalAlpha = clamp01(a * 0.85)
+          g.strokeStyle = strokeColor(rgb)
+          g.lineWidth = Math.max(0.7, f.r * 0.4)
+          const len = 9 + f.layer * 5
+          g.beginPath()
+          g.moveTo(f.x, f.y)
+          g.lineTo(f.x - len * 0.26, f.y + len)
+          g.stroke()
+        }
+      },
+      dragonboat(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'spray') {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.9 + pulse * 0.4)), f.x, f.y, a * (0.5 + pulse * 0.45), base)
+        } else if (f.k === 'leaf') {
+          drawShapeAt(g, 'leaf', f.x, f.y, f.r * 1.05, f.rot, 0.45 + 0.55 * Math.abs(Math.cos(t * 1.3 + f.phase)), rgb, a * 0.86, base)
+        } else if (f.k === 'zongzi') {
+          drawShapeAt(g, 'zongzi', f.x, f.y, f.r * 1.05, Math.sin(t * 0.8 + f.phase) * 0.3, 0.82 + 0.18 * Math.abs(Math.cos(t * 1.0 + f.phase)), rgb, a * 0.94, base)
+        } else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 2.8 + f.phase * 3)
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.35), 0, 1, rgb, a * tw * 0.8, base)
+        }
+      },
+      ghostfest(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'lotus') {
+          const flick = 0.72 + 0.28 * Math.sin(t * 1.7 + f.phase * 3)
+          drawGlowAt(g, getGlowSprite('190, 210, 255', f.r * 2.4), f.x, f.y, a * 0.3, base)
+          drawShapeAt(g, 'lotusLantern', f.x, f.y, f.r * 1.15, Math.sin(t * 0.6 + f.phase) * 0.16, 0.92, rgb, a * flick * 0.95, base)
+          // 水面倒影：灯下一道竖向柔光
+          drawGlowAt(g, getGlowSprite('255, 226, 168', f.r * 1.5), f.x, f.y + f.r * 1.9, a * 0.16, base)
+        } else if (f.k === 'river') {
+          const flick = 0.78 + 0.22 * Math.sin(t * 2.2 + f.phase * 3)
+          drawShapeAt(g, 'riverLantern', f.x, f.y, f.r * 1.05, Math.sin(t * 0.7 + f.phase) * 0.14, 0.9, rgb, a * flick * 0.9, base)
+        } else if (f.k === 'mist') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 3.2), f.x, f.y, a * 0.5, base)
+        } else {
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 1.4 + f.phase * 2))
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.85 + tw * 0.4)), f.x, f.y, a * tw * 0.85, base)
+        }
+      },
+      chongyang(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'goose') {
+          const flap = Math.sin(t * 4.2 + f.phase)
+          drawShapeAt(g, 'goose', f.x, f.y, f.r * 1.35, -0.05, 0.66 + 0.34 * Math.abs(flap), rgb, a * 0.82, base)
+        } else if (f.k === 'bloom') {
+          drawShapeAt(g, 'chrysanthemum', f.x, f.y, f.r, f.rot * 0.4, 0.78 + 0.22 * Math.abs(Math.cos(t * 0.8 + f.phase)), rgb, a * 0.94, base)
+        } else if (f.k === 'redleaf') {
+          drawShapeAt(g, 'leaf', f.x, f.y, f.r * 0.95, f.rot, 0.46 + 0.54 * Math.abs(Math.cos(t * 1.2 + f.phase)), rgb, a * 0.86, base)
+        } else {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 1.05, f.rot, 0.55 + 0.45 * Math.abs(Math.cos(t * 1.4 + f.phase)), rgb, a * 0.72, base)
+        }
+      },
+      dongzhi(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.variant]
+        if (f.k === 'steam') {
+          const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.2 + f.phase * 2))
+          drawGlowAt(g, getGlowSprite('236, 242, 255', f.r * (1.7 + pulse * 0.6)), f.x, f.y, a * pulse, base)
+        } else if (f.k === 'flake') {
+          drawFlakeAt(g, f.x, f.y, f.r * 1.2, f.rot, '226, 234, 255', a * 0.78, f.variant % 2, base)
+        } else if (f.k === 'dumpling') {
+          drawShapeAt(g, 'dumpling', f.x, f.y, f.r * 1.05, Math.sin(t * 0.8 + f.phase) * 0.35, 0.88 + 0.12 * Math.abs(Math.cos(t * 1.1 + f.phase)), rgb, a * 0.9, base)
+        } else {
+          const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.05 + f.phase * 2.4))
+          drawGlowAt(g, getGlowSprite(rgb, f.r * (0.85 + tw * 0.5)), f.x, f.y, a * tw * 0.85, base)
+        }
       },
     }
 
@@ -3217,6 +7835,24 @@ window.__ModuleLoader__.load({
       qixi: { kind: 'spark', dir: 1, gain: 0.85, rgb: '226, 210, 255', shake: 0.2 },
       midautumn: { kind: 'ember', dir: -1, gain: 0.75, rgb: '255, 236, 172', shake: 0.2 },
       aurora: { kind: 'spark', dir: 1, gain: 0.75, rgb: '160, 240, 210', shake: 0.15 },
+      easter: { kind: 'petal', dir: 1, gain: 0.8, rgb: '246, 204, 232', shake: 0.2 },
+      stpatricks: { kind: 'leaf', dir: 1, gain: 0.85, rgb: '150, 236, 178', shake: 0.25 },
+      independence: { kind: 'spark', dir: 1, gain: 0.9, rgb: '255, 214, 214', shake: 0.3 },
+      oktoberfest: { kind: 'spark', dir: -1, gain: 0.75, rgb: '255, 238, 196', shake: 0.15 },
+      thanksgiving: { kind: 'leaf', dir: 1, gain: 0.9, rgb: '236, 176, 108', shake: 0.3 },
+      carnival: { kind: 'spark', dir: 1, gain: 0.9, rgb: '244, 190, 255', shake: 0.25 },
+      superbowl: { kind: 'spark', dir: 1, gain: 0.9, rgb: '190, 248, 214', shake: 0.35 },
+      aprilfools: { kind: 'spark', dir: 1, gain: 0.95, rgb: '255, 190, 206', shake: 0.3 },
+      mothersday: { kind: 'petal', dir: 1, gain: 0.75, rgb: '255, 200, 214', shake: 0.15 },
+      fathersday: { kind: 'leaf', dir: 1, gain: 0.7, rgb: '176, 198, 232', shake: 0.2 },
+      graduation: { kind: 'spark', dir: -1, gain: 0.9, rgb: '190, 226, 252', shake: 0.3 },
+      dayofdead: { kind: 'ember', dir: -1, gain: 0.85, rgb: '255, 198, 120', shake: 0.2 },
+      lanternfest: { kind: 'ember', dir: -1, gain: 0.95, rgb: '255, 208, 132', shake: 0.2 },
+      qingming: { kind: 'rain', dir: 1, gain: 0.9, rgb: '186, 230, 222', shake: 0.6 },
+      dragonboat: { kind: 'spark', dir: 1, gain: 0.9, rgb: '180, 236, 248', shake: 0.45 },
+      ghostfest: { kind: 'spark', dir: -1, gain: 0.8, rgb: '186, 204, 255', shake: 0.2 },
+      chongyang: { kind: 'leaf', dir: 1, gain: 0.8, rgb: '246, 214, 130', shake: 0.2 },
+      dongzhi: { kind: 'snow', dir: 1, gain: 0.7, rgb: '214, 222, 255', shake: 0.4 },
     }
 
     function createSurgeState() {
@@ -3570,7 +8206,12 @@ window.__ModuleLoader__.load({
       const surge = createSurgeState()
       let forcedSurge = 0
       let lastFrameNow = typeof performance !== 'undefined' ? performance.now() : 0
-      const METEOR_THEMES = { aurora: 0.9, qixi: 1.15, newyear: 0.75, midautumn: 0.5, winter: 0.35 }
+      const METEOR_THEMES = {
+        aurora: 0.9, qixi: 1.15, newyear: 0.75, midautumn: 0.5, winter: 0.35,
+        independence: 1.0, carnival: 0.55, easter: 0.2, thanksgiving: 0.25,
+        graduation: 0.65, dayofdead: 0.45, fathersday: 0.2, superbowl: 0.25,
+        lanternfest: 0.4, ghostfest: 0.35, dongzhi: 0.3, chongyang: 0.25,
+      }
       let nextMeteorAt = 0
 
       function triggerSurge() {
@@ -3742,6 +8383,24 @@ window.__ModuleLoader__.load({
           midautumn: ['253, 224, 71', '254, 243, 199'],
           qixi: ['192, 132, 252', '253, 230, 138'],
           aurora: ['52, 211, 153', '103, 232, 249'],
+          easter: ['214, 164, 246', '255, 226, 244'],
+          stpatricks: ['74, 222, 128', '255, 226, 140'],
+          independence: ['96, 165, 250', '255, 180, 180'],
+          oktoberfest: ['226, 180, 90', '198, 224, 248'],
+          thanksgiving: ['230, 161, 92', '255, 214, 150'],
+          carnival: ['232, 121, 249', '255, 224, 138'],
+          superbowl: ['74, 222, 128', '255, 244, 214'],
+          aprilfools: ['255, 148, 172', '253, 224, 71'],
+          mothersday: ['255, 186, 202', '255, 228, 236'],
+          fathersday: ['120, 156, 204', '255, 224, 168'],
+          graduation: ['126, 200, 250', '255, 226, 150'],
+          dayofdead: ['250, 178, 74', '216, 196, 255'],
+          lanternfest: ['255, 206, 122', '255, 232, 176'],
+          qingming: ['150, 226, 208', '222, 240, 230'],
+          dragonboat: ['130, 224, 244', '255, 186, 142'],
+          ghostfest: ['168, 190, 255', '255, 226, 168'],
+          chongyang: ['255, 228, 140', '255, 240, 190'],
+          dongzhi: ['190, 202, 255', '255, 226, 176'],
         }[themeId]
         if (shimmerCfg) {
           const pos = 0.5 + 0.35 * Math.sin(tSec * 1.3)
@@ -3757,6 +8416,36 @@ window.__ModuleLoader__.load({
           ctx.moveTo(inset, baseY)
           ctx.lineTo(inset + span, baseY)
           ctx.stroke()
+        }
+
+        // 西方节日：顶边挂一串小彩灯
+        const bulbCfg = TOP_BULBS[themeId]
+        if (bulbCfg) {
+          const bulbs = Math.max(7, Math.floor(span / 58))
+          for (let i = 0; i < bulbs; i++) {
+            const bx = inset + ((i + 0.5) / bulbs) * span
+            const by = baseY + 1 + Math.sin(i * 1.4)
+            const tw = 0.65 + 0.35 * Math.sin(tSec * 1.3 + i * 1.7)
+            drawGlowingDot(ctx, bx, by, 1.9 + tw * 0.5, bulbCfg[i % bulbCfg.length], 0.38 + tw * 0.25)
+          }
+        }
+
+        // 啤酒节：顶边一排蓝白菱形格（巴伐利亚旗）
+        if (themeId === 'oktoberfest') {
+          const cell = 16
+          ctx.save()
+          ctx.globalAlpha = dark ? 0.30 : 0.24
+          for (let i = 0, x = inset; x < inset + span; i++, x += cell) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(216, 234, 250, 0.95)' : 'rgba(120, 158, 208, 0.95)'
+            ctx.beginPath()
+            ctx.moveTo(x, baseY)
+            ctx.lineTo(x + cell * 0.5, baseY - 3.2)
+            ctx.lineTo(x + cell, baseY)
+            ctx.lineTo(x + cell * 0.5, baseY + 3.2)
+            ctx.closePath()
+            ctx.fill()
+          }
+          ctx.restore()
         }
 
         // 梅雨：顶边挂着细密水珠，缓慢滑落
@@ -5558,7 +10247,7 @@ ${typoCss}
                 ),
               ),
             ),
-            toggleGroup(['frost', 'drift', 'ambient', 'scenic', 'interact'], '装饰、意境画卷与鼠标交互', '输入框霜花/彩灯、13 套远景剪影及鼠标柔光涟漪'),
+            toggleGroup(['frost', 'drift', 'ambient', 'scenic', 'interact'], '装饰、意境画卷与鼠标交互', '输入框霜花/彩灯、31 套远景剪影及鼠标柔光涟漪'),
             toggleGroup(['splash', 'surge'], '启动揭幕与突发特效', '启动极光幕布与定时雪崩/花瓣暴风（Ctrl+Shift+A 手动触发）'),
             prefs.ghostSuggest ? h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '6px' } },
               h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '幽灵提示词指定模型（可选）'),
@@ -6043,7 +10732,7 @@ ${typoCss}
           h('div', { className: 'dsh-ctx-rowline' },
             h('div', null,
               h('div', { className: 'dsh-ctx-label' }, '自动压缩'),
-              h('div', { className: 'dsh-ctx-desc' }, 'Host 侧每 4 秒巡检，关掉页面也生效'),
+              h('div', { className: 'dsh-ctx-desc' }, 'Host 侧监听每轮空闲瞬间 + 定时巡检，支持 /goal 持续目标自动压缩'),
             ),
             h('button', {
               type: 'button',
@@ -6496,6 +11185,24 @@ ${typoCss}
     exports.apply = apply
     exports.inject = inject
     exports.name = 'beautify'
+    // 自检：每个可选主题都必须在各张表里有画法，漏一条就是「选了主题但画面空着」。
+    // 仅供测试/诊断读取，注册流程不依赖它。
+    exports.__themeAudit = () => {
+      const ids = THEMES.filter(t => t.id !== 'auto').map(t => t.id)
+      const tables = {
+        skin: id => Boolean(THEME_SKINS[id]),
+        ambient: id => Boolean(AMBIENT[id]),
+        palette: id => Boolean(PARTICLE_PALETTES[id] && PARTICLE_DRAWERS[id]),
+        surge: id => Boolean(SURGE[id]),
+      }
+      const missing = []
+      for (const id of ids) {
+        for (const [name, has] of Object.entries(tables)) {
+          if (!has(id)) missing.push(`${id}:${name}`)
+        }
+      }
+      return { count: ids.length, ids, groups: THEME_GROUPS, missing }
+    }
     return module.exports
   },
 })
