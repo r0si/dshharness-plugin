@@ -16,7 +16,8 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.14.3'
+    const PLUGIN_VERSION = '2.15.0'
+    let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -231,6 +232,7 @@ window.__ModuleLoader__.load({
       scenic: true,
       surge: true,
       quickActions: true,
+      quickPhrases: '开始, 继续',
       ghostSuggest: true,
       ghostAi: true,
       ghostModel: '',
@@ -509,6 +511,7 @@ window.__ModuleLoader__.load({
       // Data URL 会远大于普通 URL；压缩后的本地壁纸允许最多约 1.5 MB，避免被错误截断
       ['wallpaperUrl', 1500000],
       ['ghostModel', 120],
+      ['quickPhrases', 160],
       ['updateUrl', 512],
     ]
 
@@ -2778,24 +2781,41 @@ window.__ModuleLoader__.load({
       quickActionsEl.id = 'dsh-seasonal-quick-actions'
       quickActionsEl.className = 'dsh-quick-actions'
       quickActionsEl.style.display = 'none'
-      ;[
-        { text: '开始', icon: '▶', title: '一键发送「开始」' },
-        { text: '继续', icon: '⏭', title: '一键发送「继续」' },
-      ].forEach(item => {
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'dsh-quick-btn'
-        b.title = item.title
-        b.textContent = `${item.icon} ${item.text}`
-        b.addEventListener('click', e => {
-          e.preventDefault()
-          e.stopPropagation?.()
-          b.setAttribute('data-fired', '1')
-          setTimeout(() => b.removeAttribute('data-fired'), 320)
-          sendQuickPrompt(item.text, cachedBoxEl)
+
+      function parseQuickPhrases(raw) {
+        const list = String(raw || '')
+          .split(/[,，、;\n]+/)
+          .map(s => s.trim())
+          .filter(Boolean)
+          .slice(0, 5)
+        return list.length > 0 ? list : ['开始', '继续']
+      }
+
+      let renderedQuickKey = ''
+      function syncQuickActionButtons(prefs) {
+        const phrases = parseQuickPhrases(prefs.quickPhrases)
+        const key = phrases.join('\u0001')
+        if (key === renderedQuickKey) return
+        renderedQuickKey = key
+        quickActionsEl.textContent = ''
+        phrases.forEach(text => {
+          const icon = text === '开始' ? '▶' : text === '继续' ? '⏭' : '⚡'
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.className = 'dsh-quick-btn'
+          b.title = `一键发送「${text}」`
+          b.textContent = `${icon} ${text}`
+          b.addEventListener('click', e => {
+            e.preventDefault()
+            e.stopPropagation?.()
+            b.setAttribute('data-fired', '1')
+            setTimeout(() => b.removeAttribute('data-fired'), 320)
+            sendQuickPrompt(text, cachedBoxEl)
+          })
+          quickActionsEl.appendChild(b)
         })
-        quickActionsEl.appendChild(b)
-      })
+      }
+      syncQuickActionButtons(getPrefs())
 
       const ghostEl = document.createElement('div')
       ghostEl.id = 'dsh-seasonal-ghost-hint'
@@ -3191,7 +3211,7 @@ window.__ModuleLoader__.load({
         fetch('/api/beautify/suggest', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ turns, model: prefs.ghostModel || '' }),
+          body: JSON.stringify({ turns, sessionId: activeSessionId || '', model: prefs.ghostModel || '' }),
           signal: ctrl ? ctrl.signal : undefined,
         })
           .then(res => (res && res.ok ? res.json() : null))
@@ -3225,7 +3245,7 @@ window.__ModuleLoader__.load({
       }
 
       function syncGhostHint(prefs, box, boxVisible, now, dark) {
-        if (!prefs.enabled || prefs.ghostSuggest === false || !boxVisible) {
+        if (prefs.safeMode === true || prefs.ghostSuggest === false || !boxVisible) {
           cancelGhostFetch()
           hideGhostHint()
           return
@@ -3356,13 +3376,17 @@ window.__ModuleLoader__.load({
         if (!active) {
           setCss(frostCanvas, 'display', 'none')
           setCss(driftCanvas, 'display', 'none')
-          setCss(quickActionsEl, 'display', 'none')
-          hideGhostHint()
         } else {
           if (!prefs.frost) setCss(frostCanvas, 'display', 'none')
           if (!prefs.drift) setCss(driftCanvas, 'display', 'none')
-          if (prefs.quickActions === false) setCss(quickActionsEl, 'display', 'none')
-          if (prefs.ghostSuggest === false) hideGhostHint()
+        }
+        // 效率工具（快捷按钮 / 幽灵提示词）与粒子开关解耦，仅在安全模式或自身关闭时隐藏
+        if (prefs.safeMode === true || prefs.quickActions === false) {
+          setCss(quickActionsEl, 'display', 'none')
+        }
+        if (prefs.safeMode === true || prefs.ghostSuggest === false) {
+          cancelGhostFetch()
+          hideGhostHint()
         }
       }
 
@@ -3811,6 +3835,49 @@ ${typoCss}
       let perfAccum = 0
       let perfFrames = 0
 
+      function syncQuickActionsDock(prefs, visible, rect) {
+        syncQuickActionButtons(prefs)
+        if (prefs.safeMode !== true && prefs.quickActions !== false && visible && rect) {
+          const rightRoom = viewW - (rect.left + rect.width)
+          const btnCount = quickActionsEl.children ? quickActionsEl.children.length : 2
+          const stackH = Math.max(32, btnCount * 30)
+          if (rightRoom >= 86) {
+            quickActionsEl.removeAttribute('data-dock')
+            setCss(quickActionsEl, 'left', `${Math.round(rect.left + rect.width + 10)}px`)
+            setCss(quickActionsEl, 'top', `${Math.round(rect.top + Math.max(0, (rect.height - stackH) / 2))}px`)
+          } else {
+            quickActionsEl.setAttribute('data-dock', 'top')
+            const estW = Math.min(rect.width, Math.max(142, btnCount * 76))
+            setCss(quickActionsEl, 'left', `${Math.max(8, Math.round(rect.left + rect.width - estW))}px`)
+            setCss(quickActionsEl, 'top', `${Math.max(8, Math.round(rect.top - 34))}px`)
+          }
+          setCss(quickActionsEl, 'display', 'flex')
+        } else {
+          setCss(quickActionsEl, 'display', 'none')
+        }
+      }
+
+      function syncEfficiencyTools(prefs, now) {
+        if (prefs.safeMode === true || (prefs.quickActions === false && prefs.ghostSuggest === false)) {
+          setCss(quickActionsEl, 'display', 'none')
+          cancelGhostFetch()
+          hideGhostHint()
+          return
+        }
+        if (now - lastBoxScan < 220) return
+        lastBoxScan = now
+        if (now - lastDarkCheck > 600) {
+          lastDarkCheck = now
+          cachedDark = isDarkMode()
+        }
+        const box = findComposerBox()
+        const rect = box ? box.getBoundingClientRect() : null
+        const visible = Boolean(box && rect && isComposerVisible(box, rect))
+        if (visible) cachedBoxEl = box
+        syncQuickActionsDock(prefs, visible, rect)
+        syncGhostHint(prefs, box, visible, now, cachedDark)
+      }
+
       function tick(now) {
         if (disposed) return
         try {
@@ -3819,7 +3886,12 @@ ${typoCss}
           if (paused) {
             // 关闭 / 安全模式 / 后台页：不再维持 60 FPS，并释放画布显存与缓存
             releaseCanvases()
-            syncVisibility(livePrefs, resolveEffectiveTheme(livePrefs.theme))
+            const themeId = resolveEffectiveTheme(livePrefs.theme)
+            syncVisibility(livePrefs, themeId)
+            // 仅关闭粒子特效（非安全模式、非后台页）时，快捷按钮与幽灵提示词仍独立工作
+            if (!document.hidden && livePrefs.safeMode !== true) {
+              syncEfficiencyTools(livePrefs, now)
+            }
             // 空转 rAF 不绘制、不算帧；后台页由 Chromium 自身暂停 rAF，恢复时立刻续上
             rafId = requestAnimationFrame(tick)
             diag.paused = true
@@ -3993,21 +4065,7 @@ ${typoCss}
             } else {
               setCss(driftCanvas, 'display', 'none')
             }
-            if (prefs.quickActions !== false) {
-              const rightRoom = viewW - (rect.left + rect.width)
-              if (rightRoom >= 86) {
-                quickActionsEl.removeAttribute('data-dock')
-                setCss(quickActionsEl, 'left', `${Math.round(rect.left + rect.width + 10)}px`)
-                setCss(quickActionsEl, 'top', `${Math.round(rect.top + Math.max(0, (rect.height - 62) / 2))}px`)
-              } else {
-                quickActionsEl.setAttribute('data-dock', 'top')
-                setCss(quickActionsEl, 'left', `${Math.max(8, Math.round(rect.left + rect.width - 142))}px`)
-                setCss(quickActionsEl, 'top', `${Math.max(8, Math.round(rect.top - 34))}px`)
-              }
-              setCss(quickActionsEl, 'display', 'flex')
-            } else {
-              setCss(quickActionsEl, 'display', 'none')
-            }
+            syncQuickActionsDock(prefs, true, rect)
           } else {
             if (cachedBoxEl) {
               cachedBoxEl.classList?.remove('dsh-season-composer')
@@ -4776,8 +4834,28 @@ ${typoCss}
             ),
           ) : null,
         ),
-        toggle('quickActions', '快捷推进按钮（开始 / 继续）', '输入框旁一键填入并发送，推进任务免打字'),
-        toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '空输入框显示半透明建议：Tab 补全 · Enter 发送 · → 切换 · Esc 隐藏'),
+        h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' } },
+            h('div', null,
+              h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '快捷推进按钮（关闭特效仍可用）'),
+              h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '输入框旁一键填入并发送，推进任务免打字'),
+            ),
+            h('input', {
+              type: 'checkbox',
+              checked: !!prefs.quickActions,
+              onChange: e => updatePrefs({ ...prefs, quickActions: e.target.checked }),
+              style: { width: '16px', height: '16px', cursor: 'pointer', flex: '0 0 auto' },
+            }),
+          ),
+          prefs.quickActions ? h('input', {
+            type: 'text',
+            value: prefs.quickPhrases != null ? prefs.quickPhrases : '开始, 继续',
+            placeholder: '用逗号分隔最多 5 条短语，例如：开始, 继续, 跑测试并提交',
+            onChange: e => updatePrefs({ ...prefs, quickPhrases: e.target.value }),
+            style: { width: '100%', padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px', boxSizing: 'border-box' },
+          }) : null,
+        ),
+        toggle('ghostSuggest', '任务结束后幽灵提示词（OMP 风格）', '空输入框显示半透明建议：Tab 补全 · Enter 发送 · → 切换 · Esc 隐藏（关闭特效仍可用）'),
 
         // ── 折叠：高级外观与特效微调 ──
         h('details', { style: detailsStyle },
@@ -5071,6 +5149,7 @@ ${typoCss}
     /** Composer-dock pill: live occupancy, threshold marker, auto toggle, one-click compact. */
     function ContextDockPanel(props) {
       const sessionId = props && props.sessionId ? String(props.sessionId) : ''
+      if (sessionId) activeSessionId = sessionId
       // 会话作用域插槽总会注入 useProjection，且该引用在挂载期内不变：
       // 这里的条件调用不会改变 hooks 顺序。
       const project = props && typeof props.useProjection === 'function' ? props.useProjection : null

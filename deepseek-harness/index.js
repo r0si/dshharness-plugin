@@ -95,6 +95,86 @@ function parseSuggestions(raw) {
   return [...new Set(lines)].slice(0, 3)
 }
 
+function extractTextContent(content) {
+  if (typeof content === 'string') return content.trim()
+  if (Array.isArray(content)) {
+    const parts = []
+    for (const block of content) {
+      if (!block) continue
+      if (typeof block === 'string') { parts.push(block); continue }
+      if (block.type === 'text' && typeof block.text === 'string') { parts.push(block.text); continue }
+      if (typeof block.content === 'string') parts.push(block.content)
+    }
+    return parts.join('\n').trim()
+  }
+  if (content && typeof content === 'object' && typeof content.text === 'string') {
+    return content.text.trim()
+  }
+  return ''
+}
+
+function normalizeTurnEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null
+  if (entry.shadowed || entry.deleted) return null
+  const msg = entry.message && typeof entry.message === 'object' ? entry.message : entry
+  const rawRole = String(msg.role || entry.role || entry.kind || entry.type || '').toLowerCase()
+  const role = rawRole === 'user' || rawRole === 'human'
+    ? 'user'
+    : (rawRole === 'assistant' || rawRole === 'model' || rawRole === 'ai')
+      ? 'assistant'
+      : ''
+  if (!role) return null
+  const text = extractTextContent(msg.content ?? msg.text ?? entry.text ?? entry.payload?.content ?? entry.payload?.text)
+  if (!text) return null
+  return { role, text }
+}
+
+function readLiveSessionTurns(agentsSvc, sessionId) {
+  if (!agentsSvc || typeof agentsSvc.list !== 'function') return null
+  let agents = []
+  try { agents = agentsSvc.list() || [] } catch { return null }
+  if (!Array.isArray(agents) || agents.length === 0) return null
+
+  let target = null
+  if (sessionId) {
+    target = agents.find(a => a?.session && String(a.session.id) === String(sessionId)) || null
+  }
+  if (!target) {
+    target = agents.find(a => a?.session && !a.session.header?.origin) || agents[0]
+  }
+  if (!target) return null
+
+  const session = target.session
+  const sources = [
+    () => typeof session?.getMessages === 'function' ? session.getMessages() : null,
+    () => typeof session?.messages === 'function' ? session.messages() : session?.messages,
+    () => typeof session?.getEntries === 'function' ? session.getEntries() : null,
+    () => typeof session?.entries === 'function' ? session.entries() : session?.entries,
+    () => session?.history,
+    () => session?.events,
+    () => target.messages,
+    () => target.history,
+  ]
+
+  let rawList = null
+  for (const getter of sources) {
+    try {
+      const val = getter()
+      if (Array.isArray(val) && val.length > 0) { rawList = val; break }
+    } catch {}
+  }
+  if (!rawList) return null
+
+  const turns = []
+  for (const item of rawList) {
+    const norm = normalizeTurnEntry(item)
+    if (norm) turns.push(norm)
+  }
+  if (turns.length === 0) return null
+  const cwd = String(session?.header?.cwd || '').trim()
+  return { turns: turns.slice(-6), cwd }
+}
+
 // ── 插件冲突探测（只读） ────────────────────────────────────────────────────
 // 扫描 profile 里除本插件以外的 bundle，判断它们是否也在动界面：
 // 画布/动效、Shadow DOM、主题 token、注入样式、全局快捷键。
@@ -204,6 +284,7 @@ const contextRuntime = {
   state: new Map(),  // sessionId -> { lastAt, lastCompact, lastError, attempts }
   inflight: new Set(),
   compaction: null,  // 通过独立 ctx.inject(['compaction']) 延迟/动态接入
+  agents: null,      // 供 /api/beautify/suggest 直接读取真实会话消息
   lastTickAt: 0,
   lastTrigger: null,
   scheduling: false,
@@ -466,15 +547,20 @@ export function apply(ctx) {
           } catch {
             return Response.json({ ok: false, error: 'invalid JSON' }, { status: 400 })
           }
-          const turns = Array.isArray(body?.turns) ? body.turns : []
+          const sessionId = String(body?.sessionId || '').trim()
+          const liveSession = readLiveSessionTurns(contextRuntime.agents || scoped.agents, sessionId)
+          const domTurns = Array.isArray(body?.turns) ? body.turns : []
+          const turns = liveSession && liveSession.turns.length > 0 ? liveSession.turns : domTurns
+          const source = liveSession && liveSession.turns.length > 0 ? 'session' : 'dom'
           const transcript = turns
-            .slice(-4)
+            .slice(-6)
             .map(t => `${t?.role === 'user' ? '用户' : '助手'}: ${String(t?.text || '').trim().slice(0, 900)}`)
             .filter(Boolean)
             .join('\n\n')
           if (transcript.length < 4) {
             return Response.json({ ok: false, error: 'empty context' }, { status: 400 })
           }
+          const cwdHint = liveSession && liveSession.cwd ? `当前工作目录：${liveSession.cwd}\n\n` : ''
 
           const target = await resolveTargetModel(scoped, body?.model)
           if (!target) {
@@ -494,7 +580,7 @@ export function apply(ctx) {
               system: SUGGEST_SYSTEM,
               messages: [{
                 role: 'user',
-                content: [{ type: 'text', text: `最近对话：\n${transcript}\n\n请预测用户下一句最可能发出的 1~3 条简短指令：` }],
+                content: [{ type: 'text', text: `${cwdHint}最近对话：\n${transcript}\n\n请预测用户下一句最可能发出的 1~3 条简短指令：` }],
               }],
               tools: [],
               reasoningEffort: 'low',
@@ -511,6 +597,7 @@ export function apply(ctx) {
             return Response.json({
               ok: suggestions.length > 0,
               suggestions,
+              source,
               model: `${target.provider}/${target.model}`,
             })
           } catch (err) {
@@ -558,11 +645,13 @@ export function apply(ctx) {
     void loadContextConfig()
 
     scoped.effect(() => {
+      contextRuntime.agents = scoped.agents || null
       contextRuntime.scheduling = true
       const timer = setInterval(() => { void autoCompactTick(scoped).catch(() => {}) }, CONTEXT_TICK_MS)
       return () => {
         clearInterval(timer)
         contextRuntime.scheduling = false
+        if (contextRuntime.agents === scoped.agents) contextRuntime.agents = null
       }
     }, 'beautify: 上下文自动压缩调度')
 
