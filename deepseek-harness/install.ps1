@@ -1,7 +1,8 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
-$pkgName = "dsh-seasonal-themes"
-$legacyPkgName = "dsh-antigravity-snow"
+$pkgName = "dsh-beautify"
+# 旧包名：安装时一并清理，避免新旧两份插件同时生效
+$legacyPkgNames = @("dsh-seasonal-themes", "dsh-antigravity-snow")
 $profileDir = Join-Path $env:USERPROFILE ".dsh\profiles\desktop"
 $pkgJsonPath = Join-Path $profileDir "package.json"
 if (-not (Test-Path $pkgJsonPath)) {
@@ -19,17 +20,17 @@ foreach ($f in @("package.json", "cordis.patch.yml", "index.js", "client.js", "u
 }
 
 $json = Get-Content $pkgJsonPath -Raw | ConvertFrom-Json
-$bundles = @($json.dsh.profile.bundles | Where-Object { $_ -ne $legacyPkgName })
-if ($bundles -notcontains $pkgName) {
-    $bundles += $pkgName
-}
+$bundles = @($json.dsh.profile.bundles | Where-Object { $_ -ne $pkgName -and $legacyPkgNames -notcontains $_ })
+$bundles += $pkgName
 $json.dsh.profile.bundles = $bundles
 
 if (-not $json.dependencies) {
     $json | Add-Member -NotePropertyName "dependencies" -NotePropertyValue ([pscustomobject]@{})
 }
-if ($json.dependencies.PSObject.Properties.Name -contains $legacyPkgName) {
-    $json.dependencies.PSObject.Properties.Remove($legacyPkgName)
+foreach ($legacy in $legacyPkgNames) {
+    if ($json.dependencies.PSObject.Properties.Name -contains $legacy) {
+        $json.dependencies.PSObject.Properties.Remove($legacy)
+    }
 }
 $fileSpec = "file:" + ($pluginDst -replace "\\", "/")
 $json.dependencies | Add-Member -NotePropertyName $pkgName -NotePropertyValue $fileSpec -Force
@@ -37,10 +38,13 @@ $json.dependencies | Add-Member -NotePropertyName $pkgName -NotePropertyValue $f
 $outJson = ($json | ConvertTo-Json -Depth 32) + "`n"
 [System.IO.File]::WriteAllText($pkgJsonPath, $outJson, [System.Text.UTF8Encoding]::new($false))
 
-$legacyDst = Join-Path $profileDir ("node_modules\" + $legacyPkgName)
-if (Test-Path $legacyDst) {
-    Remove-Item $legacyDst -Recurse -Force
+foreach ($legacy in $legacyPkgNames) {
+    $legacyDst = Join-Path $profileDir ("node_modules\" + $legacy)
+    if (Test-Path $legacyDst) {
+        Remove-Item $legacyDst -Recurse -Force
+        Write-Host "Removed legacy $legacy"
+    }
 }
 
 Write-Host "Installed $pkgName into $profileDir"
-Write-Host "Restart DeepSeek Harness to enable the plugin (Settings -> ✨ 季节特效, or Ctrl+Shift+S)."
+Write-Host "Restart DeepSeek Harness to enable the plugin (Settings -> season effects, or Ctrl+Shift+S)."

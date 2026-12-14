@@ -1,8 +1,8 @@
 {
-  "name": "dsh-seasonal-themes",
-  "version": "2.7.0",
+  "name": "dsh-beautify",
+  "version": "2.14.2",
   "type": "module",
-  "description": "Independent seasonal & holiday ambient themes plugin for DeepSeek Harness — 60 FPS Canvas 2D particles with cached sprite rendering, composer corner decorations, UI accent tinting, reasoning-effort slider, starfield & aurora layers, ambient backdrop (fog, bokeh, moonlight, clouds, fireworks, distant lightning), burst events (avalanche, petal storm, squall, ember surge), pointer interaction, startup greeting, and built-in Settings panel.",
+  "description": "Independent seasonal & holiday ambient themes plugin for DeepSeek Harness — 60 FPS Canvas 2D particles with cached sprite rendering, composer corner decorations, UI accent tinting, starfield & aurora layers, ambient backdrop (fog, bokeh, moonlight, clouds, fireworks, distant lightning), burst events (avalanche, petal storm, squall, ember surge), pointer interaction, startup greeting, and built-in Settings panel.",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
@@ -17,7 +17,9 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node test/smoke.mjs",
+    "test": "node test/smoke.mjs && node test/autocompact.mjs",
+    "test:context": "node test/autocompact.mjs",
+    "perf": "node test/perf.mjs",
     "preview": "pwsh -File test/render.ps1"
   },
   "keywords": [
@@ -27,7 +29,8 @@
     "themes",
     "seasonal",
     "holiday",
-    "ambient"
+    "ambient",
+    "beautify"
   ],
   "dsh": {
     "bundle": {

@@ -1,0 +1,231 @@
+/**
+ * Host-half tests for the auto-compact threshold feature (no DSH runtime needed).
+ *
+ * Builds a fake Cordis context carrying the services the feature touches
+ * (`connection`, `agents`, `tokenMeter`, `compaction`), runs `apply()` from
+ * index.js, then drives the scheduler and the three routes:
+ *
+ *   · threshold trigger, idle-only, subagent skip, cooldown, busy retry
+ *   · config validation/clamping plus on-disk persistence
+ *   · manual compaction and its failure codes
+ *
+ * Usage: node test/autocompact.mjs
+ */
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const failures = []
+const notes = []
+function check(cond, msg) {
+  if (cond) notes.push(`ok   ${msg}`)
+  else failures.push(msg)
+}
+
+// ── Isolate the on-disk config store ──────────────────────────────────────
+const home = await mkdtemp(join(tmpdir(), 'dsh-beautify-ctx-'))
+process.env.USERPROFILE = home
+process.env.HOME = home
+process.env.DSH_BEAUTIFY_CONTEXT_TICK_MS = '15'
+
+const host = await import(`../index.js?test=${Date.now()}`)
+
+// ── Fake agents / sessions ────────────────────────────────────────────────
+const mkSession = (id, origin = null) => ({ id, header: { origin, cwd: 'C:/work' } })
+
+const sessions = {
+  root: mkSession('session-root'),
+  running: mkSession('session-running'),
+  child: mkSession('session-child', 'subagent'),
+  late: mkSession('session-late'),
+}
+const pressure = new Map([
+  ['session-root', { pressureTokens: 90_000, contextWindow: 100_000 }],
+  ['session-running', { pressureTokens: 95_000, contextWindow: 100_000 }],
+  ['session-child', { pressureTokens: 96_000, contextWindow: 100_000 }],
+  ['session-late', { pressureTokens: 20_000, contextWindow: 100_000 }],
+])
+const openTurns = new Set()
+
+const calls = []
+let compactBehaviour = 'ok'
+
+const routes = new Map()
+const disposers = []
+
+const scope = {
+  effect(fn) {
+    const disposer = fn()
+    if (typeof disposer === 'function') disposers.push(disposer)
+  },
+  agents: {
+    list: () => Object.values(sessions).map(session => ({ session })),
+    turnBoundaryOf: session => ({ openTurnStartSeq: openTurns.has(String(session.id)) ? 3 : null }),
+  },
+  tokenMeter: {
+    contextPressure: session => pressure.get(String(session.id)) || {},
+  },
+  compaction: {
+    async compactNow(agent, signal) {
+      const id = String(agent.session.id)
+      calls.push({ id, aborted: signal?.aborted === true })
+      if (compactBehaviour === 'busy') {
+        const error = new Error('busy')
+        error.code = 'busy'
+        throw error
+      }
+      if (compactBehaviour === 'null') return null
+      return { shadowedSeqs: [1, 2, 3], shadowedTokenCount: 40_000, summarySeq: 4 }
+    },
+  },
+  connection: {
+    fetch: {
+      register(route) {
+        routes.set(route.path, route)
+        return () => { routes.delete(route.path) }
+      },
+    },
+  },
+}
+
+const ctx = {
+  inject(names, callback) {
+    if (names.some(name => !scope[name])) return
+    callback(scope)
+  },
+  effect(fn) {
+    const disposer = fn()
+    if (typeof disposer === 'function') disposers.push(disposer)
+  },
+}
+
+host.apply(ctx)
+
+check(routes.has('/api/beautify/context'), 'route /api/beautify/context registered')
+check(routes.has('/api/beautify/context/config'), 'route /api/beautify/context/config registered')
+check(routes.has('/api/beautify/context/compact'), 'route /api/beautify/context/compact registered')
+
+// ── Route helpers ─────────────────────────────────────────────────────────
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function getState(query = '') {
+  const route = routes.get('/api/beautify/context')
+  const response = await route.fetch(new Request(`http://local/api/beautify/context${query}`))
+  return response.json()
+}
+async function postConfig(body) {
+  const route = routes.get('/api/beautify/context/config')
+  const response = await route.fetch(new Request('http://local/api/beautify/context/config', {
+    method: 'POST', body: JSON.stringify(body),
+  }))
+  return { status: response.status, body: await response.json() }
+}
+async function postCompact(sessionId) {
+  const route = routes.get('/api/beautify/context/compact')
+  const response = await route.fetch(new Request('http://local/api/beautify/context/compact', {
+    method: 'POST', body: JSON.stringify({ sessionId }),
+  }))
+  return { status: response.status, body: await response.json() }
+}
+
+// ── Snapshot shape ────────────────────────────────────────────────────────
+let state = await getState()
+check(state.ok === true, 'state snapshot answers ok')
+check(state.sessions.length === 4, `snapshot lists every live session (${state.sessions.length})`)
+const rootRow = state.sessions.find(row => row.id === 'session-root')
+check(rootRow && rootRow.ratio === 0.9 && rootRow.used === 90_000, 'snapshot carries pressure ratio and tokens')
+check(state.config.enabled === false, 'auto compaction is off until the user enables it')
+check(state.engine.compactionAvailable === true, 'engine reports the compaction seam as available')
+
+// ── Config route: clamping + persistence ──────────────────────────────────
+let saved = await postConfig({ enabled: false, threshold: 3.2, cooldownSec: 1, minTokens: -5 })
+check(saved.body.ok === true && saved.body.config.threshold === 0.98, 'threshold clamps to 0.98')
+check(saved.body.config.cooldownSec === 20, 'cooldown clamps to 20s')
+check(saved.body.config.minTokens === 0, 'minTokens clamps to 0')
+saved = await postConfig({ threshold: 0.5 })
+check(saved.body.config.enabled === false && saved.body.config.threshold === 0.5, 'partial config keeps untouched fields')
+check(saved.body.config.showDock === true, 'showDock defaults to true')
+saved = await postConfig({ showDock: false })
+check(saved.body.config.showDock === false, 'showDock can be toggled off')
+await postConfig({ showDock: true })
+
+await wait(40)
+const configFile = join(home, '.dsh', 'dsh-beautify', 'context.json')
+const storedJson = JSON.parse(await readFile(configFile, 'utf8'))
+check(storedJson.threshold === 0.5 && storedJson.enabled === false, 'config persists to the host-side JSON store')
+
+// ── Scheduler: disabled means hands off ───────────────────────────────────
+calls.length = 0
+await wait(70)
+check(calls.length === 0, 'scheduler does nothing while auto compaction is off')
+
+// ── Scheduler: threshold, idle-only, subagent skip ────────────────────────
+openTurns.add('session-running')
+calls.length = 0
+await postConfig({ enabled: true, threshold: 0.5, cooldownSec: 20, minTokens: 0 })
+await wait(90)
+check(calls.some(call => call.id === 'session-root'), 'scheduler compacts the root session above threshold')
+check(!calls.some(call => call.id === 'session-running'), 'scheduler skips a session with an open turn')
+check(!calls.some(call => call.id === 'session-child'), 'scheduler skips subagent sessions')
+check(!calls.some(call => call.id === 'session-late'), 'scheduler ignores a session below its own threshold')
+
+state = await getState()
+const rootAfter = state.sessions.find(row => row.id === 'session-root')
+check(Boolean(rootAfter && rootAfter.attempts >= 1 && rootAfter.lastCompact), 'snapshot records the compaction outcome')
+
+// ── Cooldown blocks an immediate second run ───────────────────────────────
+calls.length = 0
+await wait(90)
+check(!calls.some(call => call.id === 'session-root'), 'cooldown prevents repeated compaction of the same session')
+openTurns.delete('session-running')
+
+// ── busy does not consume the cooldown (fresh session, no history) ────────
+pressure.set('session-late', { pressureTokens: 97_000, contextWindow: 100_000 })
+compactBehaviour = 'busy'
+calls.length = 0
+await wait(90)
+const firstBusy = calls.filter(call => call.id === 'session-late').length
+check(firstBusy > 0, 'a session without cooldown history is compacted immediately')
+await wait(90)
+check(
+  calls.filter(call => call.id === 'session-late').length > firstBusy,
+  'busy compaction is retried by the next tick',
+)
+const busyRow = (await getState()).sessions.find(row => row.id === 'session-late')
+check(Boolean(busyRow && busyRow.lastError === 'busy'), 'snapshot surfaces the busy failure code')
+compactBehaviour = 'ok'
+
+// ── Manual compaction route ───────────────────────────────────────────────
+await postConfig({ enabled: false })
+const manual = await postCompact('session-root')
+check(manual.status === 200 && manual.body.ok === true, 'manual compact succeeds on a live session')
+check(Boolean(manual.body.compact && manual.body.compact.shadowed === 3), 'manual compact reports the shadowed item count')
+
+// Returning null (nothing to compact) should not wipe previous lastCompact history
+compactBehaviour = 'null'
+const noop = await postCompact('session-root')
+check(noop.status === 200 && noop.body.ok === true && noop.body.compact === null, 'nothing-to-compact returns ok with compact=null')
+const rootAfterNoop = (await getState()).sessions.find(row => row.id === 'session-root')
+check(Boolean(rootAfterNoop && rootAfterNoop.lastCompact && rootAfterNoop.lastCompact.shadowed === 3), 'null compact preserves previous lastCompact record')
+compactBehaviour = 'ok'
+
+const missing = await postCompact('session-nope')
+check(missing.status === 409 && missing.body.error === 'session-not-live', 'unknown session id fails with session-not-live')
+
+const badJsonRoute = routes.get('/api/beautify/context/config')
+const badJson = await badJsonRoute.fetch(new Request('http://local/api/beautify/context/config', { method: 'POST', body: 'not-json' }))
+check(badJson.status === 400, 'invalid JSON body is rejected')
+
+// ── Dispose removes the scheduler and routes ──────────────────────────────
+for (const dispose of disposers) dispose()
+check(routes.size === 0, 'disposing the plugin unregisters every route')
+
+await rm(home, { recursive: true, force: true })
+
+if (failures.length) {
+  console.error(`FAIL (${failures.length})`)
+  for (const failure of failures) console.error('  ✗ ' + failure)
+  process.exit(1)
+}
+console.log(`PASS (${notes.length} checks)`)
+process.exit(0)

@@ -87,15 +87,103 @@
 
 <script>
   // ── Minimal React + Cordis loader stubs so client.js can boot standalone ──
-  const h = (type, props, ...children) => ({ type, props: props || {}, children })
+  const h = (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter(c => c != null && c !== false) })
+
+  // tiny hook runtime: enough to mount one function component with useState/useEffect/useRef
+  const __rt = { hooks: [], index: 0, effects: [], root: null, component: null, props: {}, pending: false }
+  const __useState = initial => {
+    const i = __rt.index++
+    if (!__rt.hooks[i]) __rt.hooks[i] = { value: typeof initial === 'function' ? initial() : initial }
+    const slot = __rt.hooks[i]
+    return [slot.value, next => {
+      slot.value = typeof next === 'function' ? next(slot.value) : next
+      __rt.schedule()
+    }]
+  }
+  const __useRef = initial => {
+    const i = __rt.index++
+    if (!__rt.hooks[i]) __rt.hooks[i] = { ref: { current: initial } }
+    return __rt.hooks[i].ref
+  }
+  const __useEffect = (fn, deps) => {
+    const i = __rt.index++
+    const prev = __rt.hooks[i]
+    const same = prev && prev.deps && deps && prev.deps.length === deps.length && deps.every((d, k) => Object.is(d, prev.deps[k]))
+    if (!same) __rt.effects.push({ i, fn, deps })
+  }
+
   const React = {
     createElement: h,
-    useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
-    useEffect: () => {},
-    useRef: v => ({ current: v }),
+    useState: __useState,
+    useEffect: __useEffect,
+    useRef: __useRef,
     useMemo: fn => fn(),
     useCallback: fn => fn,
   }
+
+  function __renderNode(vnode, parent, index) {
+    if (vnode == null || vnode === false) return
+    if (typeof vnode === 'string' || typeof vnode === 'number') {
+      const text = String(vnode)
+      const existing = parent.childNodes[index]
+      if (existing && existing.nodeType === 3) { if (existing.nodeValue !== text) existing.nodeValue = text }
+      else {
+        const node = document.createTextNode(text)
+        if (existing) parent.replaceChild(node, existing); else parent.appendChild(node)
+      }
+      return
+    }
+    if (Array.isArray(vnode)) { vnode.forEach((v, i) => __renderNode(v, parent, i)); return }
+    if (typeof vnode.type === 'function') { __renderNode(vnode.type(vnode.props || {}), parent, index); return }
+    const tag = String(vnode.type).toLowerCase()
+    let el = parent.childNodes[index]
+    if (!el || el.nodeType !== 1 || el.tagName.toLowerCase() !== tag) {
+      const fresh = document.createElement(vnode.type)
+      if (el) parent.replaceChild(fresh, el); else parent.appendChild(fresh)
+      el = fresh
+    }
+    const props = vnode.props || {}
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'children' || k === 'key') continue
+      if (k === 'ref') { if (typeof v === 'function') v(el); else if (v && typeof v === 'object') v.current = el; continue }
+      if (k === 'className') el.className = v
+      else if (k === 'style' && v && typeof v === 'object') Object.assign(el.style, v)
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v)
+      else if (v !== false && v != null) el.setAttribute(k, v)
+    }
+    // NOTE: children are reconciled by index and never removed, so DOM that a
+    // component appended imperatively (the slider) survives a re-render.
+    ;(vnode.children || []).forEach((child, i) => __renderNode(child, el, i))
+  }
+
+  __rt.schedule = () => {
+    if (__rt.pending) return
+    __rt.pending = true
+    setTimeout(() => { __rt.pending = false; __rt.render() }, 0)
+  }
+  __rt.render = () => {
+    if (!__rt.root || !__rt.component) return
+    __rt.index = 0
+    __rt.effects = []
+    __renderNode(__rt.component(__rt.props), __rt.root, 0)
+    for (const eff of __rt.effects) {
+      const slot = __rt.hooks[eff.i] || (__rt.hooks[eff.i] = {})
+      if (typeof slot.cleanup === 'function') { try { slot.cleanup() } catch {} }
+      let cleanup = null
+      try { cleanup = eff.fn() } catch (err) { console.warn('effect failed', err) }
+      slot.cleanup = typeof cleanup === 'function' ? cleanup : null
+      slot.deps = eff.deps
+    }
+  }
+  __rt.mount = (component, props, root) => {
+    __rt.component = component
+    __rt.props = props || {}
+    __rt.root = root
+    __rt.hooks = []
+    __rt.render()
+  }
+  window.__miniReact = __rt
+
   window.__ModuleLoader__ = {
     load({ id, factory }) {
       window.__plugin = { id, mod: factory(name => (name === 'react' ? React : (() => ({})))) }
@@ -129,7 +217,6 @@
   }))
 </script>
 <script>
-  // ?src= lets the harness render an alternate build (e.g. the previous release)
   const __src = new URLSearchParams(location.search).get('src')
   document.write('<script src="' + (__src || '../client.js') + '"><\/script>')
 </script>
@@ -165,13 +252,77 @@
   }
 </script>
 <script>
+  // ── 官方 theme 服务替身：记录 overrideTokens 调用，用于验证 token 桥接 ──
+  window.__fakeTheme = {
+    calls: [],
+    disposed: 0,
+    getTheme() { return { preference: 'dark', active: { id: 'dark', colorScheme: 'dark', tokens: {} } } },
+    overrideTokens(source, tokens) {
+      const invalid = Object.entries(tokens).filter(([, v]) => !v || typeof v !== 'object' || typeof v.light !== 'string' || typeof v.dark !== 'string')
+      this.calls.push({ source, names: Object.keys(tokens), invalid: invalid.map(([k]) => k), sample: tokens[Object.keys(tokens)[0]] })
+      return () => { this.disposed++ }
+    },
+  }
   const ctx = {
     effect(fn) { const d = fn(); (window.__disposers = window.__disposers || []).push(d) },
     slots: {
       inject(name, cb) { if (typeof cb === 'function') cb() },
-      register(info, render) { (window.__sections = window.__sections || []).push({ info, render }) },
+      register(info, render) {
+        (window.__sections = window.__sections || []).push({ info, render })
+        if (info && info.name === 'conversation.input.right') {
+          window.__seatRender = render
+          window.__seatInfo = info
+        }
+      },
+    },
+    // model selection stub so the effort seat can be exercised outside the real app
+    modelDirectories: {
+      directoryFor() {
+        if (!window.__fakeModel) {
+          const state = {
+            current: { provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'medium' },
+            status: 'ready',
+            groups: [{
+              id: 'deepseek',
+              models: [{
+                id: 'deepseek-reasoner',
+                reasoning: { defaultEffort: 'medium', efforts: [{ id: 'low', name: '低' }, { id: 'medium', name: '中' }, { id: 'high', name: '高' }] },
+              }],
+            }],
+            pending: null,
+            error: null,
+          }
+          const subs = new Set()
+          window.__fakeModel = {
+            selectCalls: [],
+            store: {
+              getSnapshot: () => state,
+              subscribe: fn => { subs.add(fn); return () => subs.delete(fn) },
+            },
+            select(sel) {
+              window.__fakeModel.selectCalls.push(sel)
+              state.current = { ...state.current, ...sel }
+              for (const fn of subs) fn()
+              return Promise.resolve({ ok: true, value: undefined })
+            },
+          }
+        }
+        return window.__fakeModel
+      },
+    },
+    inject(deps, cb) {
+      if (typeof cb === 'function') {
+        cb({
+          slots: window.__ctxSlotsRef || ctx.slots,
+          modelDirectories: ctx.modelDirectories,
+          theme: window.__fakeTheme,
+          on: (event, fn) => { (window.__themeListeners = window.__themeListeners || []).push({ event, fn }); return () => {} },
+        })
+      }
+      return { dispose() {} }
     },
   }
+  window.__ctxSlotsRef = ctx.slots
   window.__plugin.mod.apply(ctx)
   window.__ready = true
   // fake segmented control behaves like the real one: clicking a level moves the active state
@@ -265,6 +416,51 @@
       el.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.55, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
       el.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.78, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
     }, 1200)
+  }
+  if (params.get('tokens') === '1') {
+    setTimeout(() => {
+      const t = window.__fakeTheme
+      const pre = document.createElement('pre')
+      pre.id = 'tokens'
+      const last = t.calls[t.calls.length - 1]
+      pre.textContent = `calls=${t.calls.length} disposed=${t.disposed}`
+        + (last ? ` source=${last.source} names=${last.names.length} invalid=${last.invalid.length ? last.invalid.join(',') : 'none'} sample=${JSON.stringify(last.sample)}` : ' none')
+        + ` reflect=${JSON.stringify(window.__dshSeasonDiag ? { themeTokens: window.__dshSeasonDiag.themeTokens } : null)}`
+      document.body.appendChild(pre)
+    }, 2200)
+  }
+  if (params.get('seat') === '1') {
+    setTimeout(() => {
+      const render = window.__seatRender
+      const info = window.__seatInfo
+      const pre = document.createElement('pre')
+      pre.id = 'seat'
+      if (!render || !info) { pre.textContent = 'seat not registered'; document.body.appendChild(pre); return }
+      const host = document.createElement('div')
+      host.id = 'seatHost'
+      host.style.cssText = 'display:inline-flex;align-items:center;margin-left:8px'
+      document.getElementById('toolbar').appendChild(host)
+      const component = render()
+      const props = typeof info.inject === 'function' ? info.inject('session-preview') : {}
+      __miniReact.mount(component, props, host)
+      const slider = host.querySelector('.dsh-effort-slider')
+      const moteCount = slider ? slider.querySelectorAll('.dsh-effort-mote').length : 0
+      const width = slider ? Math.round(slider.getBoundingClientRect().width) : 0
+      let drag = 'n/a'
+      if (slider && params.get('seatdrag') === '1') {
+        const r = slider.getBoundingClientRect()
+        const ev = (type, x) => slider.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }))
+        ev('pointerdown', r.left + r.width * 0.8)
+        ev('pointermove', r.right - 3)
+        ev('pointerup', r.right - 3)
+        const calls = (window.__fakeModel && window.__fakeModel.selectCalls) || []
+        const sparks = slider.querySelectorAll('.dsh-effort-spark').length
+        const embers = slider.querySelectorAll('.dsh-effort-ember').length
+        drag = `selectCalls=${calls.length} sparks=${sparks} embers=${embers} last=${calls.length ? JSON.stringify(calls[calls.length - 1]) : 'none'} current=${window.__fakeModel ? JSON.stringify(window.__fakeModel.store.getSnapshot().current) : 'n/a'}`
+      }
+      pre.textContent = `seatMounted=${!!slider} width=${width} motes=${moteCount} ticks=${slider ? slider.querySelectorAll('.dsh-effort-tick').length : 0} value=${slider ? slider.getAttribute('aria-valuenow') : 'n/a'} ${drag}`
+      document.body.appendChild(pre)
+    }, 1500)
   }
   if (params.get('slidertest') === '1') {
     setTimeout(() => {

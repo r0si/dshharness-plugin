@@ -1,4 +1,4 @@
-# dsh-seasonal-themes (`dshharness-plugin`)
+# dsh-beautify (`dshharness-plugin`)
 
 An independent native **DeepSeek Harness** (`dshharness`) Cordis plugin that combines **native full-UI theming (`ctx.theme.overrideTokens` + `--dsw-alias-*`)**, **13 seasonal & holiday ambient themes with scenic silhouette backdrops**, **custom wallpapers**, **frosted glassmorphism**, **Claude/Codex-style thinking-level slider**, **quick Start/Continue composer actions**, **aurora startup reveal**, and **daily auto-update notifications** — with zero `app.asar` patching required.
 
@@ -36,10 +36,16 @@ An independent native **DeepSeek Harness** (`dshharness`) Cordis plugin that com
 
 ### 3. Interactive UX Enhancements / 交互与效率增强
 - 🌌 **极光幕布启动揭幕**：启动时播放纯视觉磨砂极光幕布与中心主题粒子迸发（无文字打扰，点击可跳过，设置页支持一键预览）。
-- 🎚️ **极简思考/推理等级滑杆（仿 Claude / Codex 风格）**：不动原生菜单外框，点开思考等级后替换为无边框 4px 细轨滑杆 + 逐档可点击短标签，拖动时连续变色、带柔和能量拖尾与星屑，松手直接触发原生选项生效。
+
 - ▶️ **快捷推进按钮（`▶ 开始` / `⏭ 继续`）**：紧邻输入框停靠（宽屏右侧、窄屏右上角，被弹窗遮挡自动隐藏），点击一键填入并发送，推进任务无需反复打字。
 - 🌨️ **突发特效 & 鼠标交互**：每隔 20–50 秒触发雪崩/花瓣暴风/骤雨/荧火升腾（`Ctrl+Shift+A` 或双击右下角按钮手动触发）；鼠标划过产生柔光与粒子微气流，点击触发双层主题形状涟漪。
 - 🔄 **自动检查更新**：默认每日启动后静默检查 GitHub 上的 `update.json`（仅读版本号与更新说明，不下载或执行任何远程代码），发现新版本时在右上角弹出主题色提示卡片。
+
+### 4. Auto-Compact Context / 上下文自动压缩（阈值可调）
+- ⚡ **阈值自动压缩**：在 `设置 → ✨ 季节特效 · 上下文` 页面底部拖动阈值（35%–98%），开启后由 **Host 侧每 4 秒巡检**活跃会话；占用超过阈值、会话空闲、冷却期已过时，调用与 `/compact` 同一条官方压缩链路（`ctx.compaction.compactNow`）把较早历史换成摘要节点，最近几轮原样保留。季节特效与压缩**共用同一个设置项**，不额外占一个入口。
+- 🧊 **输入框上方的压缩胶囊**：实时占用进度条 + 阈值刻度 + 百分比 + `自动 75%` 开关 +「压缩」按钮，一眼看清当前会话离阈值还有多远；占用超过阈值变黄、超过 92% 变红。
+- 🛡️ **四层防重**：进行中集合、每会话冷却（20–3600 秒）、`busy` 失败码不推进冷却自动重试、子智能体/侧对话默认跳过；正在生成的轮次绝不插手，压缩成功与否都会写回面板。
+- 💾 **配置存在 Host 侧**（`~/.dsh/dsh-beautify/context.json`），页面关掉调度照跑；DSH 自带的自动压缩（`compaction-basic`，默认 80% 窗口 / 64K headroom）保持原样，本插件只是在更低的阈值上先动手。
 
 ---
 
@@ -76,9 +82,12 @@ npx @deepseek-ai/dsh plugin add github:r0si/dshharness-plugin
 ## Develop / 开发与测试
 
 ```bash
-node deepseek-harness/test/smoke.mjs          # 无浏览器冒烟测试（21 项断言：全主题渲染、原生 Token、滑杆、快捷按钮、清理）
+node deepseek-harness/test/smoke.mjs          # 无浏览器冒烟测试（24 项断言：全主题渲染、原生 Token、快捷按钮、清理、内存释放）
+node deepseek-harness/test/perf.mjs           # 每帧开销基准：ms/帧、绘制操作、渐变分配、DOM 写入（--json 输出原始数据）
 pwsh -File deepseek-harness/test/render.ps1   # 使用 headless Edge 渲染各主题预览到 test/out/*.png
 ```
+
+`test/dom-stub.mjs` 是 smoke 与 perf 共用的无浏览器 DOM/画布底座，两边跑同一个桩，断言与基准不会各说各话。
 
 ## License
 

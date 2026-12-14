@@ -1,4 +1,4 @@
 - insert:
-    - id: seasonal-themes
-      name: 'dsh-seasonal-themes'
+    - id: beautify
+      name: 'dsh-beautify'
       config: {}

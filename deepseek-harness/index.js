@@ -1,12 +1,25 @@
 /**
- * dsh-seasonal-themes — server half (DeepSeek Harness Cordis plugin).
+ * dsh-beautify — server half (DeepSeek Harness Cordis plugin).
  *
- * Registers an authenticated `/api/seasonal-themes/suggest` route bridged via
- * `connection.fetch.register` that calls `ctx.llm.stream` to generate concise,
- * context-aware OMP-style ghost prompt suggestions after each completed turn.
+ * Registers authenticated routes bridged via `connection.fetch.register`:
+ *   /api/beautify/suggest          — OMP-style ghost prompt suggestions (ctx.llm.stream)
+ *   /api/beautify/diagnostics      — read-only scan of the other profile bundles that
+ *                                    also touch the UI (theme/CSS/canvas/shortcuts),
+ *                                    modelled on agy-beautify's plugin conflict detector
+ *   /api/beautify/context          — context pressure per live session (ctx.tokenMeter)
+ *   /api/beautify/context/config   — read/write the auto-compact threshold
+ *   /api/beautify/context/compact  — condense one session now (ctx.compaction.compactNow)
+ *
+ * It also runs the auto-compact scheduler: when a live, idle session crosses the
+ * user's threshold it condenses history *before* the built-in compaction backend
+ * would, so long conversations keep their recent turns verbatim.
  */
 
-export const name = 'seasonal-themes'
+import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+
+export const name = 'beautify'
 
 const SUGGEST_SYSTEM = [
   '你是对话输入框的幽灵补全助手。根据最近几轮对话的实际内容，预测用户下一步最可能直接发送的 1 到 3 条简短指令。',
@@ -82,6 +95,360 @@ function parseSuggestions(raw) {
   return [...new Set(lines)].slice(0, 3)
 }
 
+// ── 插件冲突探测（只读） ────────────────────────────────────────────────────
+// 扫描 profile 里除本插件以外的 bundle，判断它们是否也在动界面：
+// 画布/动效、Shadow DOM、主题 token、注入样式、全局快捷键。
+const DIAG_CACHE_MS = 5 * 60 * 1000
+const diagCache = { at: 0, value: null }
+
+async function readJsonSafe(file) {
+  try { return JSON.parse(await readFile(file, 'utf8')) } catch { return null }
+}
+
+async function readTextSafe(file, limit = 2_500_000) {
+  try {
+    const info = await stat(file)
+    if (info.size > limit) return ''
+    return await readFile(file, 'utf8')
+  } catch { return '' }
+}
+
+function fingerprintUiPlugin(text) {
+  if (!text) return []
+  // 强信号：只有真的注入 DOM / 接管主题 token 才会命中
+  const strong = []
+  if (/attachShadow\s*\(/.test(text)) strong.push('Shadow DOM')
+  if (/overrideTokens\s*\(/.test(text)) strong.push('主题 token 覆盖')
+  if (/createElement\(\s*['"`]canvas/.test(text)) strong.push('画布叠加')
+  // 弱信号：常见写法，单独命中不算冲突，需要两条以上
+  const weak = []
+  if (/document\.head\.appendChild\s*\(/.test(text)) weak.push('注入样式')
+  if (/--dsw-[a-z0-9-]+\s*:/.test(text)) weak.push('定义 --dsw-* 变量')
+  if (/addEventListener\(\s*['"`]keydown/.test(text)) weak.push('全局快捷键')
+  if (/requestAnimationFrame\s*\(/.test(text)) weak.push('逐帧动画')
+  if (strong.length >= 1 || weak.length >= 2) return strong.concat(weak)
+  return []
+}
+
+async function scanUiPlugins() {
+  if (diagCache.value && Date.now() - diagCache.at < DIAG_CACHE_MS) return diagCache.value
+  const root = join(homedir(), '.dsh', 'profiles')
+  let profiles = []
+  try { profiles = await readdir(root) } catch { profiles = [] }
+  const plugins = []
+  const seen = new Set()
+  for (const profile of profiles) {
+    const manifest = await readJsonSafe(join(root, profile, 'package.json'))
+    const bundles = Array.isArray(manifest?.dsh?.profile?.bundles) ? manifest.dsh.profile.bundles : []
+    for (const name of bundles) {
+      if (!name || seen.has(name)) continue
+      if (name === 'dsh-beautify' || name.startsWith('@deepseek-ai/dsh-')) continue
+      const dir = join(root, profile, 'node_modules', name)
+      const pkg = await readJsonSafe(join(dir, 'package.json'))
+      const clientSpec = pkg?.dsh?.client
+      const candidates = []
+      if (typeof clientSpec === 'string') candidates.push(clientSpec)
+      if (clientSpec && typeof clientSpec === 'object' && typeof clientSpec.entry === 'string') candidates.push(clientSpec.entry)
+      if (typeof pkg?.main === 'string') candidates.push(pkg.main)
+      candidates.push('client.js', 'dist/client.js', 'index.js')
+      let text = ''
+      let evidenceFile = ''
+      for (const candidate of candidates) {
+        const rel = String(candidate).replace(/^\.\//, '')
+        const full = join(dir, rel)
+        const next = await readTextSafe(full)
+        if (next) { text = next; evidenceFile = rel; break }
+      }
+      const tags = fingerprintUiPlugin(text)
+      if (!tags.length) continue
+      seen.add(name)
+      plugins.push({
+        name,
+        version: String(pkg?.version || ''),
+        profile,
+        evidenceFile,
+        tags,
+      })
+    }
+  }
+  const value = { scannedAt: Date.now(), plugins }
+  diagCache.at = Date.now()
+  diagCache.value = value
+  return value
+}
+
+
+// ── 上下文自动压缩（阈值 / 面板 / 手动触发） ────────────────────────────────
+// 设计取舍：
+//   · 阈值存在 Host 侧（~/.dsh/dsh-beautify/context.json），页面关掉后调度照跑；
+//   · 只碰"活着、空闲、根会话"的会话：子智能体/侧对话默认跳过，正在生成的轮次不动；
+//   · 触发后走官方 ctx.compaction.compactNow()，与 /compact 命令同一条链路，
+//     因此 busy / changed / summary 等失败码原样返回给面板；
+//   · 四层防重：inflight 集合、每会话冷却、attempts 记录、busy 不推进冷却。
+
+const CONTEXT_FILE = join(homedir(), '.dsh', 'dsh-beautify', 'context.json')
+// 调度间隔：默认 4 秒；测试用环境变量压到毫秒级
+const CONTEXT_TICK_MS = Math.max(10, Number(process.env.DSH_BEAUTIFY_CONTEXT_TICK_MS) || 4000)
+
+const CONTEXT_DEFAULT = {
+  enabled: false,      // 默认不自动动手，由用户在面板里显式开启
+  threshold: 0.75,     // 上下文占用比例触发点
+  cooldownSec: 180,    // 同一会话两次自动压缩的最小间隔
+  minTokens: 20000,    // 低于该占用量不压，避免把刚开头的短对话切碎
+  skipSubagents: true, // 子智能体 / 侧对话 / 分叉会话默认不碰
+  showDock: true,      // 输入框上方显示上下文占用胶囊
+}
+
+const contextRuntime = {
+  config: { ...CONTEXT_DEFAULT },
+  state: new Map(),  // sessionId -> { lastAt, lastCompact, lastError, attempts }
+  inflight: new Set(),
+  compaction: null,  // 通过独立 ctx.inject(['compaction']) 延迟/动态接入
+  lastTickAt: 0,
+  lastTrigger: null,
+  scheduling: false,
+}
+
+function resolveCompaction(scope) {
+  return contextRuntime.compaction || scope?.compaction || null
+}
+
+function pruneContextState(agents) {
+  if (contextRuntime.state.size === 0) return
+  const liveIds = new Set()
+  for (const agent of agents) {
+    if (agent?.session?.id != null) liveIds.add(String(agent.session.id))
+  }
+  for (const id of contextRuntime.state.keys()) {
+    if (!liveIds.has(id) && !contextRuntime.inflight.has(id)) {
+      contextRuntime.state.delete(id)
+    }
+  }
+}
+
+function sanitizeContextConfig(raw) {
+  const clampNum = (value, min, max, fallback) => {
+    const n = Number(value)
+    if (!Number.isFinite(n)) return fallback
+    return Math.min(max, Math.max(min, n))
+  }
+  return {
+    enabled: raw?.enabled === true,
+    threshold: Math.round(clampNum(raw?.threshold, 0.35, 0.98, CONTEXT_DEFAULT.threshold) * 100) / 100,
+    cooldownSec: Math.round(clampNum(raw?.cooldownSec, 20, 3600, CONTEXT_DEFAULT.cooldownSec)),
+    minTokens: Math.round(clampNum(raw?.minTokens, 0, 2_000_000, CONTEXT_DEFAULT.minTokens)),
+    skipSubagents: raw?.skipSubagents !== false,
+    showDock: raw?.showDock !== false,
+  }
+}
+
+async function loadContextConfig() {
+  const stored = await readJsonSafe(CONTEXT_FILE)
+  // 用户已经通过面板改过配置时，迟到的磁盘读取不能把它覆盖回去
+  if (contextConfigDirty) return contextRuntime.config
+  contextRuntime.config = sanitizeContextConfig(stored || contextRuntime.config)
+  return contextRuntime.config
+}
+
+let contextConfigDirty = false
+let contextSaveChain = Promise.resolve()
+
+/** Apply a partial config and persist it without blocking the request. */
+function saveContextConfig(patch) {
+  contextConfigDirty = true
+  const next = sanitizeContextConfig({ ...contextRuntime.config, ...(patch || {}) })
+  contextRuntime.config = next
+  contextSaveChain = contextSaveChain.then(async () => {
+    const payload = `${JSON.stringify(next, null, 2)}\n`
+    const tmp = `${CONTEXT_FILE}.tmp.${process.pid}.${Date.now()}`
+    try {
+      await mkdir(dirname(CONTEXT_FILE), { recursive: true })
+      await writeFile(tmp, payload, 'utf8')
+      await rename(tmp, CONTEXT_FILE)
+      return true
+    } catch {
+      try {
+        await writeFile(CONTEXT_FILE, payload, 'utf8')
+        return true
+      } catch {
+        return false
+      }
+    }
+  })
+  return contextSaveChain
+}
+
+/** Latest logged prompt size for one session, or null while unknown. */
+function sessionPressure(scope, session) {
+  try {
+    const value = scope.tokenMeter?.contextPressure?.(session)
+    const used = Number(value?.pressureTokens)
+    const capacity = Number(value?.contextWindow)
+    if (!Number.isFinite(used) || !Number.isFinite(capacity) || capacity <= 0) return null
+    return { used, capacity, ratio: used / capacity }
+  } catch {
+    return null
+  }
+}
+
+/** A session is idle enough when no turn is open. */
+function sessionIsIdle(scope, session) {
+  try {
+    const boundary = scope.agents?.turnBoundaryOf?.(session)
+    if (!boundary) return true
+    return boundary.openTurnStartSeq == null
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Compact one session through the official compaction seam.
+ * @param scope - context carrying `compaction` and `agents`.
+ * @param agent - live agent whose session should be condensed.
+ * @param reason - `auto` (threshold) or `manual` (panel button).
+ * @returns the compaction summary, or the failure code the panel should show.
+ */
+async function runCompaction(scope, agent, reason) {
+  const session = agent?.session
+  const id = session ? String(session.id) : ''
+  if (!id) return { ok: false, error: 'no-session' }
+  if (contextRuntime.inflight.has(id)) return { ok: false, error: 'busy-inflight' }
+  const compaction = resolveCompaction(scope)
+  if (typeof compaction?.compactNow !== 'function') return { ok: false, error: 'compaction-unavailable' }
+
+  contextRuntime.inflight.add(id)
+  const controller = new AbortController()
+  const kill = setTimeout(() => controller.abort(), 180000)
+  const entry = contextRuntime.state.get(id) || { lastAt: 0, lastCompact: null, lastError: '', attempts: 0 }
+  entry.attempts += 1
+  const pressureBefore = sessionPressure(scope, session)
+  try {
+    const result = await compaction.compactNow(agent, controller.signal)
+    entry.lastAt = Date.now()
+    entry.lastError = ''
+    const compactSummary = result
+      ? {
+        shadowed: result.shadowedSeqs.length,
+        tokens: result.shadowedTokenCount,
+        summarySeq: Number(result.summarySeq),
+        at: entry.lastAt,
+        reason,
+        ratioBefore: pressureBefore ? Math.round(pressureBefore.ratio * 1000) / 1000 : null,
+      }
+      : null
+    if (compactSummary) entry.lastCompact = compactSummary
+    contextRuntime.state.set(id, entry)
+    contextRuntime.lastTrigger = {
+      sessionId: id,
+      reason,
+      ok: true,
+      at: entry.lastAt,
+      compact: compactSummary,
+    }
+    return { ok: true, compact: compactSummary }
+  } catch (error) {
+    const code = String(error?.code || error?.name || error?.message || 'error')
+    // busy 只是"此刻不空"，不算一次失败：不推进冷却，下一轮自然重试
+    if (code !== 'busy') entry.lastAt = Date.now()
+    entry.lastError = code
+    contextRuntime.state.set(id, entry)
+    contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+    return { ok: false, error: code }
+  } finally {
+    clearTimeout(kill)
+    contextRuntime.inflight.delete(id)
+  }
+}
+
+/** One scheduler pass: start compaction for every session above the threshold. */
+async function autoCompactTick(scope) {
+  contextRuntime.lastTickAt = Date.now()
+  const config = contextRuntime.config
+  if (!config.enabled) return
+  let agents = []
+  try {
+    agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+  } catch {
+    agents = []
+  }
+  pruneContextState(agents)
+  const now = Date.now()
+  for (const agent of agents) {
+    const session = agent?.session
+    if (!session) continue
+    const id = String(session.id)
+    if (contextRuntime.inflight.has(id)) continue
+    if (config.skipSubagents && session.header?.origin) continue
+    const pressure = sessionPressure(scope, session)
+    if (!pressure) continue
+    if (pressure.used < config.minTokens) continue
+    if (pressure.ratio < config.threshold) continue
+    if (!sessionIsIdle(scope, session)) continue
+    const entry = contextRuntime.state.get(id)
+    if (entry && now - (entry.lastAt || 0) < config.cooldownSec * 1000) continue
+    // 不 await：压缩要调一次模型，串行等待会拖住其它会话
+    void runCompaction(scope, agent, 'auto')
+  }
+}
+
+/** Read-only snapshot the panel polls. */
+function contextSnapshot(scope, focusId) {
+  let agents = []
+  try {
+    agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+  } catch {
+    agents = []
+  }
+  const sessions = []
+  for (const agent of agents) {
+    const session = agent?.session
+    if (!session) continue
+    const id = String(session.id)
+    const pressure = sessionPressure(scope, session)
+    const entry = contextRuntime.state.get(id) || {}
+    sessions.push({
+      id,
+      origin: session.header?.origin || null,
+      cwd: session.header?.cwd || '',
+      used: pressure ? pressure.used : null,
+      contextWindow: pressure ? pressure.capacity : null,
+      ratio: pressure ? Math.round(pressure.ratio * 1000) / 1000 : null,
+      idle: sessionIsIdle(scope, session),
+      inflight: contextRuntime.inflight.has(id),
+      attempts: entry.attempts || 0,
+      lastAt: entry.lastAt || 0,
+      lastError: entry.lastError || '',
+      lastCompact: entry.lastCompact || null,
+    })
+  }
+  sessions.sort((a, b) => (b.ratio || 0) - (a.ratio || 0))
+  return {
+    ok: true,
+    config: contextRuntime.config,
+    defaults: CONTEXT_DEFAULT,
+    focus: focusId || '',
+    sessions,
+    engine: {
+      scheduling: contextRuntime.scheduling,
+      lastTickAt: contextRuntime.lastTickAt,
+      lastTrigger: contextRuntime.lastTrigger,
+      compactionAvailable: typeof resolveCompaction(scope)?.compactNow === 'function',
+      store: CONTEXT_FILE,
+    },
+  }
+}
+
+/** Find the live agent for one session id. */
+function findAgent(scope, sessionId) {
+  try {
+    const agents = typeof scope.agents?.list === 'function' ? scope.agents.list() : []
+    return agents.find(agent => agent?.session && String(agent.session.id) === String(sessionId)) || null
+  } catch {
+    return null
+  }
+}
+
 export function apply(ctx) {
   ctx.inject(['connection', 'llm'], scoped => {
     scoped.effect(() => {
@@ -89,7 +456,7 @@ export function apply(ctx) {
         return () => {}
       }
       return scoped.connection.fetch.register({
-        path: '/api/seasonal-themes/suggest',
+        path: '/api/beautify/suggest',
         methods: ['POST'],
         requestBody: 'buffered',
         async fetch(request) {
@@ -154,6 +521,104 @@ export function apply(ctx) {
           }
         },
       })
-    }, 'seasonal-themes: OMP AI ghost suggestion endpoint')
+    }, 'beautify: OMP AI ghost suggestion endpoint')
+  })
+
+  // 诊断只依赖 connection，LLM 未加载时仍然可用
+  ctx.inject(['connection'], scoped => {
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/diagnostics',
+        methods: ['GET'],
+        async fetch() {
+          try {
+            const result = await scanUiPlugins()
+            return Response.json({ ok: true, ...result })
+          } catch (err) {
+            return Response.json({ ok: false, error: String(err?.message || err) }, { status: 500 })
+          }
+        },
+      })
+    }, 'beautify: read-only UI plugin diagnostics')
+  })
+
+  // 独立可选注入 compaction，避免加载顺序晚于 tokenMeter 时一直报告不可用
+  ctx.inject(['compaction'], scoped => {
+    scoped.effect(() => {
+      contextRuntime.compaction = scoped.compaction || null
+      return () => {
+        if (contextRuntime.compaction === scoped.compaction) contextRuntime.compaction = null
+      }
+    }, 'beautify: compaction 服务接入')
+  })
+
+  // ── 上下文自动压缩：后台调度 + 面板要读写的三条路由 ──────────────────────
+  ctx.inject(['connection', 'agents', 'tokenMeter'], scoped => {
+    void loadContextConfig()
+
+    scoped.effect(() => {
+      contextRuntime.scheduling = true
+      const timer = setInterval(() => { void autoCompactTick(scoped).catch(() => {}) }, CONTEXT_TICK_MS)
+      return () => {
+        clearInterval(timer)
+        contextRuntime.scheduling = false
+      }
+    }, 'beautify: 上下文自动压缩调度')
+
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/context',
+        methods: ['GET'],
+        async fetch(request) {
+          let focus = ''
+          try { focus = new URL(request.url).searchParams.get('session') || '' } catch {}
+          return Response.json(contextSnapshot(scoped, focus))
+        },
+      })
+    }, 'beautify: 上下文状态')
+
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/context/config',
+        methods: ['POST'],
+        requestBody: 'buffered',
+        async fetch(request) {
+          let body
+          try { body = await request.json() } catch {
+            return Response.json({ ok: false, error: 'invalid JSON' }, { status: 400 })
+          }
+          if (!body || typeof body !== 'object') {
+            return Response.json({ ok: false, error: 'invalid body' }, { status: 400 })
+          }
+          const saved = await saveContextConfig(body)
+          return Response.json({ ok: true, saved, config: contextRuntime.config })
+        },
+      })
+    }, 'beautify: 上下文阈值保存')
+
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/context/compact',
+        methods: ['POST'],
+        requestBody: 'buffered',
+        async fetch(request) {
+          let body
+          try { body = await request.json() } catch {
+            return Response.json({ ok: false, error: 'invalid JSON' }, { status: 400 })
+          }
+          const sessionId = String(body?.sessionId || '')
+          const agent = sessionId ? findAgent(scoped, sessionId) : null
+          if (!agent) {
+            return Response.json({ ok: false, error: 'session-not-live', sessionId }, { status: 409 })
+          }
+          const outcome = await runCompaction(scoped, agent, 'manual')
+          return Response.json({ ...outcome, sessionId })
+        },
+      })
+    }, 'beautify: 手动压缩')
   })
 }

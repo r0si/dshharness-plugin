@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$pkgNames = @("dsh-seasonal-themes", "dsh-antigravity-snow")
+$pkgNames = @("dsh-beautify", "dsh-seasonal-themes", "dsh-antigravity-snow")
 $profileDir = Join-Path $env:USERPROFILE ".dsh\profiles\desktop"
 $pkgJsonPath = Join-Path $profileDir "package.json"
 

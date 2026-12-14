@@ -1,14 +1,14 @@
 /**
- * dsh-seasonal-themes — browser half (DeepSeek Harness Cordis client plugin).
+ * dsh-beautify — browser half (DeepSeek Harness Cordis client plugin).
  *
  * Independent seasonal & holiday ambient themes plugin for DeepSeek Harness
  * (Winter Snow, Christmas, Halloween, Spring Sakura, Summer Fireflies, Autumn Leaves,
  * Lunar New Year, New Year, Valentine's Day, Mid-Autumn) with bespoke Canvas 2D
  * particles, composer corner & top-edge effects, UI theming, startup greeting,
- * and a native Settings section (`settings.section` id `seasonal-themes`).
+ * and a native Settings section (`settings.section` id `beautify`).
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-seasonal-themes',
+  id: 'dsh-beautify',
   factory: require => {
     const module = { exports: {} }
     const exports = module.exports
@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.7.0'
+    const PLUGIN_VERSION = '2.14.2'
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
       // 四季
@@ -108,7 +108,7 @@ window.__ModuleLoader__.load({
       const soft = hexToRgba(accent, dark ? 0.20 : 0.15)
       const hover = hexToRgba(accent, dark ? 0.14 : 0.10)
       const ring = hexToRgba(accent, dark ? 0.58 : 0.46)
-      const thinkFill = dark ? hexToRgba(accent, 0.13) : hexToRgba(accent, 0.10)
+
       const tokens = {}
       for (const name of ACCENT_TOKEN_MAP) {
         tokens[name] = pair(
@@ -119,10 +119,6 @@ window.__ModuleLoader__.load({
                   : accent,
         )
       }
-      // 推理/思考选择区的底色渐变，跟着季节色走
-      tokens['--dsw-linear-think-select'] = pair(
-        `linear-gradient(180deg, ${thinkFill} 20.19%, ${hexToRgba(accent, 0)} 100%)`,
-      )
       return tokens
     }
 
@@ -147,11 +143,11 @@ window.__ModuleLoader__.load({
       try {
         if (tokenDisposer) { try { tokenDisposer() } catch {} tokenDisposer = null }
         if (!on) { markTokenState('off'); return }
-        tokenDisposer = themeService.overrideTokens('seasonal-themes', buildAccentTokens(safe, dark))
+        tokenDisposer = themeService.overrideTokens('dsh-beautify', buildAccentTokens(safe, dark))
         markTokenState('applied', safe)
       } catch (err) {
         markTokenState('error', err && err.message)
-        console.info('[seasonal-themes] 官方主题 token 覆盖失败，已回落到自有 CSS 变量：', err && err.message)
+        console.info('[dsh-beautify] 官方主题 token 覆盖失败，已回落到自有 CSS 变量：', err && err.message)
       }
     }
 
@@ -207,6 +203,7 @@ window.__ModuleLoader__.load({
 
     const DEFAULT_PREFS = {
       enabled: true,
+      safeMode: false,
       theme: 'auto',
       nativeSkin: true,
       glass: true,
@@ -227,10 +224,6 @@ window.__ModuleLoader__.load({
       wind: 0.7,
       lowPower: false,
       tint: true,
-      effortTheme: true,
-      effortSlider: true,
-      effortHideOriginal: true,
-      effortParticles: true,
       splash: true,
       interact: true,
       adaptive: true,
@@ -249,56 +242,56 @@ window.__ModuleLoader__.load({
     // 13 套季节/节日原生全界面配色（深色 + 浅色）：覆盖 DSH 官方 --dsw-alias-* 语义 Token
     const THEME_SKINS = {
       sakura: {
-        dark:  { bgBase: '#140f17', bgSurface: '#1c1521', bgElevated: '#251c2c', bgHover: '#30243a', border: 'rgba(249,168,212,0.14)', borderStrong: 'rgba(249,168,212,0.28)', fg: '#f7edf4', fg2: '#bfa9b9', accent: '#f472b6', accentHover: '#f9a8d4', accentSoft: 'rgba(244,114,182,0.18)', glassSurface: 'rgba(28,21,33,0.78)', glassElevated: 'rgba(37,28,44,0.82)' },
-        light: { bgBase: '#fff7fa', bgSurface: '#fceef4', bgElevated: '#ffffff', bgHover: '#f7dfe9', border: 'rgba(219,39,119,0.12)', borderStrong: 'rgba(219,39,119,0.26)', fg: '#2b1822', fg2: '#755365', accent: '#db2777', accentHover: '#be185d', accentSoft: 'rgba(219,39,119,0.12)', glassSurface: 'rgba(252,238,244,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#140f17', bgSurface: '#1c1521', bgElevated: '#251c2c', bgHover: '#30243a', border: 'rgba(249,168,212,0.14)', borderStrong: 'rgba(249,168,212,0.28)', fg: '#f7edf4', fg2: '#bfa9b9', accent: '#f472b6', accentHover: '#f9a8d4', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff7fa', bgSurface: '#fceef4', bgElevated: '#ffffff', bgHover: '#f7dfe9', border: 'rgba(219,39,119,0.12)', borderStrong: 'rgba(219,39,119,0.26)', fg: '#2b1822', fg2: '#755365', accent: '#db2777', accentHover: '#be185d', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       summer: {
-        dark:  { bgBase: '#0b1517', bgSurface: '#111f23', bgElevated: '#172a2f', bgHover: '#1f373d', border: 'rgba(74,222,128,0.14)', borderStrong: 'rgba(74,222,128,0.28)', fg: '#e9f6f2', fg2: '#96b5ae', accent: '#4ade80', accentHover: '#86efac', accentSoft: 'rgba(74,222,128,0.16)', glassSurface: 'rgba(17,31,35,0.78)', glassElevated: 'rgba(23,42,47,0.82)' },
-        light: { bgBase: '#f3fbf7', bgSurface: '#e7f5ee', bgElevated: '#ffffff', bgHover: '#d7eee2', border: 'rgba(22,163,74,0.13)', borderStrong: 'rgba(22,163,74,0.26)', fg: '#13261d', fg2: '#4c6d5d', accent: '#16a34a', accentHover: '#15803d', accentSoft: 'rgba(22,163,74,0.12)', glassSurface: 'rgba(231,245,238,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0b1517', bgSurface: '#111f23', bgElevated: '#172a2f', bgHover: '#1f373d', border: 'rgba(74,222,128,0.14)', borderStrong: 'rgba(74,222,128,0.28)', fg: '#e9f6f2', fg2: '#96b5ae', accent: '#4ade80', accentHover: '#86efac', accentSoft: 0.16, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f3fbf7', bgSurface: '#e7f5ee', bgElevated: '#ffffff', bgHover: '#d7eee2', border: 'rgba(22,163,74,0.13)', borderStrong: 'rgba(22,163,74,0.26)', fg: '#13261d', fg2: '#4c6d5d', accent: '#16a34a', accentHover: '#15803d', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       autumn: {
-        dark:  { bgBase: '#17110d', bgSurface: '#211812', bgElevated: '#2c2018', bgHover: '#38291f', border: 'rgba(251,146,60,0.15)', borderStrong: 'rgba(251,146,60,0.30)', fg: '#f7efe8', fg2: '#bfa898', accent: '#fb923c', accentHover: '#fdba74', accentSoft: 'rgba(251,146,60,0.18)', glassSurface: 'rgba(33,24,18,0.78)', glassElevated: 'rgba(44,32,24,0.82)' },
-        light: { bgBase: '#fdf8f3', bgSurface: '#f6ebe0', bgElevated: '#ffffff', bgHover: '#eedcc9', border: 'rgba(234,88,12,0.13)', borderStrong: 'rgba(234,88,12,0.26)', fg: '#2b1b11', fg2: '#755844', accent: '#ea580c', accentHover: '#c2410c', accentSoft: 'rgba(234,88,12,0.12)', glassSurface: 'rgba(246,235,224,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#17110d', bgSurface: '#211812', bgElevated: '#2c2018', bgHover: '#38291f', border: 'rgba(251,146,60,0.15)', borderStrong: 'rgba(251,146,60,0.30)', fg: '#f7efe8', fg2: '#bfa898', accent: '#fb923c', accentHover: '#fdba74', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdf8f3', bgSurface: '#f6ebe0', bgElevated: '#ffffff', bgHover: '#eedcc9', border: 'rgba(234,88,12,0.13)', borderStrong: 'rgba(234,88,12,0.26)', fg: '#2b1b11', fg2: '#755844', accent: '#ea580c', accentHover: '#c2410c', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       winter: {
-        dark:  { bgBase: '#0c131d', bgSurface: '#121c2b', bgElevated: '#192639', bgHover: '#22334c', border: 'rgba(122,184,245,0.15)', borderStrong: 'rgba(122,184,245,0.30)', fg: '#ebf3fc', fg2: '#9ab0c9', accent: '#7ab8f5', accentHover: '#a5cff9', accentSoft: 'rgba(122,184,245,0.18)', glassSurface: 'rgba(18,28,43,0.78)', glassElevated: 'rgba(25,38,57,0.82)' },
-        light: { bgBase: '#f4f9ff', bgSurface: '#e8f1fc', bgElevated: '#ffffff', bgHover: '#d8e7f9', border: 'rgba(37,99,235,0.12)', borderStrong: 'rgba(37,99,235,0.24)', fg: '#122033', fg2: '#4e6480', accent: '#2563eb', accentHover: '#1d4ed8', accentSoft: 'rgba(37,99,235,0.11)', glassSurface: 'rgba(232,241,252,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0c131d', bgSurface: '#121c2b', bgElevated: '#192639', bgHover: '#22334c', border: 'rgba(122,184,245,0.15)', borderStrong: 'rgba(122,184,245,0.30)', fg: '#ebf3fc', fg2: '#9ab0c9', accent: '#7ab8f5', accentHover: '#a5cff9', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f4f9ff', bgSurface: '#e8f1fc', bgElevated: '#ffffff', bgHover: '#d8e7f9', border: 'rgba(37,99,235,0.12)', borderStrong: 'rgba(37,99,235,0.24)', fg: '#122033', fg2: '#4e6480', accent: '#2563eb', accentHover: '#1d4ed8', accentSoft: 0.11, glassSurface: 0.82, glassElevated: 0.88 },
       },
       lunar: {
-        dark:  { bgBase: '#180d10', bgSurface: '#231317', bgElevated: '#2f1a1f', bgHover: '#3d2228', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#fbf0ec', fg2: '#c5a5a0', accent: '#f87171', accentHover: '#fbbf24', accentSoft: 'rgba(239,68,68,0.20)', glassSurface: 'rgba(35,19,23,0.78)', glassElevated: 'rgba(47,26,31,0.82)' },
-        light: { bgBase: '#fff8f5', bgSurface: '#fcedea', bgElevated: '#ffffff', bgHover: '#f7dad5', border: 'rgba(220,38,38,0.13)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#2d1414', fg2: '#7a5250', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 'rgba(220,38,38,0.12)', glassSurface: 'rgba(252,237,234,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#180d10', bgSurface: '#231317', bgElevated: '#2f1a1f', bgHover: '#3d2228', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#fbf0ec', fg2: '#c5a5a0', accent: '#f87171', accentHover: '#fbbf24', accentSoft: 'rgba(239,68,68,0.20)', glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff8f5', bgSurface: '#fcedea', bgElevated: '#ffffff', bgHover: '#f7dad5', border: 'rgba(220,38,38,0.13)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#2d1414', fg2: '#7a5250', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       midautumn: {
-        dark:  { bgBase: '#0f1320', bgSurface: '#171c2e', bgElevated: '#20273e', bgHover: '#2a3350', border: 'rgba(253,224,71,0.15)', borderStrong: 'rgba(253,224,71,0.30)', fg: '#f6f3e8', fg2: '#b3b0a2', accent: '#fde047', accentHover: '#fef08a', accentSoft: 'rgba(253,224,71,0.16)', glassSurface: 'rgba(23,28,46,0.78)', glassElevated: 'rgba(32,39,62,0.82)' },
-        light: { bgBase: '#fdfbf2', bgSurface: '#f5f0dc', bgElevated: '#ffffff', bgHover: '#ece4c5', border: 'rgba(202,138,4,0.14)', borderStrong: 'rgba(202,138,4,0.28)', fg: '#262112', fg2: '#6d6448', accent: '#ca8a04', accentHover: '#a16207', accentSoft: 'rgba(202,138,4,0.12)', glassSurface: 'rgba(245,240,220,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0f1320', bgSurface: '#171c2e', bgElevated: '#20273e', bgHover: '#2a3350', border: 'rgba(253,224,71,0.15)', borderStrong: 'rgba(253,224,71,0.30)', fg: '#f6f3e8', fg2: '#b3b0a2', accent: '#fde047', accentHover: '#fef08a', accentSoft: 0.16, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fdfbf2', bgSurface: '#f5f0dc', bgElevated: '#ffffff', bgHover: '#ece4c5', border: 'rgba(202,138,4,0.14)', borderStrong: 'rgba(202,138,4,0.28)', fg: '#262112', fg2: '#6d6448', accent: '#ca8a04', accentHover: '#a16207', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       qixi: {
-        dark:  { bgBase: '#0f0d1e', bgSurface: '#18142e', bgElevated: '#211c3e', bgHover: '#2c2552', border: 'rgba(192,132,252,0.16)', borderStrong: 'rgba(192,132,252,0.32)', fg: '#f2edfc', fg2: '#afa5c9', accent: '#c084fc', accentHover: '#d8b4fe', accentSoft: 'rgba(192,132,252,0.18)', glassSurface: 'rgba(24,20,46,0.78)', glassElevated: 'rgba(33,28,62,0.82)' },
-        light: { bgBase: '#faf7ff', bgSurface: '#f0e9fe', bgElevated: '#ffffff', bgHover: '#e4d8fd', border: 'rgba(147,51,234,0.13)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#211533', fg2: '#645180', accent: '#9333ea', accentHover: '#7e22ce', accentSoft: 'rgba(147,51,234,0.12)', glassSurface: 'rgba(240,233,254,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0f0d1e', bgSurface: '#18142e', bgElevated: '#211c3e', bgHover: '#2c2552', border: 'rgba(192,132,252,0.16)', borderStrong: 'rgba(192,132,252,0.32)', fg: '#f2edfc', fg2: '#afa5c9', accent: '#c084fc', accentHover: '#d8b4fe', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#faf7ff', bgSurface: '#f0e9fe', bgElevated: '#ffffff', bgHover: '#e4d8fd', border: 'rgba(147,51,234,0.13)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#211533', fg2: '#645180', accent: '#9333ea', accentHover: '#7e22ce', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       valentine: {
-        dark:  { bgBase: '#180e15', bgSurface: '#241520', bgElevated: '#301c2b', bgHover: '#3e2437', border: 'rgba(244,114,182,0.16)', borderStrong: 'rgba(244,114,182,0.32)', fg: '#fbedf4', fg2: '#c2a4b4', accent: '#f472b6', accentHover: '#fb7185', accentSoft: 'rgba(244,114,182,0.18)', glassSurface: 'rgba(36,21,32,0.78)', glassElevated: 'rgba(48,28,43,0.82)' },
-        light: { bgBase: '#fff6f9', bgSurface: '#fceaf1', bgElevated: '#ffffff', bgHover: '#f7d8e5', border: 'rgba(225,29,72,0.13)', borderStrong: 'rgba(225,29,72,0.26)', fg: '#2d1420', fg2: '#7a4f62', accent: '#e11d48', accentHover: '#be123c', accentSoft: 'rgba(225,29,72,0.12)', glassSurface: 'rgba(252,234,241,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#180e15', bgSurface: '#241520', bgElevated: '#301c2b', bgHover: '#3e2437', border: 'rgba(244,114,182,0.16)', borderStrong: 'rgba(244,114,182,0.32)', fg: '#fbedf4', fg2: '#c2a4b4', accent: '#f472b6', accentHover: '#fb7185', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fff6f9', bgSurface: '#fceaf1', bgElevated: '#ffffff', bgHover: '#f7d8e5', border: 'rgba(225,29,72,0.13)', borderStrong: 'rgba(225,29,72,0.26)', fg: '#2d1420', fg2: '#7a4f62', accent: '#e11d48', accentHover: '#be123c', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       newyear: {
-        dark:  { bgBase: '#10121b', bgSurface: '#181c29', bgElevated: '#212638', bgHover: '#2b3248', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#f8f5ec', fg2: '#b6b1a3', accent: '#fbbf24', accentHover: '#fde047', accentSoft: 'rgba(251,191,36,0.18)', glassSurface: 'rgba(24,28,41,0.78)', glassElevated: 'rgba(33,38,56,0.82)' },
-        light: { bgBase: '#fefcf5', bgSurface: '#f6f0de', bgElevated: '#ffffff', bgHover: '#ece3c8', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#251e10', fg2: '#6c5f45', accent: '#d97706', accentHover: '#b45309', accentSoft: 'rgba(217,119,6,0.12)', glassSurface: 'rgba(246,240,222,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#10121b', bgSurface: '#181c29', bgElevated: '#212638', bgHover: '#2b3248', border: 'rgba(251,191,36,0.16)', borderStrong: 'rgba(251,191,36,0.32)', fg: '#f8f5ec', fg2: '#b6b1a3', accent: '#fbbf24', accentHover: '#fde047', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fefcf5', bgSurface: '#f6f0de', bgElevated: '#ffffff', bgHover: '#ece3c8', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(217,119,6,0.28)', fg: '#251e10', fg2: '#6c5f45', accent: '#d97706', accentHover: '#b45309', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       christmas: {
-        dark:  { bgBase: '#0d1613', bgSurface: '#14211c', bgElevated: '#1c2d27', bgHover: '#253b33', border: 'rgba(248,196,112,0.16)', borderStrong: 'rgba(229,107,111,0.32)', fg: '#eef6f2', fg2: '#9fb5aa', accent: '#e56b6f', accentHover: '#f4a261', accentSoft: 'rgba(229,107,111,0.18)', glassSurface: 'rgba(20,33,28,0.78)', glassElevated: 'rgba(28,45,39,0.82)' },
-        light: { bgBase: '#f6fbf8', bgSurface: '#e9f3ed', bgElevated: '#ffffff', bgHover: '#daeae0', border: 'rgba(22,163,74,0.14)', borderStrong: 'rgba(220,38,38,0.26)', fg: '#14261c', fg2: '#4d6b5a', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 'rgba(220,38,38,0.12)', glassSurface: 'rgba(233,243,237,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0d1613', bgSurface: '#14211c', bgElevated: '#1c2d27', bgHover: '#253b33', border: 'rgba(248,196,112,0.16)', borderStrong: 'rgba(229,107,111,0.32)', fg: '#eef6f2', fg2: '#9fb5aa', accent: '#e56b6f', accentHover: '#f4a261', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f6fbf8', bgSurface: '#e9f3ed', bgElevated: '#ffffff', bgHover: '#daeae0', border: 'rgba(22,163,74,0.14)', borderStrong: 'rgba(220,38,38,0.26)', fg: '#14261c', fg2: '#4d6b5a', accent: '#dc2626', accentHover: '#b91c1c', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       halloween: {
-        dark:  { bgBase: '#140e1c', bgSurface: '#1e152a', bgElevated: '#281d38', bgHover: '#35264a', border: 'rgba(245,158,11,0.16)', borderStrong: 'rgba(245,158,11,0.32)', fg: '#f6effb', fg2: '#b6a4c6', accent: '#f59e0b', accentHover: '#fbbf24', accentSoft: 'rgba(245,158,11,0.18)', glassSurface: 'rgba(30,21,42,0.78)', glassElevated: 'rgba(40,29,56,0.82)' },
-        light: { bgBase: '#fbf8ff', bgSurface: '#f1eafc', bgElevated: '#ffffff', bgHover: '#e5daf9', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#231630', fg2: '#66537a', accent: '#d97706', accentHover: '#b45309', accentSoft: 'rgba(217,119,6,0.12)', glassSurface: 'rgba(241,234,252,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#140e1c', bgSurface: '#1e152a', bgElevated: '#281d38', bgHover: '#35264a', border: 'rgba(245,158,11,0.16)', borderStrong: 'rgba(245,158,11,0.32)', fg: '#f6effb', fg2: '#b6a4c6', accent: '#f59e0b', accentHover: '#fbbf24', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#fbf8ff', bgSurface: '#f1eafc', bgElevated: '#ffffff', bgHover: '#e5daf9', border: 'rgba(217,119,6,0.14)', borderStrong: 'rgba(147,51,234,0.26)', fg: '#231630', fg2: '#66537a', accent: '#d97706', accentHover: '#b45309', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       aurora: {
-        dark:  { bgBase: '#081317', bgSurface: '#0e1f26', bgElevated: '#152b34', bgHover: '#1d3945', border: 'rgba(52,211,153,0.16)', borderStrong: 'rgba(52,211,153,0.32)', fg: '#e8faf6', fg2: '#92b8b3', accent: '#34d399', accentHover: '#67e8f9', accentSoft: 'rgba(52,211,153,0.18)', glassSurface: 'rgba(14,31,38,0.76)', glassElevated: 'rgba(21,43,52,0.80)' },
-        light: { bgBase: '#f2fcf9', bgSurface: '#e3f6f0', bgElevated: '#ffffff', bgHover: '#d1efe6', border: 'rgba(5,150,105,0.13)', borderStrong: 'rgba(5,150,105,0.26)', fg: '#0f2622', fg2: '#466c65', accent: '#059669', accentHover: '#047857', accentSoft: 'rgba(5,150,105,0.12)', glassSurface: 'rgba(227,246,240,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#081317', bgSurface: '#0e1f26', bgElevated: '#152b34', bgHover: '#1d3945', border: 'rgba(52,211,153,0.16)', borderStrong: 'rgba(52,211,153,0.32)', fg: '#e8faf6', fg2: '#92b8b3', accent: '#34d399', accentHover: '#67e8f9', accentSoft: 0.18, glassSurface: 0.76, glassElevated: 0.80 },
+        light: { bgBase: '#f2fcf9', bgSurface: '#e3f6f0', bgElevated: '#ffffff', bgHover: '#d1efe6', border: 'rgba(5,150,105,0.13)', borderStrong: 'rgba(5,150,105,0.26)', fg: '#0f2622', fg2: '#466c65', accent: '#059669', accentHover: '#047857', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
       plumrain: {
-        dark:  { bgBase: '#0e151d', bgSurface: '#15202b', bgElevated: '#1d2b39', bgHover: '#26384a', border: 'rgba(56,189,248,0.15)', borderStrong: 'rgba(56,189,248,0.28)', fg: '#eaf2f8', fg2: '#95adc2', accent: '#38bdf8', accentHover: '#7dd3fc', accentSoft: 'rgba(56,189,248,0.17)', glassSurface: 'rgba(21,32,43,0.78)', glassElevated: 'rgba(29,43,57,0.82)' },
-        light: { bgBase: '#f3f8fb', bgSurface: '#e6eff6', bgElevated: '#ffffff', bgHover: '#d7e6f1', border: 'rgba(2,132,199,0.13)', borderStrong: 'rgba(2,132,199,0.25)', fg: '#142330', fg2: '#4d6578', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 'rgba(2,132,199,0.12)', glassSurface: 'rgba(230,239,246,0.82)', glassElevated: 'rgba(255,255,255,0.88)' },
+        dark:  { bgBase: '#0e151d', bgSurface: '#15202b', bgElevated: '#1d2b39', bgHover: '#26384a', border: 'rgba(56,189,248,0.15)', borderStrong: 'rgba(56,189,248,0.28)', fg: '#eaf2f8', fg2: '#95adc2', accent: '#38bdf8', accentHover: '#7dd3fc', accentSoft: 0.17, glassSurface: 0.78, glassElevated: 0.82 },
+        light: { bgBase: '#f3f8fb', bgSurface: '#e6eff6', bgElevated: '#ffffff', bgHover: '#d7e6f1', border: 'rgba(2,132,199,0.13)', borderStrong: 'rgba(2,132,199,0.25)', fg: '#142330', fg2: '#4d6578', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
       },
     }
 
@@ -328,9 +321,16 @@ window.__ModuleLoader__.load({
 
     function isSafeWallpaperUrl(url) {
       const s = String(url || '').trim()
-      if (!s || /["'()\r\n]/.test(s)) return ''
+      if (!s || s.length > 1500000 || /["'()\r\n]/.test(s)) return ''
       if (/^https:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(s)) return s
       return ''
+    }
+
+    function shortStableHash(value) {
+      const s = String(value || '')
+      let h = 2166136261
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+      return (h >>> 0).toString(36)
     }
 
     function compressWallpaperFile(file) {
@@ -341,7 +341,7 @@ window.__ModuleLoader__.load({
           const img = new Image()
           img.onerror = () => reject(new Error('无法解析该图片格式'))
           img.onload = () => {
-            const maxDim = 1920
+            const maxDim = 1280
             const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1))
             const w = Math.max(1, Math.round(img.width * scale))
             const h = Math.max(1, Math.round(img.height * scale))
@@ -484,13 +484,69 @@ window.__ModuleLoader__.load({
       return { skin: s, tokens }
     }
 
+    // 设置项的字段级校验/夹取/迁移（借鉴 agy-beautify 的 sanitizeSettings）：
+    // localStorage 可能被旧版本写坏、被手工改坏，或残留已删除的枚举值，
+    // 这里逐字段兜底，避免 density="abc" 之类把渲染循环带崩。
+    const PREF_BOOL_KEYS = [
+      'enabled', 'safeMode', 'nativeSkin', 'glass', 'frost', 'drift', 'lowPower', 'tint',
+      'splash', 'interact', 'adaptive', 'ambient', 'scenic', 'surge',
+      'quickActions', 'ghostSuggest', 'ghostAi', 'autoCheck',
+    ]
+    const PREF_NUM_RANGES = [
+      ['glassBlur', 0, 40],
+      ['surfaceOpacity', 0.3, 1],
+      ['wallpaperDim', 0, 0.85],
+      ['wallpaperBlur', 0, 20],
+      ['density', 10, 140],
+      ['speed', 0.3, 2.5],
+      ['opacity', 0.2, 1],
+      ['wind', 0, 2],
+      ['fontSize', 0, 20],
+      ['lastCheckAt', 0, 4102444800000],
+    ]
+    const PREF_STR_KEYS = [
+      ['customAccent', 32],
+      // Data URL 会远大于普通 URL；压缩后的本地壁纸允许最多约 1.5 MB，避免被错误截断
+      ['wallpaperUrl', 1500000],
+      ['ghostModel', 120],
+      ['updateUrl', 512],
+    ]
+
+    function sanitizePrefs(raw) {
+      const src = raw && typeof raw === 'object' ? raw : {}
+      const out = { ...DEFAULT_PREFS }
+
+      for (const key of PREF_BOOL_KEYS) {
+        if (typeof src[key] === 'boolean') out[key] = src[key]
+      }
+      for (const [key, min, max] of PREF_NUM_RANGES) {
+        const v = Number(src[key])
+        out[key] = Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : DEFAULT_PREFS[key]
+      }
+      for (const [key, maxLen] of PREF_STR_KEYS) {
+        if (typeof src[key] === 'string') out[key] = src[key].slice(0, maxLen)
+      }
+
+      // 枚举白名单：主题 / 字体 / 尺寸档位，已删除的旧值一律回落默认
+      out.theme = THEME_MAP[src.theme] ? src.theme : DEFAULT_PREFS.theme
+      out.uiFont = UI_FONT_PRESETS.some(f => f.id === src.uiFont) ? src.uiFont : DEFAULT_PREFS.uiFont
+      out.codeFont = CODE_FONT_PRESETS.some(f => f.id === src.codeFont) ? src.codeFont : DEFAULT_PREFS.codeFont
+      if (!/^#[0-9a-f]{6}$/i.test(out.customAccent)) out.customAccent = DEFAULT_PREFS.customAccent
+      if (!/^https:\/\//i.test(out.updateUrl)) out.updateUrl = DEFAULT_PREFS.updateUrl
+      if (!/^(https?:|data:|file:|blob:)/i.test(out.wallpaperUrl)) out.wallpaperUrl = ''
+
+      // 旧版本迁移：历史上 wallpaperGlass 是布尔，改成 glassStyle 枚举；主题曾用 green/blue 等别名
+      if (typeof src.wallpaperGlass === 'boolean') out.glass = src.wallpaperGlass
+      if (src.theme === 'green' || src.theme === 'blue' || src.theme === 'snow') out.theme = 'winter'
+      if (src.theme === 'sakura-night') out.theme = 'sakura'
+      return out
+    }
+
     function loadPrefs() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('dsh_antigravity_snow_prefs_v2') || localStorage.getItem('dsh_antigravity_snow_prefs_v1')
         if (!raw) return { ...DEFAULT_PREFS }
-        const parsed = JSON.parse(raw)
-        const theme = THEME_MAP[parsed.theme] ? parsed.theme : DEFAULT_PREFS.theme
-        return { ...DEFAULT_PREFS, ...parsed, theme }
+        return sanitizePrefs(JSON.parse(raw))
       } catch {
         return { ...DEFAULT_PREFS }
       }
@@ -957,17 +1013,6 @@ window.__ModuleLoader__.load({
       ctx.lineTo(x, y + 18)
       ctx.stroke()
       ctx.restore()
-    }
-
-    function drawLanternGlow(ctx, x, y, r, dark, a) {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, dark ? `rgba(255, 120, 75, ${a})` : `rgba(239, 68, 68, ${a * 0.7})`)
-      g.addColorStop(0.5, dark ? `rgba(255, 96, 64, ${a * 0.35})` : `rgba(239, 68, 68, ${a * 0.22})`)
-      g.addColorStop(1, 'rgba(239, 68, 68, 0)')
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.arc(x, y, r, 0, Math.PI * 2)
-      ctx.fill()
     }
 
     function renderCornerOverlay(canvas, width, height, radii, dark, themeId) {
@@ -1451,16 +1496,6 @@ window.__ModuleLoader__.load({
       return s
     }
 
-    function drawSnowflake(ctx, x, y, r, rot, rgb, a, style) {
-      const s = getFlakeSprite(rgb, r, style)
-      ctx.save()
-      ctx.globalAlpha *= Math.max(0, Math.min(1, a))
-      ctx.translate(x, y)
-      ctx.rotate(rot)
-      ctx.drawImage(s.c, -s.R, -s.R, s.R * 2, s.R * 2)
-      ctx.restore()
-    }
-
     function drawOsmanthus(ctx, x, y, r, rot, rgb, a) {
       ctx.save()
       ctx.translate(x, y)
@@ -1550,30 +1585,6 @@ window.__ModuleLoader__.load({
       confetti: (g, rgb, r) => drawConfetti(g, 0, 0, r, 0, 0, rgb, 1),
       sparkle: (g, rgb, r) => drawSparkle(g, 0, 0, r, rgb, 1),
       osmanthus: (g, rgb, r) => drawOsmanthus(g, 0, 0, r, 0, rgb, 1),
-    }
-
-    function drawCachedShape(ctx, kind, x, y, r, rot, flatten, rgb, a) {
-      const s = getShapeSprite(kind, rgb, r)
-      ctx.save()
-      ctx.globalAlpha *= Math.max(0, Math.min(1, a))
-      ctx.translate(x, y)
-      if (rot) ctx.rotate(rot)
-      if (flatten !== 1) ctx.scale(1, flatten)
-      ctx.drawImage(s.c, -s.R, -s.R, s.R * 2, s.R * 2)
-      ctx.restore()
-    }
-
-    function drawRainStreak(ctx, x, y, r, rgb, a, len) {
-      const prev = ctx.globalAlpha
-      ctx.globalAlpha = prev * Math.max(0, Math.min(1, a))
-      ctx.strokeStyle = `rgba(${rgb}, 1)`
-      ctx.lineWidth = Math.max(0.7, r * 0.42)
-      ctx.lineCap = 'round'
-      ctx.beginPath()
-      ctx.moveTo(x, y)
-      ctx.lineTo(x - len * 0.30, y + len)
-      ctx.stroke()
-      ctx.globalAlpha = prev
     }
 
     function drawSkyBridge(ctx, x, y, r, rgb, a) {
@@ -2367,6 +2378,195 @@ window.__ModuleLoader__.load({
       },
     }
 
+    // ── 热路径工具：每帧只解析一次的东西 ────────────────────────────────
+    // 色串缓存、合成变换、样式写入去重、主题绘制器，都在这层一次性备好。
+    const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v)
+    // 只在值真的变了才写内联样式：每帧重复写入同一个值是浏览器样式重算的常见来源
+    const STYLE_CACHE = new WeakMap()
+    function setCss(el, prop, value) {
+      let m = STYLE_CACHE.get(el)
+      if (m === undefined) {
+        m = {}
+        STYLE_CACHE.set(el, m)
+      }
+      if (m[prop] === value) return
+      m[prop] = value
+      el.style[prop] = value
+    }
+    const RGB_TRIPLETS = new Map()
+    function rgbTriplet(hex) {
+      let v = RGB_TRIPLETS.get(hex)
+      if (v === undefined) {
+        const h = String(hex || '').replace('#', '')
+        v = `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`
+        RGB_TRIPLETS.set(hex, v)
+      }
+      return v
+    }
+    const STROKE_COLORS = new Map()
+    function strokeColor(rgb) {
+      let v = STROKE_COLORS.get(rgb)
+      if (v === undefined) {
+        v = `rgba(${rgb}, 1)`
+        STROKE_COLORS.set(rgb, v)
+      }
+      return v
+    }
+    const clampAlpha = a => (a > 1 ? 1 : a < 0 ? 0 : a)
+    function drawSprite(ctx, sprite, x, y, rot, sx, sy, a, base) {
+      const cos = Math.cos(rot), sin = Math.sin(rot)
+      const d = base.scale
+      // save/restore 把变换与 alpha 一起兜住，画完自然回到基准坐标系；
+      // 中间只发一次 setTransform，替掉原来的 translate+rotate+scale 三次调用。
+      ctx.save()
+      ctx.setTransform(cos * sx * d, sin * sx * d, -sin * sy * d, cos * sy * d, (x + base.ox) * d, (y + base.oy) * d)
+      ctx.globalAlpha = clampAlpha(a)
+      ctx.drawImage(sprite.c, -sprite.R, -sprite.R, sprite.R * 2, sprite.R * 2)
+      ctx.restore()
+    }
+    // 光点是纯平移：不进 save/restore、也不碰变换矩阵（基准矩阵本来就是它要的坐标系），
+    // 只把 alpha 设成绝对值再画，画完立刻回到 1。
+    function drawGlowAt(ctx, sprite, x, y, a) {
+      ctx.globalAlpha = clampAlpha(a)
+      ctx.drawImage(sprite.c, x - sprite.R, y - sprite.R, sprite.R * 2, sprite.R * 2)
+      ctx.globalAlpha = 1
+    }
+    const drawShapeAt = (ctx, kind, x, y, r, rot, flatten, rgb, a, base) =>
+      drawSprite(ctx, getShapeSprite(kind, rgb, r), x, y, rot, 1, flatten, clamp01(a), base)
+    const drawFlakeAt = (ctx, x, y, r, rot, rgb, a, style, base) =>
+      drawSprite(ctx, getFlakeSprite(rgb, r, style), x, y, rot, 1, 1, clamp01(a), base)
+
+    // 皮肤表里 77 处 rgba(...) 与本主题基准色同源，只存透明度，这里一次补齐。
+    for (const skin of Object.values(THEME_SKINS)) {
+      for (const mode of ['dark', 'light']) {
+        const p = skin[mode]
+        if (typeof p.accentSoft === 'number') p.accentSoft = `rgba(${rgbTriplet(p.accent)}, ${p.accentSoft})`
+        if (typeof p.glassSurface === 'number') p.glassSurface = `rgba(${rgbTriplet(p.bgSurface)}, ${p.glassSurface})`
+        if (typeof p.glassElevated === 'number') p.glassElevated = `rgba(${rgbTriplet(p.bgElevated)}, ${p.glassElevated})`
+      }
+    }
+
+    // 指针柔光：按强调色深浅缓存一张预渲染光斑，替换每帧新建的径向渐变
+    const pointerGlowCache = new Map()
+    function getPointerGlow(rgb, dark) {
+      const key = `${rgb}|${dark ? 1 : 0}`
+      let s = pointerGlowCache.get(key)
+      if (s) return s
+      const R = 62
+      const scale = 2
+      const size = R * 2 * scale
+      const c = document.createElement('canvas')
+      c.width = c.height = size
+      const g = c.getContext('2d')
+      const grad = g.createRadialGradient(R * scale, R * scale, 0, R * scale, R * scale, R * scale)
+      grad.addColorStop(0, `rgba(${rgb}, ${dark ? 0.16 : 0.11})`)
+      grad.addColorStop(0.55, `rgba(${rgb}, ${dark ? 0.06 : 0.045})`)
+      grad.addColorStop(1, `rgba(${rgb}, 0)`)
+      g.fillStyle = grad
+      g.fillRect(0, 0, size, size)
+      s = { c, R }
+      pointerGlowCache.set(key, s)
+      return s
+    }
+
+    // 点击迸散与启动揭幕共用的形状精灵
+    const BURST_SHAPE = {
+      sakura: 'sakura',
+      autumn: 'leaf',
+      valentine: 'heart',
+      newyear: 'sparkle',
+      qixi: 'sparkle',
+      aurora: 'sparkle',
+      midautumn: 'osmanthus',
+    }
+    // 顶边装饰需要动画的主题（其余只在积雪/尺寸变化时重绘）
+    const ANIMATED_TOP = new Set(['christmas', 'halloween', 'lunar', 'summer', 'newyear', 'valentine', 'midautumn', 'qixi', 'aurora', 'plumrain'])
+
+    // 粒子绘制器 (ctx, f, alpha, near, tSec, palette, dark, baseTransform)
+    const PARTICLE_DRAWERS = {
+      winter(g, f, a, near, t, pal, dark, base) {
+        const rgb = dark ? '238, 246, 255' : '148, 180, 214'
+        if (f.layer >= 1 && f.variant >= 2) drawFlakeAt(g, f.x, f.y, f.r * 1.35, f.rot, rgb, a * 0.92, f.variant % 2, base)
+        else drawGlowAt(g, getGlowSprite(rgb, f.r * 0.95), f.x, f.y, a * 0.85, base)
+      },
+      christmas(g, f, a, near, t, pal, dark, base) {
+        const rgb = dark ? '242, 248, 255' : '152, 182, 214'
+        if (f.variant <= 2) {
+          if (f.layer >= 1 && f.variant === 2) drawFlakeAt(g, f.x, f.y, f.r * 1.3, f.rot, rgb, a * 0.88, 0, base)
+          else drawGlowAt(g, getGlowSprite(rgb, f.r * 0.92), f.x, f.y, a * 0.82, base)
+        } else {
+          const warm = dark ? PARTICLE_PALETTES.christmasWarm.dark : PARTICLE_PALETTES.christmasWarm.light
+          drawGlowAt(g, getGlowSprite(warm[f.variant - 3], f.r * 0.9), f.x, f.y, a * 0.72, base)
+        }
+      },
+      halloween(g, f, a, near, t, pal, dark, base) {
+        if (f.vy < 0 && f.r > 4.2) drawTinyBat(g, f.x, f.y, f.r, t * 7 + f.phase, dark, a * 0.85)
+        else drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * 0.78, base)
+      },
+      sakura(g, f, a, near, t, pal, base_) {
+        drawShapeAt(g, 'sakura', f.x, f.y, f.r, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.2 + f.phase)), pal[f.variant], a * 0.88, base_)
+      },
+      summer(g, f, a, near, t, pal, dark, base) {
+        const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 1.5 + f.phase * 2))
+        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.85 + pulse * 0.35)), f.x, f.y, (a + near * 0.3) * pulse * 0.85, base)
+      },
+      autumn(g, f, a, near, t, pal, dark, base) {
+        drawShapeAt(g, 'leaf', f.x, f.y, f.r, f.rot, 0.46 + 0.54 * Math.abs(Math.cos(t * 1.1 + f.phase)), pal[f.variant], a * 0.88, base)
+      },
+      newyear(g, f, a, near, t, pal, dark, base) {
+        if (f.variant % 2 === 0) {
+          drawShapeAt(g, 'confetti', f.x, f.y, f.r, f.rot, 0.25 + 0.75 * Math.abs(Math.cos(t * 1.6 + f.phase)), pal[f.variant], a * 0.95, base)
+        } else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 2.0 + f.phase * 2)
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.8 + tw * 0.45), 0, 1, pal[f.variant], a * (0.55 + tw * 0.5), base)
+        }
+      },
+      valentine(g, f, a, near, t, pal, dark, base) {
+        if (f.variant <= 2) {
+          drawShapeAt(g, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(t * 1.0 + f.phase)), pal[f.variant], a * 0.82, base)
+        } else {
+          const pulse = 0.86 + 0.14 * Math.sin(t * 1.4 + f.phase * 2)
+          drawShapeAt(g, 'heart', f.x, f.y, f.r * 0.82 * pulse, Math.sin(t * 0.9 + f.phase) * 0.35, 1, pal[f.variant], a * 0.78, base)
+        }
+      },
+      midautumn(g, f, a, near, t, pal, dark, base) {
+        if (f.layer >= 1) {
+          drawShapeAt(g, 'osmanthus', f.x, f.y, f.r * 1.1, f.rot, 1, pal[f.variant], a * 0.86, base)
+        } else {
+          const pulse = 0.55 + 0.45 * Math.sin(t * 1.2 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * 0.9), f.x, f.y, a * pulse * 0.75, base)
+        }
+      },
+      lunar(g, f, a, near, t, pal, dark, base) {
+        const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.4 + f.phase * 2))
+        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.9 + tw * 0.35)), f.x, f.y, a * (0.7 + tw * 0.35), base)
+      },
+      qixi(g, f, a, near, t, pal, dark, base) {
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.1 + f.phase * 2.6))
+        if (f.layer === 2 && f.variant >= 3) {
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, pal[f.variant], a * tw * 0.85, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.8 + tw * 0.45)), f.x, f.y, a * tw * 0.8, base)
+        }
+        if (f.layer === 2) drawSkyBridge(g, f.x, f.y + f.r * 3.2, f.r * 0.8, pal[0], a * 0.22)
+      },
+      aurora(g, f, a, near, t, pal, dark, base) {
+        const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 0.9 + f.phase * 2.2))
+        drawGlowAt(g, getGlowSprite(pal[f.variant], f.r * (0.9 + tw * 0.5)), f.x, f.y, (a * tw + near * 0.35) * 0.85, base)
+      },
+      plumrain(g, f, a, near, t, pal, dark, base) {
+        // 雨丝是均匀色描边：用绝对 alpha + 缓存的颜色串，省掉 save/restore 与每粒子的 rgba 拼接
+        g.globalAlpha = clamp01(a * 0.9)
+        g.strokeStyle = strokeColor(pal[f.variant])
+        g.lineWidth = Math.max(0.7, f.r * 0.42)
+        const len = 10 + f.layer * 6
+        g.beginPath()
+        g.moveTo(f.x, f.y)
+        g.lineTo(f.x - len * 0.30, f.y + len)
+        g.stroke()
+      },
+    }
+
     // ── 突发特效（雪崩 / 花瓣暴风 / 骤雨 …） ────────────────────────────────
     // 每隔一段时间（或手动触发）来一波短促的强风+密集粒子：雪崩是其中最猛的一种。
     const SURGE = {
@@ -2502,35 +2702,25 @@ window.__ModuleLoader__.load({
     function startEngine(getPrefs, onPrefsChange, hostCtx) {
       let disposed = false
       let rafId = 0
+      let idleTimer = 0
 
-      const snowCanvas = document.createElement('canvas')
-      snowCanvas.id = 'dsh-seasonal-particle-canvas'
-      Object.assign(snowCanvas.style, {
-        position: 'fixed',
-        inset: '0',
-        width: '100vw',
-        height: '100vh',
-        pointerEvents: 'none',
-        zIndex: '2147483640',
-      })
+      // 先清掉上一次运行残留的同 id 节点/样式，避免热重载后出现两套画布或两个开关按钮
+      const cleanedNodes = cleanupStaleInjections()
+      if (typeof window !== 'undefined') {
+        const d = window.__dshSeasonDiag || (window.__dshSeasonDiag = {})
+        d.cleaned = cleanedNodes
+      }
 
-      const frostCanvas = document.createElement('canvas')
-      frostCanvas.id = 'dsh-seasonal-corner-canvas'
-      Object.assign(frostCanvas.style, {
-        position: 'fixed',
-        pointerEvents: 'none',
-        zIndex: '2147483641',
-        display: 'none',
-      })
-
-      const driftCanvas = document.createElement('canvas')
-      driftCanvas.id = 'dsh-seasonal-top-canvas'
-      Object.assign(driftCanvas.style, {
-        position: 'fixed',
-        pointerEvents: 'none',
-        zIndex: '2147483642',
-        display: 'none',
-      })
+      // 三块覆盖画布共享同一套「固定定位 + 不吃指针事件」基线，只有尺寸与 z 序不同
+      const makeOverlay = (id, zIndex, extra) => {
+        const c = document.createElement('canvas')
+        c.id = id
+        Object.assign(c.style, { position: 'fixed', pointerEvents: 'none', zIndex, display: 'none' }, extra)
+        return c
+      }
+      const snowCanvas = makeOverlay('dsh-seasonal-particle-canvas', '2147483640', { inset: '0', width: '100vw', height: '100vh' })
+      const frostCanvas = makeOverlay('dsh-seasonal-corner-canvas', '2147483641')
+      const driftCanvas = makeOverlay('dsh-seasonal-top-canvas', '2147483642')
 
       const toggleBtn = document.createElement('button')
       toggleBtn.type = 'button'
@@ -2588,10 +2778,10 @@ window.__ModuleLoader__.load({
       quickActionsEl.id = 'dsh-seasonal-quick-actions'
       quickActionsEl.className = 'dsh-quick-actions'
       quickActionsEl.style.display = 'none'
-      const quickBtns = [
+      ;[
         { text: '开始', icon: '▶', title: '一键发送「开始」' },
         { text: '继续', icon: '⏭', title: '一键发送「继续」' },
-      ].map(item => {
+      ].forEach(item => {
         const b = document.createElement('button')
         b.type = 'button'
         b.className = 'dsh-quick-btn'
@@ -2605,7 +2795,6 @@ window.__ModuleLoader__.load({
           sendQuickPrompt(item.text, cachedBoxEl)
         })
         quickActionsEl.appendChild(b)
-        return b
       })
 
       const ghostEl = document.createElement('div')
@@ -2628,17 +2817,64 @@ window.__ModuleLoader__.load({
 
       let viewW = window.innerWidth
       let viewH = window.innerHeight
-      let dpr = Math.min(window.devicePixelRatio || 1, 2)
+      // 视口 key 只在尺寸变化时重算，供氛围层/星空层/渐变缓存做失效判断
+      let viewKey = `${Math.round(viewW)}x${Math.round(viewH)}`
+      // 内存优先：高分屏把画布像素比压到 1.5（4K@2x 全屏画布约 33MB → 18MB），低功耗再降到 1
+      const dprCap = () => (getPrefs().lowPower ? 1 : 1.5)
+      let dpr = Math.min(window.devicePixelRatio || 1, dprCap())
+      // 跨帧复用的渐变：新春暖光、突发上升气流
+      let lunarWarm = null
+      let lunarWarmKey = ''
+      let surgeGlow = null
+      let surgeGlowKey = ''
 
       const resizeSnow = () => {
         viewW = window.innerWidth
         viewH = window.innerHeight
-        dpr = Math.min(window.devicePixelRatio || 1, 2)
+        viewKey = `${Math.round(viewW)}x${Math.round(viewH)}`
+        dpr = Math.min(window.devicePixelRatio || 1, dprCap())
         snowCanvas.width = Math.ceil(viewW * dpr)
         snowCanvas.height = Math.ceil(viewH * dpr)
       }
       resizeSnow()
       window.addEventListener('resize', resizeSnow)
+
+      // 暂停时把画布后备存储缩到 1×1 并丢弃重缓存，恢复时按需重建
+      let canvasesReleased = false
+      function releaseCanvases() {
+        if (canvasesReleased) return
+        canvasesReleased = true
+        for (const c of [snowCanvas, frostCanvas, driftCanvas]) {
+          c.width = 1
+          c.height = 1
+        }
+        starField = null
+        ambient = undefined
+        cachedFrostKey = ''
+        bursts.length = 0
+        meteors.length = 0
+        if (typeof snowCanvas.getContext === 'function') {
+          const g = snowCanvas.getContext('2d')
+          if (g) g.clearRect(0, 0, 1, 1)
+        }
+        diag.memReleased = (diag.memReleased || 0) + 1
+      }
+      function restoreCanvases() {
+        if (!canvasesReleased) return
+        canvasesReleased = false
+        resizeSnow()
+        cachedFrostKey = ''
+        driftDirty = true
+      }
+      const onVisibilityChange = () => {
+        if (document.hidden) releaseCanvases()
+        else if (typeof requestAnimationFrame === 'function' && !disposed && !idleTimer) {
+          rafId = requestAnimationFrame(tick)
+        }
+      }
+      if (typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', onVisibilityChange)
+      }
 
       let activeThemeId = resolveEffectiveTheme(getPrefs().theme)
       let themeFade = 1
@@ -2649,6 +2885,8 @@ window.__ModuleLoader__.load({
       const drift = new Float32Array(DRIFT_BINS)
       let driftCap = 7.5
       let driftDirty = true
+      // 顶边装饰条含逐帧闪烁：限制到 ~30 FPS 重绘，肉眼无差别，省一半绘制
+      let lastTopAt = 0
 
       // ── 指针交互：柔光跟随 + 点击迸散 ──────────────────────────────
       const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false }
@@ -2905,6 +3143,8 @@ window.__ModuleLoader__.load({
       let cachedBoxRect = null
       let cachedFrostKey = ''
       let lastBoxScan = 0
+      // 锚点健康检查：找不到输入框时提速重试，长时间找不到就降频省电，并记录到 diag
+      const anchorHealth = { hits: 0, misses: 0, lastHit: 0, lost: false, gap: 200 }
 
       // ── OMP 幽灵提示词运行时状态 ─────────────────────────────────────────
       let ghostInputEl = null
@@ -2948,7 +3188,7 @@ window.__ModuleLoader__.load({
         ghostLoading = true
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
         ghostAbort = ctrl
-        fetch('/api/seasonal-themes/suggest', {
+        fetch('/api/beautify/suggest', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ turns, model: prefs.ghostModel || '' }),
@@ -3109,1063 +3349,163 @@ window.__ModuleLoader__.load({
 
       function syncVisibility(prefs, effectiveTheme) {
         const meta = THEME_MAP[effectiveTheme] || THEMES[1]
-        const label = prefs.enabled ? `${meta.icon} 隐藏特效` : `${meta.icon} ${meta.name}`
+        const active = prefs.enabled && prefs.safeMode !== true
+        const label = active ? `${meta.icon} 隐藏特效` : `${meta.icon} ${prefs.safeMode ? '安全模式' : meta.name}`
         if (toggleBtn.textContent !== label) toggleBtn.textContent = label
-        snowCanvas.style.display = prefs.enabled ? 'block' : 'none'
-        if (!prefs.enabled) {
-          frostCanvas.style.display = 'none'
-          driftCanvas.style.display = 'none'
-          quickActionsEl.style.display = 'none'
+        setCss(snowCanvas, 'display', active ? 'block' : 'none')
+        if (!active) {
+          setCss(frostCanvas, 'display', 'none')
+          setCss(driftCanvas, 'display', 'none')
+          setCss(quickActionsEl, 'display', 'none')
           hideGhostHint()
         } else {
-          if (!prefs.frost) frostCanvas.style.display = 'none'
-          if (!prefs.drift) driftCanvas.style.display = 'none'
-          if (prefs.quickActions === false) quickActionsEl.style.display = 'none'
+          if (!prefs.frost) setCss(frostCanvas, 'display', 'none')
+          if (!prefs.drift) setCss(driftCanvas, 'display', 'none')
+          if (prefs.quickActions === false) setCss(quickActionsEl, 'display', 'none')
           if (prefs.ghostSuggest === false) hideGhostHint()
         }
       }
 
-      // ── 全界面主题化：强调色、推理强度控件、启动欢迎层 ──────────────
-      const GREETINGS = {
-        winter: ['❄️', '冬日安好', '愿灵感如雪花般轻盈落下'],
-        christmas: ['🎄', '圣诞快乐', '愿你的代码如灯串般明亮'],
-        halloween: ['🎃', '万圣节快乐', '今夜的 Bug，只会是糖果'],
-        sakura: ['🌸', '春日如意', '愿你的灵感如花瓣般绽放'],
-        summer: ['🌟', '夏夜晚安', '愿萤火为你点亮思路'],
-        autumn: ['🍁', '秋日安好', '愿收获如落叶般铺满成果'],
-        lunar: ['🏮', '新春快乐', '万事顺意，代码无 Bug'],
-        newyear: ['🎆', '新年快乐', '愿新的一年一切顺利'],
-        valentine: ['💖', '情人节快乐', '愿温柔与好运同行'],
-        midautumn: ['🌕', '中秋快乐', '愿月圆人安，灵感满盈'],
-        qixi: ['🌉', '七夕快乐', '愿星河为桥，灵感相逢'],
-        aurora: ['🌠', '极光之夜', '愿绿光如潮，思路开阔'],
-        plumrain: ['🌧️', '梅雨时节', '听雨写码，慢一点也很好'],
-      }
+      // ── 全界面主题化：强调色、原生 token、启动操作层 ──────────────
       const THEMING_CSS = `
-        html[data-dsh-tint="1"] { scrollbar-color: var(--dsh-accent-soft) transparent; }
-        html[data-dsh-tint="1"] ::selection { background: var(--dsh-accent-soft); }
-        html[data-dsh-tint="1"] textarea, html[data-dsh-tint="1"] input { caret-color: var(--dsh-accent); }
-        html[data-dsh-tint="1"] input[type="range"], html[data-dsh-tint="1"] input[type="checkbox"],
-        html[data-dsh-tint="1"] input[type="radio"], html[data-dsh-tint="1"] progress { accent-color: var(--dsh-accent); }
-        html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
-        .dsh-ghost-hint {
-          position: fixed; z-index: 2147483643; pointer-events: none; user-select: none;
-          display: inline-flex; align-items: baseline; gap: 10px;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-          color: var(--dsh-ghost-color, rgba(200, 214, 232, 0.44));
-          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
-          transition: opacity 160ms ease;
-        }
-        .dsh-ghost-text { opacity: 0.95; }
-        .dsh-ghost-keys {
-          font-size: 10.5px; opacity: 0.72; letter-spacing: 0.01em;
-          display: inline-flex; align-items: center; gap: 3px;
-        }
-        .dsh-ghost-keys kbd {
-          font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-          font-size: 10px; padding: 1px 4px; border-radius: 4px;
-          border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
-          background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14));
-          color: var(--dsh-accent, #60a5fa);
-        }
-        .dsh-ghost-active::placeholder { color: transparent !important; opacity: 0 !important; }
-        .dsh-quick-actions {
-          position: fixed; z-index: 2147483643; display: flex; flex-direction: column; gap: 6px;
-          pointer-events: auto; user-select: none;
-          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
-        }
-        .dsh-quick-actions[data-dock="top"] { flex-direction: row; }
-        .dsh-quick-btn {
-          appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-          height: 28px; padding: 0 11px; border-radius: 999px; cursor: pointer;
-          font-size: 12px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
-          color: var(--dsh-accent, #60a5fa);
-          background: var(--dsh-quick-bg, rgba(18, 24, 36, 0.80));
-          border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
-          box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.25));
-          backdrop-filter: blur(10px);
-          transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
-        }
-        .dsh-quick-btn:hover {
-          transform: translateY(-1px) scale(1.03);
-          border-color: var(--dsh-accent, #60a5fa);
-          background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.20));
-          box-shadow: 0 6px 18px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.4));
-        }
-        .dsh-quick-btn:active, .dsh-quick-btn[data-fired="1"] {
-          transform: scale(0.94);
-          box-shadow: 0 0 20px 0 var(--dsh-accent-glow, rgba(96, 165, 250, 0.55));
-        }
-        html[data-dsh-tint="1"] .dsh-season-composer {
-          border-color: var(--dsh-accent-border, var(--dsh-accent-soft)) !important;
-          box-shadow: inset 0 0 22px -12px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 18px -8px var(--dsh-accent-soft) !important;
-          transition: border-color 240ms ease, box-shadow 260ms ease !important;
-        }
-        html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
-          border-color: var(--dsh-accent, #60a5fa) !important;
-          box-shadow: inset 0 0 26px -10px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 24px -6px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
-        }
-        html[data-dsh-effort="1"] .dsh-season-effort [aria-checked="true"],
-        html[data-dsh-effort="1"] .dsh-season-effort [aria-selected="true"],
-        html[data-dsh-effort="1"] .dsh-season-effort [aria-pressed="true"],
-        html[data-dsh-effort="1"] .dsh-season-effort [data-state="checked"],
-        html[data-dsh-effort="1"] .dsh-season-effort [data-state="active"] {
-          background: var(--dsh-accent-soft) !important;
-          color: var(--dsh-accent) !important;
-          transition: background 220ms ease, color 220ms ease;
-        }
-        html[data-dsh-effort-slider="1"] .dsh-effort-enhanced {
-          position: relative;
-          box-shadow: 0 0 0 1px var(--dsh-accent-border, var(--dsh-accent-soft)), 0 0 16px -3px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
-          transition: box-shadow 220ms ease;
-        }
-        .dsh-startup-veil {
-          position: fixed; inset: 0; z-index: 2147483646;
-          display: grid; place-items: center; overflow: hidden; cursor: pointer;
-          opacity: 0; backdrop-filter: blur(0px);
-          transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 520ms ease;
-        }
-        .dsh-startup-veil[data-stage="in"] {
-          opacity: 1; backdrop-filter: blur(10px);
-        }
-        .dsh-startup-veil[data-stage="out"] {
-          opacity: 0; backdrop-filter: blur(0px); pointer-events: none;
-          transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 680ms ease;
-        }
-        .dsh-startup-aurora {
-          position: absolute; inset: -18%; pointer-events: none;
-          background:
-            radial-gradient(52% 42% at 32% 38%, var(--su-a1), transparent 72%),
-            radial-gradient(48% 44% at 68% 58%, var(--su-a2), transparent 72%),
-            radial-gradient(36% 36% at 50% 50%, var(--su-a3), transparent 70%);
-          filter: blur(26px);
-          transform: scale(0.92) rotate(-3deg);
-          transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
-        }
-        .dsh-startup-veil[data-stage="in"] .dsh-startup-aurora {
-          transform: scale(1.04) rotate(0deg);
-        }
-        .dsh-startup-veil[data-stage="out"] .dsh-startup-aurora {
-          transform: scale(1.24) rotate(3deg); opacity: 0;
-        }
-        .dsh-startup-emblem {
-          position: relative; width: 76px; height: 76px; border-radius: 50%;
-          display: grid; place-items: center; font-size: 34px; line-height: 1;
-          background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), var(--su-orb) 72%);
-          border: 1px solid var(--su-ring);
-          box-shadow: 0 0 36px 4px var(--su-glow), inset 0 1px 0 rgba(255,255,255,0.28);
-          transform: scale(0.68); opacity: 0;
-          transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 360ms ease;
-          user-select: none;
-        }
-        .dsh-startup-veil[data-stage="in"] .dsh-startup-emblem {
-          transform: scale(1); opacity: 1;
-        }
-        .dsh-startup-veil[data-stage="out"] .dsh-startup-emblem {
-          transform: scale(1.36); opacity: 0;
-          transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
-        }
-        .dsh-startup-emblem::before, .dsh-startup-emblem::after {
-          content: ''; position: absolute; inset: -12px; border-radius: 50%;
-          border: 1.5px solid var(--su-ring); pointer-events: none;
-          opacity: 0; transform: scale(0.75);
-        }
-        .dsh-startup-veil[data-stage="in"] .dsh-startup-emblem::before {
-          animation: dsh-su-halo 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .dsh-startup-veil[data-stage="in"] .dsh-startup-emblem::after {
-          animation: dsh-su-halo 1100ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
-        }
-        @keyframes dsh-su-halo {
-          0% { opacity: 0.85; transform: scale(0.75); }
-          100% { opacity: 0; transform: scale(2.3); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .dsh-startup-emblem::before, .dsh-startup-emblem::after { animation: none; }
-        }
-      `
-      const themingStyle = document.createElement('style')
-      themingStyle.id = 'dsh-season-theming'
-      themingStyle.textContent = THEMING_CSS
-      document.head.appendChild(themingStyle)
+html[data-dsh-tint="1"] { scrollbar-color: var(--dsh-accent-soft) transparent; }
+html[data-dsh-tint="1"] ::selection { background: var(--dsh-accent-soft); }
+html[data-dsh-tint="1"] textarea, html[data-dsh-tint="1"] input { caret-color: var(--dsh-accent); }
+html[data-dsh-tint="1"] input[type="range"], html[data-dsh-tint="1"] input[type="checkbox"],
+html[data-dsh-tint="1"] input[type="radio"], html[data-dsh-tint="1"] progress { accent-color: var(--dsh-accent); }
+html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
+.dsh-ghost-hint {
+  position: fixed; z-index: 2147483643; pointer-events: none; user-select: none;
+  display: inline-flex; align-items: baseline; gap: 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--dsh-ghost-color, rgba(200, 214, 232, 0.44));
+  font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+  transition: opacity 160ms ease;
+}
+.dsh-ghost-text { opacity: 0.95; }
+.dsh-ghost-keys {
+  font-size: 10.5px; opacity: 0.72; letter-spacing: 0.01em;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.dsh-ghost-keys kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px; padding: 1px 4px; border-radius: 4px;
+  border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
+  background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14));
+  color: var(--dsh-accent, #60a5fa);
+}
+.dsh-ghost-active::placeholder { color: transparent !important; opacity: 0 !important; }
+.dsh-quick-actions {
+  position: fixed; z-index: 2147483643; display: flex; flex-direction: column; gap: 6px;
+  pointer-events: auto; user-select: none;
+  font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+}
+.dsh-quick-actions[data-dock="top"] { flex-direction: row; }
+.dsh-quick-btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
+  color: var(--dsh-accent, #60a5fa);
+  background: var(--dsh-quick-bg, rgba(18, 24, 36, 0.80));
+  border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34));
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.25));
+  backdrop-filter: blur(10px);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+}
+.dsh-quick-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  border-color: var(--dsh-accent, #60a5fa);
+  background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.20));
+  box-shadow: 0 6px 18px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.4));
+}
+.dsh-quick-btn:active, .dsh-quick-btn[data-fired="1"] {
+  transform: scale(0.94);
+  box-shadow: 0 0 20px 0 var(--dsh-accent-glow, rgba(96, 165, 250, 0.55));
+}
+html[data-dsh-tint="1"] .dsh-season-composer {
+  border-color: var(--dsh-accent-border, var(--dsh-accent-soft)) !important;
+  box-shadow: inset 0 0 22px -12px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 18px -8px var(--dsh-accent-soft) !important;
+  transition: border-color 240ms ease, box-shadow 260ms ease !important;
+}
+html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
+  border-color: var(--dsh-accent, #60a5fa) !important;
+  box-shadow: inset 0 0 26px -10px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 24px -6px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
+}
+.dsh-startup-veil {
+  position: fixed; inset: 0; z-index: 2147483646;
+  display: grid; place-items: center; overflow: hidden; cursor: pointer;
+  opacity: 0; backdrop-filter: blur(0px);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 520ms ease;
+}
+.dsh-startup-veil[data-stage="in"] {
+  opacity: 1; backdrop-filter: blur(10px);
+}
+.dsh-startup-veil[data-stage="out"] {
+  opacity: 0; backdrop-filter: blur(0px); pointer-events: none;
+  transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 680ms ease;
+}
+.dsh-startup-aurora {
+  position: absolute; inset: -18%; pointer-events: none;
+  background:
+    radial-gradient(52% 42% at 32% 38%, var(--su-a1), transparent 72%),
+    radial-gradient(48% 44% at 68% 58%, var(--su-a2), transparent 72%),
+    radial-gradient(36% 36% at 50% 50%, var(--su-a3), transparent 70%);
+  filter: blur(26px);
+  transform: scale(0.92) rotate(-3deg);
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
+}
+.dsh-startup-veil[data-stage="in"] .dsh-startup-aurora {
+  transform: scale(1.04) rotate(0deg);
+}
+.dsh-startup-veil[data-stage="out"] .dsh-startup-aurora {
+  transform: scale(1.24) rotate(3deg); opacity: 0;
+}
+.dsh-startup-emblem {
+  position: relative; width: 76px; height: 76px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 34px; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), var(--su-orb) 72%);
+  border: 1px solid var(--su-ring);
+  box-shadow: 0 0 36px 4px var(--su-glow), inset 0 1px 0 rgba(255,255,255,0.28);
+  transform: scale(0.68); opacity: 0;
+  transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 360ms ease;
+  user-select: none;
+}
+.dsh-startup-veil[data-stage="in"] .dsh-startup-emblem {
+  transform: scale(1); opacity: 1;
+}
+.dsh-startup-veil[data-stage="out"] .dsh-startup-emblem {
+  transform: scale(1.36); opacity: 0;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+}
+.dsh-startup-emblem::before, .dsh-startup-emblem::after {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 1.5px solid var(--su-ring); pointer-events: none;
+  opacity: 0; transform: scale(0.75);
+}
+.dsh-startup-veil[data-stage="in"] .dsh-startup-emblem::before {
+  animation: dsh-su-halo 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dsh-startup-veil[data-stage="in"] .dsh-startup-emblem::after {
+  animation: dsh-su-halo 1100ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
+}
+@keyframes dsh-su-halo {
+  0% { opacity: 0.85; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(2.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-startup-emblem::before, .dsh-startup-emblem::after { animation: none; }
+}
+`
+      const themingStyle = ensureStyleTag('dsh-season-theming', THEMING_CSS)
 
-      const nativeSkinStyle = document.createElement('style')
-      nativeSkinStyle.id = 'dsh-season-native-skin'
-      document.head.appendChild(nativeSkinStyle)
+      const nativeSkinStyle = ensureStyleTag('dsh-season-native-skin', '')
       let disposeNativeTokens = null
-
-      const EFFORT_LABEL = /(推理|思考|思维)(等级|强度|程度|深度|力度|模式|档位)|reasoning\s*(effort|level)|thinking\s*(effort|level|budget)|^effort$/i
-      const EFFORT_LEVELS = /^(off|none|minimal|min|low|medium|med|mid|normal|standard|balanced|high|xhigh|max|ultra|auto|default|关闭|关闭推理|关闭思考|不思考|无|极低|低|较弱|弱|轻|中|中等|均衡|标准|默认|模型默认|自动|高|较强|强|超高|极高|最高|深度|深度思考|极致)$/i
-      const markedEffort = new Set()
-      function cleanLevelText(el) {
-        if (!el) return ''
-        const raw = (el.getAttribute?.('aria-label') || el.textContent || '')
-          .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF•·|]/gu, ' ')
-          .trim()
-        if (!raw || raw.length > 20) return ''
-        const norm = raw.replace(/\s+/g, ' ')
-        if (EFFORT_LEVELS.test(norm)) return norm
-        const first = norm.split(/\s+/)[0]
-        return EFFORT_LEVELS.test(first) ? first : ''
-      }
-      function markEffort(el) {
-        if (!el || el === document.body || el === document.documentElement || markedEffort.has(el)) return
-        if (el.classList?.contains('dsh-effort-slider')) return
-        markedEffort.add(el)
-        el.classList.add('dsh-season-effort')
-      }
-      function unmarkEffort() {
-        for (const el of markedEffort) el.classList.remove('dsh-season-effort')
-        markedEffort.clear()
-      }
-      function readEffortButtons(container) {
-        if (!container || !container.querySelectorAll) return []
-        return Array.from(container.querySelectorAll('button, [role="radio"], [role="menuitemradio"], [role="menuitem"], [role="option"], [role="tab"]'))
-          .filter(el => !el.classList?.contains('dsh-effort-slider') && !el.classList?.contains('dsh-quick-btn') && !!cleanLevelText(el))
-      }
-      // 启发式识别「推理/思考等级/强度」控件：支持分段按钮组（含嵌套包裹）、弹出菜单(menuitemradio)、<select>、<input type="range"> 与自定义 [role="slider"]
-      function scanEffort() {
-        for (const el of Array.from(markedEffort)) {
-          if (!el || !el.isConnected) markedEffort.delete(el)
-        }
-        // 1. 通过按钮/菜单项文案匹配（向上查找 1~3 层以兼容 Tooltip/Span/div[role=none] 包裹）
-        for (const el of document.querySelectorAll('button, [role="radio"], [role="menuitemradio"], [role="menuitem"], [role="option"], [role="tab"]')) {
-          if (el.classList?.contains('dsh-effort-slider') || el.classList?.contains('dsh-quick-btn') || !cleanLevelText(el)) continue
-          let cur = el.parentElement
-          for (let depth = 0; depth < 4 && cur && cur !== document.body && cur !== document.documentElement; depth++) {
-            const btns = readEffortButtons(cur)
-            if (btns.length >= 2 && btns.length <= 10 && (cur.textContent || '').length < 180) {
-              markEffort(cur)
-              break
-            }
-            cur = cur.parentElement
-          }
-        }
-        // 2. 通过标签文字匹配（支持「推理等级」「推理强度」「思考深度」等），优先标记精准控件而非整个工具栏
-        for (const el of document.querySelectorAll('label, legend, span, div, [aria-label]')) {
-          if (el.classList?.contains('dsh-effort-slider')) continue
-          const aria = (el.getAttribute?.('aria-label') || '').trim()
-          const ownText = el.children && el.children.length > 0 ? '' : (el.textContent || '').trim()
-          const t = aria || ownText
-          if (!t || t.length > 32 || !EFFORT_LABEL.test(t)) continue
-          // 如果元素本身就是控件容器（如 role="radiogroup" / select / range / slider）
-          const tag = el.tagName
-          if (tag === 'SELECT' || (tag === 'INPUT' && el.type === 'range') || el.getAttribute?.('role') === 'slider') {
-            markEffort(el)
-            continue
-          }
-          if (readEffortButtons(el).length >= 2) {
-            markEffort(el)
-            continue
-          }
-          const p = el.parentElement
-          if (!p || p === document.body || (p.textContent || '').length >= 160) continue
-          const tightCtrl =
-            p.querySelector?.('select, input[type="range"], [role="slider"]:not(.dsh-effort-slider), [role="radiogroup"]')
-          if (tightCtrl) {
-            markEffort(tightCtrl)
-          } else {
-            // 在同级中寻找按钮组子容器
-            let subGroup = null
-            for (const ch of p.children || []) {
-              if (ch !== el && !ch.classList?.contains('dsh-effort-slider') && readEffortButtons(ch).length >= 2) {
-                subGroup = ch
-                break
-              }
-            }
-            markEffort(subGroup || p)
-          }
-        }
-        // 3. 独立 <select>（其 <option> 文本匹配推理等级）
-        for (const sel of document.querySelectorAll('select')) {
-          const opts = Array.from(sel.options || sel.children || [])
-          let hits = 0
-          for (const o of opts) if (cleanLevelText(o)) hits++
-          if (hits >= 2) markEffort(sel)
-        }
-      }
-
-      // ── 思考/推理等级滑杆（仿 Claude / Codex 极简风：无多余外框 + 全宽细轨 + 逐档可点刻度 + 丝滑能量拖尾） ──
-      const EFFORT_SLIDER_CSS = `
-        .dsh-effort-slider {
-          position: relative; display: inline-flex; align-items: center;
-          width: 196px; height: 26px; margin: 0 4px; padding: 0 8px;
-          border-radius: 999px; cursor: grab; touch-action: none; user-select: none;
-          background: transparent; border: none; outline: none;
-        }
-        .dsh-effort-slider[data-dragging="1"] { cursor: grabbing; }
-        .dsh-effort-slider:focus-visible .dsh-effort-thumb {
-          box-shadow: 0 0 0 3px var(--dsh-accent-soft, rgba(96,165,250,0.28)), 0 0 14px 1px var(--effort-c);
-        }
-        .dsh-effort-track {
-          position: absolute; left: 8px; right: 8px; top: 50%; height: 4px; margin-top: -2px;
-          border-radius: 999px; overflow: hidden;
-          background: rgba(128, 150, 180, 0.24);
-        }
-        .dsh-effort-fill {
-          position: absolute; inset: 0 auto 0 0; width: var(--effort-p, 50%);
-          border-radius: 999px;
-          background: linear-gradient(90deg, var(--dsh-accent, #60a5fa), var(--effort-c));
-          box-shadow: 0 0 8px 0 var(--effort-c);
-          transition: width 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-fill { transition: none; }
-        .dsh-effort-trail {
-          position: absolute; top: 0; bottom: 0; left: var(--effort-p, 50%);
-          width: var(--effort-trail-w, 0px);
-          transform: translateX(var(--effort-trail-tx, -100%));
-          border-radius: 999px; pointer-events: none; opacity: 0;
-          background: linear-gradient(var(--effort-trail-dir, 90deg), transparent, rgba(255,255,255,0.88) 68%, var(--effort-c));
-          transition: opacity 180ms ease;
-        }
-        .dsh-effort-slider[data-sliding="1"] .dsh-effort-trail { opacity: 0.9; }
-        .dsh-effort-shimmer {
-          position: absolute; top: 0; bottom: 0; width: 44px; left: -48px;
-          background: linear-gradient(100deg, transparent, rgba(255,255,255,0.48), transparent);
-          animation: dsh-effort-sheen 3.6s linear infinite;
-          opacity: 0.45; pointer-events: none;
-        }
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-shimmer { animation-duration: 1.0s; opacity: 0.85; }
-        @keyframes dsh-effort-sheen {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(240px); }
-        }
-        .dsh-effort-tick {
-          position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
-          border-radius: 50%; background: rgba(200, 214, 232, 0.42); pointer-events: none;
-          transition: background 160ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .dsh-effort-tick[data-on="1"] { background: #fff; transform: scale(1.25); }
-        .dsh-effort-tick[data-hit="1"] { transform: scale(1.85); box-shadow: 0 0 8px 1px var(--effort-c); }
-        .dsh-effort-thumb {
-          position: absolute; top: 50%; left: var(--effort-p, 50%); width: 14px; height: 14px;
-          margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
-          background: #fff; border: 2px solid var(--effort-c);
-          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 10px 0 var(--effort-c);
-          transform: scale(1);
-          transition: left 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease;
-        }
-        .dsh-effort-slider[data-hover="1"] .dsh-effort-thumb { transform: scale(1.1); }
-        .dsh-effort-slider[data-dragging="1"] .dsh-effort-thumb {
-          transition: box-shadow 160ms ease, transform 120ms ease;
-          transform: scale(1.18);
-          box-shadow: 0 0 0 3px var(--dsh-accent-soft, rgba(96,165,250,0.22)), 0 0 18px 2px var(--effort-c);
-        }
-        .dsh-effort-thumb::after {
-          content: ''; position: absolute; inset: -5px; border-radius: 50%;
-          border: 1.5px solid var(--effort-c); opacity: 0;
-        }
-        .dsh-effort-slider[data-pulse="1"] .dsh-effort-thumb::after { animation: dsh-effort-ring 560ms ease-out; }
-        @keyframes dsh-effort-ring {
-          0% { opacity: 0.85; transform: scale(0.6); }
-          100% { opacity: 0; transform: scale(1.95); }
-        }
-        .dsh-effort-bubble { display: none; }
-        .dsh-effort-spark {
-          position: absolute; top: 50%; left: var(--sx, var(--effort-p, 50%)); width: 3px; height: 3px;
-          margin: -1.5px 0 0 -1.5px; border-radius: 50%; pointer-events: none;
-          background: var(--sc, var(--effort-c)); box-shadow: 0 0 6px 1px var(--sc, var(--effort-c));
-          animation: dsh-effort-spark 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .dsh-effort-spark[data-trail="1"] {
-          width: 2.5px; height: 2.5px; margin: -1.25px 0 0 -1.25px;
-          animation: dsh-effort-trail-spark 400ms ease-out forwards;
-        }
-        @keyframes dsh-effort-spark {
-          0% { opacity: 1; transform: translate(0, 0) scale(1); }
-          100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
-        }
-        @keyframes dsh-effort-trail-spark {
-          0% { opacity: 0.9; transform: translate(0, 0) scale(1); }
-          100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
-        }
-        .dsh-effort-float-spark {
-          position: fixed; width: 3.5px; height: 3.5px; margin: -1.75px 0 0 -1.75px;
-          border-radius: 50%; pointer-events: none; z-index: 2147483644;
-          background: var(--sc, var(--dsh-accent, #60a5fa));
-          box-shadow: 0 0 7px 1.5px var(--sc, var(--dsh-accent, #60a5fa));
-          animation: dsh-effort-spark 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .dsh-effort-popup-card {
-          display: flex; flex-direction: column; gap: 6px;
-          padding: 10px 12px 8px; min-width: 248px; box-sizing: border-box;
-          font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
-        }
-        .dsh-effort-popup-head {
-          display: flex; align-items: center; justify-content: space-between; gap: 12px;
-          font-size: 12px; line-height: 1.2;
-        }
-        .dsh-effort-popup-title { opacity: 0.62; font-weight: 500; }
-        .dsh-effort-popup-val {
-          font-weight: 600; font-size: 12px;
-          color: var(--effort-c, var(--dsh-accent, #60a5fa));
-          transition: color 140ms ease;
-        }
-        .dsh-effort-popup-ticks {
-          display: flex; align-items: center; justify-content: space-between; gap: 2px;
-          margin-top: -2px;
-        }
-        .dsh-effort-tick-btn {
-          appearance: none; border: none; background: transparent; color: inherit;
-          font: inherit; font-size: 11px; line-height: 1.2; padding: 3px 4px;
-          border-radius: 5px; cursor: pointer; opacity: 0.52; white-space: nowrap;
-          transition: opacity 150ms ease, color 150ms ease, background 150ms ease;
-        }
-        .dsh-effort-tick-btn:hover { opacity: 0.92; background: rgba(128, 150, 180, 0.12); }
-        .dsh-effort-tick-btn[data-active="1"] {
-          opacity: 1; font-weight: 600; color: var(--effort-c, var(--dsh-accent, #60a5fa));
-        }
-        .dsh-effort-slider[data-in-popup="1"] {
-          display: flex; width: 100%; min-width: 210px;
-          margin: 0; padding: 0 8px; box-sizing: border-box;
-        }
-        html[data-dsh-effort-slider="1"] [data-dsh-popup-replaced="1"] > :not(.dsh-effort-popup-card) {
-          position: absolute !important; width: 1px !important; height: 1px !important;
-          opacity: 0 !important; pointer-events: none !important; overflow: hidden !important;
-          clip-path: inset(50%) !important; margin: 0 !important; padding: 0 !important;
-        }
-        html[data-dsh-effort-slider="1"] [data-dsh-effort-source="1"] {
-          position: absolute !important; width: 1px !important; height: 1px !important;
-          opacity: 0 !important; pointer-events: none !important; overflow: hidden !important;
-          clip-path: inset(50%) !important; margin: 0 !important; padding: 0 !important;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .dsh-effort-shimmer { animation: none; }
-          .dsh-effort-spark, .dsh-effort-float-spark { animation-duration: 1ms; }
-        }
-      `
-      const effortStyle = document.createElement('style')
-      effortStyle.id = 'dsh-season-effort-slider'
-      effortStyle.textContent = EFFORT_SLIDER_CSS
-      document.head.appendChild(effortStyle)
-
-      // 等级 → 颜色：连续插值（从冷蓝到暖红），拖动过程丝滑渐变
-      const EFFORT_COLOR_STOPS = [
-        [56, 189, 248],  // #38bdf8
-        [34, 211, 238],  // #22d3ee
-        [163, 230, 53],  // #a3e635
-        [251, 191, 36],  // #fbbf24
-        [251, 146, 60],  // #fb923c
-        [251, 113, 133], // #fb7185
-      ]
-      function effortColorAt(tNorm) {
-        const t = Math.max(0, Math.min(1, Number.isFinite(tNorm) ? tNorm : 0.5)) * (EFFORT_COLOR_STOPS.length - 1)
-        const i0 = Math.floor(t)
-        const i1 = Math.min(EFFORT_COLOR_STOPS.length - 1, i0 + 1)
-        const f = t - i0
-        const c0 = EFFORT_COLOR_STOPS[i0]
-        const c1 = EFFORT_COLOR_STOPS[i1]
-        const r = Math.round(c0[0] + (c1[0] - c0[0]) * f)
-        const g = Math.round(c0[1] + (c1[1] - c0[1]) * f)
-        const b = Math.round(c0[2] + (c1[2] - c0[2]) * f)
-        return `rgb(${r}, ${g}, ${b})`
-      }
-      function effortLevelColor(i, n) {
-        return effortColorAt(n <= 1 ? 0.5 : i / (n - 1))
-      }
-
-      function readActiveIndex(buttons) {
-        const isActive = el =>
-          el.getAttribute('aria-checked') === 'true' ||
-          el.getAttribute('aria-selected') === 'true' ||
-          el.getAttribute('aria-pressed') === 'true' ||
-          el.getAttribute('data-state') === 'checked' ||
-          el.getAttribute('data-state') === 'active' ||
-          el.getAttribute('data-active') != null ||
-          /(^|\s)(active|selected|checked|current)(\s|$)/i.test(el.className || '')
-        for (let i = 0; i < buttons.length; i++) if (isActive(buttons[i])) return i
-        return -1
-      }
-
-      function setNativeValue(el, proto, val) {
-        try {
-          const desc = proto && Object.getOwnPropertyDescriptor(proto, 'value')
-          if (desc && desc.set) desc.set.call(el, val)
-          else el.value = val
-        } catch {
-          el.value = val
-        }
-        try {
-          el.dispatchEvent(new Event('input', { bubbles: true }))
-          el.dispatchEvent(new Event('change', { bubbles: true }))
-        } catch {}
-      }
-
-      function isInsidePopup(el) {
-        let cur = el
-        for (let i = 0; i < 8 && cur && cur !== document.body && cur !== document.documentElement; i++) {
-          const role = (cur.getAttribute?.('role') || '').toLowerCase()
-          if (role === 'menu' || role === 'listbox' || role === 'dialog' || role === 'tooltip') return true
-          if (
-            cur.getAttribute?.('data-radix-popper-content-wrapper') != null ||
-            cur.getAttribute?.('data-radix-menu-content') != null ||
-            cur.getAttribute?.('data-floating-ui-portal') != null
-          ) return true
-          try {
-            const st = getComputedStyle(cur)
-            if ((st.position === 'fixed' || st.position === 'absolute') && (parseInt(st.zIndex, 10) || 0) >= 10) return true
-          } catch {}
-          cur = cur.parentElement
-        }
-        return false
-      }
-
-      function triggerRealClick(btn) {
-        if (!btn || !btn.isConnected) return
-        try {
-          if (typeof PointerEvent !== 'undefined') {
-            btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, button: 0 }))
-          }
-          if (typeof MouseEvent !== 'undefined') {
-            btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
-          }
-          if (typeof PointerEvent !== 'undefined') {
-            btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, isPrimary: true, button: 0 }))
-          }
-          if (typeof MouseEvent !== 'undefined') {
-            btn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }))
-          }
-        } catch {}
-        if (typeof btn.click === 'function') btn.click()
-      }
-
-      function makeEffortAdapter(el) {
-        if (!el || !el.isConnected) return null
-        if (el.tagName === 'SELECT') {
-          const opts = Array.from(el.options || el.children || [])
-          if (opts.length < 2) return null
-          return {
-            kind: 'select',
-            el,
-            count: opts.length,
-            labelOf: i => {
-              const live = Array.from(el.options || el.children || [])
-              return live[i] ? (live[i].textContent || '').trim() : ''
-            },
-            getIndex: () => {
-              const live = Array.from(el.options || el.children || [])
-              return Math.max(0, Math.min(live.length - 1, el.selectedIndex >= 0 ? el.selectedIndex : 0))
-            },
-            setIndex: i => {
-              const live = Array.from(el.options || el.children || [])
-              const opt = live[i]
-              if (!opt) return
-              setNativeValue(el, typeof HTMLSelectElement !== 'undefined' ? HTMLSelectElement.prototype : null, opt.value)
-            },
-          }
-        }
-        if (el.tagName === 'INPUT' && el.type === 'range') {
-          const min = Number(el.min) || 0
-          const max = el.max === '' || el.max == null ? 3 : Number(el.max)
-          const step = Number(el.step) > 0 ? Number(el.step) : 1
-          const count = Math.round((max - min) / step) + 1
-          if (count < 2 || count > 12) return null
-          const defaultNames = count === 3 ? ['低', '中', '高'] : count === 4 ? ['关闭', '低', '中', '高'] : count === 5 ? ['极低', '低', '中', '高', '极高'] : null
-          return {
-            kind: 'range',
-            el,
-            count,
-            labelOf: i => (defaultNames && defaultNames[i]) || String(min + i * step),
-            getIndex: () => Math.max(0, Math.min(count - 1, Math.round(((Number(el.value) || min) - min) / step))),
-            setIndex: i => setNativeValue(el, typeof HTMLInputElement !== 'undefined' ? HTMLInputElement.prototype : null, String(min + i * step)),
-          }
-        }
-        if (el.getAttribute?.('role') === 'slider' && !el.classList?.contains('dsh-effort-slider')) {
-          return { kind: 'role-slider', el, count: 0 }
-        }
-        const buttons = readEffortButtons(el)
-        if (buttons.length >= 2) {
-          if (isInsidePopup(el)) {
-            return { kind: 'popup-menu', el, count: buttons.length }
-          }
-          return {
-            kind: 'buttons',
-            el,
-            count: buttons.length,
-            labelOf: i => {
-              const live = readEffortButtons(el)
-              return live[i] ? (live[i].textContent || '').trim() : ''
-            },
-            getIndex: () => Math.max(0, readActiveIndex(readEffortButtons(el))),
-            setIndex: i => {
-              const live = readEffortButtons(el)
-              triggerRealClick(live[i])
-            },
-          }
-        }
-        return null
-      }
-
-      function shortEffortTick(label) {
-        const s = String(label || '').trim()
-        const map = {
-          '模型默认': '默认', '关闭推理': '关', '关闭思考': '关', '不思考': '关', '关闭': '关',
-          '深度思考': '深度', 'minimal': 'Min', 'medium': 'Med', 'default': 'Auto',
-        }
-        return map[s] || map[s.toLowerCase()] || (s.length > 4 ? s.slice(0, 4) : s)
-      }
-
-      // 弹出式菜单（Popover/Dropdown）内的思考/推理等级（仿 Claude / Codex 极简风）：
-      // 保留原生菜单外壳，内部替换为无边框细轨滑杆 + 逐档可点击刻度短标签，拖动丝滑、松手直调原生 click() 100% 生效。
-      function attachPopupSlidingHighlight(menuEl, readPrefs) {
-        const card = document.createElement('div')
-        card.className = 'dsh-effort-popup-card'
-        const stopProp = e => { e.stopPropagation?.() }
-        card.addEventListener('pointerdown', stopProp)
-        card.addEventListener('mousedown', stopProp)
-        card.addEventListener('mouseup', stopProp)
-        card.addEventListener('click', stopProp)
-
-        const head = document.createElement('div')
-        head.className = 'dsh-effort-popup-head'
-        const titleEl = document.createElement('span')
-        titleEl.className = 'dsh-effort-popup-title'
-        titleEl.textContent = '思考等级'
-        const valEl = document.createElement('span')
-        valEl.className = 'dsh-effort-popup-val'
-        head.append(titleEl, valEl)
-
-        const popupAdapter = {
-          kind: 'popup-menu',
-          el: menuEl,
-          count: readEffortButtons(menuEl).length,
-          labelOf: i => {
-            const live = readEffortButtons(menuEl)
-            return live[i] ? (cleanLevelText(live[i]) || (live[i].textContent || '').trim()) : ''
-          },
-          getIndex: () => Math.max(0, readActiveIndex(readEffortButtons(menuEl))),
-          setIndex: i => {
-            const live = readEffortButtons(menuEl)
-            const btn = live[i]
-            if (btn && btn.isConnected && typeof btn.click === 'function') btn.click()
-          },
-        }
-        const slider = buildEffortSlider(popupAdapter, readPrefs)
-        slider.el.setAttribute('data-in-popup', '1')
-
-        const ticksRow = document.createElement('div')
-        ticksRow.className = 'dsh-effort-popup-ticks'
-        const tickBtns = []
-        for (let i = 0; i < popupAdapter.count; i++) {
-          const tb = document.createElement('button')
-          tb.type = 'button'
-          tb.className = 'dsh-effort-tick-btn'
-          tb.textContent = shortEffortTick(popupAdapter.labelOf(i))
-          tb.title = popupAdapter.labelOf(i)
-          tb.addEventListener('click', e => {
-            e.preventDefault()
-            e.stopPropagation?.()
-            slider.select(i)
-            syncHead()
-          })
-          ticksRow.appendChild(tb)
-          tickBtns.push(tb)
-        }
-
-        card.append(head, slider.el, ticksRow)
-        try { menuEl.insertBefore(card, menuEl.firstChild) } catch { menuEl.appendChild(card) }
-
-        const syncHead = () => {
-          const curIdx = Number(slider.el.getAttribute('aria-valuenow'))
-          const safeIdx = Number.isFinite(curIdx) ? curIdx : popupAdapter.getIndex()
-          const curText = slider.el.getAttribute('aria-valuetext') || popupAdapter.labelOf(safeIdx)
-          valEl.textContent = curText
-          const c = slider.el.style.getPropertyValue('--effort-c')
-          if (c) card.style.setProperty('--effort-c', c)
-          tickBtns.forEach((tb, k) => tb.setAttribute('data-active', k === safeIdx ? '1' : '0'))
-          if (readPrefs().effortHideOriginal !== false) menuEl.setAttribute('data-dsh-popup-replaced', '1')
-          else menuEl.removeAttribute('data-dsh-popup-replaced')
-        }
-        slider.el.addEventListener('pointermove', syncHead)
-        slider.el.addEventListener('pointerdown', syncHead)
-        slider.el.addEventListener('pointerup', syncHead)
-        syncHead()
-
-        return {
-          el: card,
-          update() {
-            slider.update()
-            syncHead()
-          },
-          destroy() {
-            menuEl.removeAttribute('data-dsh-popup-replaced')
-            card.removeEventListener('pointerdown', stopProp)
-            card.removeEventListener('mousedown', stopProp)
-            card.removeEventListener('mouseup', stopProp)
-            card.removeEventListener('click', stopProp)
-            slider.el.removeEventListener('pointermove', syncHead)
-            slider.el.removeEventListener('pointerdown', syncHead)
-            slider.el.removeEventListener('pointerup', syncHead)
-            slider.destroy()
-            card.remove()
-          },
-        }
-      }
-
-      // 为应用自带的 [role="slider"] 无侵入注入滑动星屑与光晕脉冲特效
-      function attachRoleSliderEffects(sliderEl, readPrefs) {
-        sliderEl.classList.add('dsh-effort-enhanced')
-        let dragging = false
-        let lastX = 0
-        let lastEmit = 0
-        const spawnFloat = (x, y, count, color) => {
-          const p = readPrefs()
-          if (p.effortParticles === false) return
-          for (let i = 0; i < count; i++) {
-            const a = (i / Math.max(1, count)) * Math.PI * 2 + Math.random() * 0.7
-            const dist = 10 + Math.random() * 18
-            const s = document.createElement('span')
-            s.className = 'dsh-effort-float-spark'
-            s.style.left = `${x}px`
-            s.style.top = `${y}px`
-            if (color) s.style.setProperty('--sc', color)
-            s.style.setProperty('--dx', `${(Math.cos(a) * dist).toFixed(1)}px`)
-            s.style.setProperty('--dy', `${(Math.sin(a) * dist).toFixed(1)}px`)
-            document.body.appendChild(s)
-            setTimeout(() => s.remove(), 560)
-          }
-        }
-        const currentColor = () => {
-          const min = Number(sliderEl.getAttribute('aria-valuemin')) || 0
-          const max = Number(sliderEl.getAttribute('aria-valuemax')) || 100
-          const nowVal = Number(sliderEl.getAttribute('aria-valuenow'))
-          if (max > min && Number.isFinite(nowVal)) return effortColorAt((nowVal - min) / (max - min))
-          return ''
-        }
-        const onDown = e => {
-          dragging = true
-          lastX = e.clientX
-          spawnFloat(e.clientX, e.clientY, 5, currentColor())
-        }
-        const onMove = e => {
-          if (!dragging) return
-          const t = performance.now()
-          if (Math.abs(e.clientX - lastX) < 7 && t - lastEmit < 36) return
-          lastX = e.clientX
-          lastEmit = t
-          spawnFloat(e.clientX, e.clientY, 2, currentColor())
-        }
-        const onUp = e => {
-          if (!dragging) return
-          dragging = false
-          spawnFloat(e.clientX, e.clientY, 8, currentColor())
-        }
-        sliderEl.addEventListener('pointerdown', onDown, { passive: true })
-        window.addEventListener('pointermove', onMove, { passive: true })
-        window.addEventListener('pointerup', onUp, { passive: true })
-        let mo = null
-        if (typeof MutationObserver !== 'undefined') {
-          mo = new MutationObserver(() => {
-            if (dragging) return
-            const r = sliderEl.getBoundingClientRect()
-            if (r.width > 0 && r.height > 0) {
-              spawnFloat(r.left + r.width / 2, r.top + r.height / 2, 7, currentColor())
-            }
-          })
-          try { mo.observe(sliderEl, { attributes: true, attributeFilter: ['aria-valuenow'] }) } catch {}
-        }
-        return {
-          el: sliderEl,
-          update() {},
-          destroy() {
-            sliderEl.classList.remove('dsh-effort-enhanced')
-            sliderEl.removeEventListener('pointerdown', onDown)
-            window.removeEventListener('pointermove', onMove)
-            window.removeEventListener('pointerup', onUp)
-            if (mo) mo.disconnect()
-          },
-        }
-      }
-
-      function buildEffortSlider(adapter, readPrefs) {
-        const n = adapter.count
-        const wrap = document.createElement('div')
-        wrap.className = 'dsh-effort-slider'
-        wrap.tabIndex = 0
-        wrap.setAttribute('role', 'slider')
-        wrap.setAttribute('aria-valuemin', '0')
-        wrap.setAttribute('aria-valuemax', String(n - 1))
-        wrap.title = '滑动或滚轮调节推理等级（← → 微调）'
-
-        const track = document.createElement('div')
-        track.className = 'dsh-effort-track'
-        const fill = document.createElement('div')
-        fill.className = 'dsh-effort-fill'
-        const trail = document.createElement('div')
-        trail.className = 'dsh-effort-trail'
-        const shimmer = document.createElement('div')
-        shimmer.className = 'dsh-effort-shimmer'
-        track.append(fill, trail, shimmer)
-
-        const thumb = document.createElement('div')
-        thumb.className = 'dsh-effort-thumb'
-        const bubble = document.createElement('div')
-        bubble.className = 'dsh-effort-bubble'
-
-        wrap.append(track, thumb, bubble)
-
-        // 刻度：贴在轨道上，对应当前等级数量
-        const ticks = []
-        for (let i = 0; i < n; i++) {
-          const tick = document.createElement('i')
-          tick.className = 'dsh-effort-tick'
-          tick.style.left = `${(n === 1 ? 50 : (i / (n - 1)) * 100).toFixed(2)}%`
-          wrap.appendChild(tick)
-          ticks.push(tick)
-        }
-
-        let index = Math.max(0, adapter.getIndex())
-        let committed = index
-        let dragging = false
-        let currentPct = n === 1 ? 50 : (index / (n - 1)) * 100
-        let lastTrailPct = currentPct
-        let lastTrailAt = 0
-        let pulseTimer = 0
-        let slideTimer = 0
-        let popTimer = 0
-
-        function spawnTrailSpark(pct, dir, color) {
-          if (readPrefs().effortParticles === false) return
-          const s = document.createElement('span')
-          s.className = 'dsh-effort-spark'
-          s.setAttribute('data-trail', '1')
-          s.style.setProperty('--sx', `${pct.toFixed(2)}%`)
-          s.style.setProperty('--sc', color)
-          const dx = (-dir * (8 + Math.random() * 14)) + (Math.random() - 0.5) * 4
-          const dy = (Math.random() - 0.5) * 18
-          s.style.setProperty('--dx', `${dx.toFixed(1)}px`)
-          s.style.setProperty('--dy', `${dy.toFixed(1)}px`)
-          wrap.appendChild(s)
-          setTimeout(() => s.remove(), 480)
-        }
-
-        function spawnBurst(pct, count, color) {
-          if (readPrefs().effortParticles === false) return
-          for (let i = 0; i < count; i++) {
-            const a = (i / count) * Math.PI * 2 + Math.random() * 0.45
-            const dist = 11 + Math.random() * 17
-            const s = document.createElement('span')
-            s.className = 'dsh-effort-spark'
-            s.style.setProperty('--sx', `${pct.toFixed(2)}%`)
-            s.style.setProperty('--sc', color)
-            s.style.setProperty('--dx', `${(Math.cos(a) * dist).toFixed(1)}px`)
-            s.style.setProperty('--dy', `${(Math.sin(a) * dist).toFixed(1)}px`)
-            wrap.appendChild(s)
-            setTimeout(() => s.remove(), 620)
-          }
-          wrap.setAttribute('data-pulse', '1')
-          clearTimeout(pulseTimer)
-          pulseTimer = setTimeout(() => wrap.removeAttribute('data-pulse'), 640)
-        }
-
-        function showTrail(dir, speedPx) {
-          const w = Math.max(12, Math.min(54, speedPx * 2.2))
-          wrap.style.setProperty('--effort-trail-w', `${w.toFixed(1)}px`)
-          wrap.style.setProperty('--effort-trail-tx', dir >= 0 ? '-100%' : '0%')
-          wrap.style.setProperty('--effort-trail-dir', dir >= 0 ? '90deg' : '270deg')
-          wrap.setAttribute('data-sliding', '1')
-          clearTimeout(slideTimer)
-          slideTimer = setTimeout(() => wrap.removeAttribute('data-sliding'), 160)
-        }
-
-        function popBubble() {
-          bubble.setAttribute('data-pop', '1')
-          clearTimeout(popTimer)
-          popTimer = setTimeout(() => bubble.removeAttribute('data-pop'), 180)
-        }
-
-        function applyContinuous(pct, snappedIdx) {
-          const clampedPct = Math.max(0, Math.min(100, pct))
-          const clampedIdx = Math.max(0, Math.min(n - 1, snappedIdx))
-          const color = effortColorAt(clampedPct / 100)
-          wrap.style.setProperty('--effort-p', `${clampedPct.toFixed(2)}%`)
-          wrap.style.setProperty('--effort-px', `${clampedPct.toFixed(2)}%`)
-          wrap.style.setProperty('--effort-c', color)
-          wrap.setAttribute('aria-valuenow', String(clampedIdx))
-          wrap.setAttribute('aria-valuetext', adapter.labelOf(clampedIdx))
-          bubble.textContent = adapter.labelOf(clampedIdx)
-          ticks.forEach((t, k) => {
-            const tp = n === 1 ? 50 : (k / (n - 1)) * 100
-            t.setAttribute('data-on', tp <= clampedPct + 1.5 ? '1' : '0')
-            t.setAttribute('data-hit', dragging && k === clampedIdx ? '1' : '0')
-          })
-          currentPct = clampedPct
-          index = clampedIdx
-          return color
-        }
-
-        function apply(i) {
-          const clamped = Math.max(0, Math.min(n - 1, i))
-          const p = n === 1 ? 50 : (clamped / (n - 1)) * 100
-          return applyContinuous(p, clamped)
-        }
-
-        function ratioFromEvent(e) {
-          const r = wrap.getBoundingClientRect()
-          const inset = 10
-          const usable = Math.max(1, r.width - inset * 2)
-          const x = Math.max(0, Math.min(usable, e.clientX - r.left - inset))
-          return x / usable
-        }
-
-        function commit(i, fromPct) {
-          const clamped = Math.max(0, Math.min(n - 1, i))
-          const targetPct = n === 1 ? 50 : (clamped / (n - 1)) * 100
-          const prevPct = fromPct != null ? fromPct : currentPct
-          const color = apply(clamped)
-          if (Math.abs(targetPct - prevPct) > 4) {
-            const dir = targetPct >= prevPct ? 1 : -1
-            showTrail(dir, Math.abs(targetPct - prevPct) * 0.45)
-            // 沿滑动轨迹撒一串流光粒子
-            const steps = Math.min(5, Math.max(2, Math.round(Math.abs(targetPct - prevPct) / 14)))
-            for (let k = 1; k <= steps; k++) {
-              const sp = prevPct + ((targetPct - prevPct) * k) / (steps + 1)
-              spawnTrailSpark(sp, dir, effortColorAt(sp / 100))
-            }
-          }
-          if (clamped === committed) return
-          committed = clamped
-          popBubble()
-          spawnBurst(targetPct, 10, color)
-          adapter.setIndex(clamped)
-        }
-
-        const onPointerDown = e => {
-          if (e.button != null && e.button !== 0) return
-          e.preventDefault()
-          e.stopPropagation?.()
-          dragging = true
-          wrap.setAttribute('data-dragging', '1')
-          wrap.style.setProperty('--effort-boost', '1')
-          try { wrap.setPointerCapture(e.pointerId) } catch {}
-          const prevIdx = index
-          const ratio = ratioFromEvent(e)
-          const pct = ratio * 100
-          const nextIdx = Math.round(ratio * (n - 1))
-          const dir = pct >= currentPct ? 1 : -1
-          if (Math.abs(pct - currentPct) > 3) showTrail(dir, Math.abs(pct - currentPct) * 0.5)
-          const color = applyContinuous(pct, nextIdx)
-          lastTrailPct = pct
-          lastTrailAt = performance.now()
-          if (nextIdx !== prevIdx) {
-            popBubble()
-            spawnBurst(pct, 5, color)
-          }
-        }
-        const onPointerMove = e => {
-          if (!dragging) return
-          const prevIdx = index
-          const prevPct = currentPct
-          const ratio = ratioFromEvent(e)
-          const pct = ratio * 100
-          const nextIdx = Math.round(ratio * (n - 1))
-          const delta = pct - prevPct
-          const dir = delta >= 0 ? 1 : -1
-          const color = applyContinuous(pct, nextIdx)
-          if (Math.abs(delta) > 0.4) {
-            showTrail(dir, Math.abs(delta) * 2.4)
-          }
-          const nowMs = performance.now()
-          if (Math.abs(pct - lastTrailPct) >= 3.5 || (Math.abs(delta) > 0.6 && nowMs - lastTrailAt >= 32)) {
-            lastTrailPct = pct
-            lastTrailAt = nowMs
-            spawnTrailSpark(pct, dir, color)
-          }
-          if (nextIdx !== prevIdx) {
-            popBubble()
-            spawnBurst(pct, 5, color)
-          }
-        }
-        const onPointerUp = e => {
-          if (!dragging) return
-          e.stopPropagation?.()
-          const releasePct = currentPct
-          dragging = false
-          wrap.removeAttribute('data-dragging')
-          wrap.style.setProperty('--effort-boost', '0')
-          const nextIdx = Math.round(ratioFromEvent(e) * (n - 1))
-          commit(nextIdx, releasePct)
-          try { wrap.releasePointerCapture(e.pointerId) } catch {}
-        }
-        const onWheel = e => {
-          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-          if (!delta) return
-          e.preventDefault()
-          commit(index + (delta > 0 ? 1 : -1))
-        }
-        const onKey = e => {
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-            e.preventDefault()
-            commit(index - 1)
-          } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-            e.preventDefault()
-            commit(index + 1)
-          } else if (e.key === 'Home') {
-            e.preventDefault()
-            commit(0)
-          } else if (e.key === 'End') {
-            e.preventDefault()
-            commit(n - 1)
-          }
-        }
-        const onEnter = () => wrap.setAttribute('data-hover', '1')
-        const onLeave = () => wrap.removeAttribute('data-hover')
-
-        const onStopClick = e => { e.stopPropagation?.() }
-        wrap.addEventListener('pointerdown', onPointerDown)
-        wrap.addEventListener('mousedown', onStopClick)
-        wrap.addEventListener('mouseup', onStopClick)
-        wrap.addEventListener('click', onStopClick)
-        wrap.addEventListener('pointermove', onPointerMove)
-        wrap.addEventListener('pointerup', onPointerUp)
-        wrap.addEventListener('pointercancel', onPointerUp)
-        wrap.addEventListener('wheel', onWheel, { passive: false })
-        wrap.addEventListener('keydown', onKey)
-        wrap.addEventListener('mouseenter', onEnter)
-        wrap.addEventListener('mouseleave', onLeave)
-
-        apply(index)
-
-        return {
-          el: wrap,
-          select(i) {
-            commit(i)
-          },
-          update() {
-            if (dragging) return
-            const active = adapter.getIndex()
-            if (active >= 0 && active !== index) {
-              apply(active)
-              committed = active
-            }
-          },
-          destroy() {
-            clearTimeout(pulseTimer)
-            clearTimeout(slideTimer)
-            clearTimeout(popTimer)
-            wrap.removeEventListener('pointerdown', onPointerDown)
-            wrap.removeEventListener('mousedown', onStopClick)
-            wrap.removeEventListener('mouseup', onStopClick)
-            wrap.removeEventListener('click', onStopClick)
-            wrap.removeEventListener('pointermove', onPointerMove)
-            wrap.removeEventListener('pointerup', onPointerUp)
-            wrap.removeEventListener('pointercancel', onPointerUp)
-            wrap.removeEventListener('wheel', onWheel)
-            wrap.removeEventListener('keydown', onKey)
-            wrap.removeEventListener('mouseenter', onEnter)
-            wrap.removeEventListener('mouseleave', onLeave)
-            wrap.remove()
-          },
-        }
-      }
 
       let splashEl = null
       let splashTimers = []
       const startupFx = { active: false, t: 0, dur: 1.35, themeId: 'winter', rgb: '96, 165, 250', particles: [] }
 
       // 把滑杆工厂交给官方插槽（conversation.input.right）使用
-      engineSliderFactory = adapter => buildEffortSlider(adapter, getPrefs)
-      engineSliderFactoryReady = true
 
       function hexToRgbStr(hex) {
         const clean = (hex || '#60a5fa').replace('#', '')
@@ -4273,98 +3613,12 @@ window.__ModuleLoader__.load({
       }
 
       let themingKey = ''
+      // applyTheming 每帧都被调用：prefs 对象没换、主题与明暗没变时直接返回，
+      // 省掉每帧拼一次的几百字符 key 串（含壁纸 shortStableHash）。
+      let themingPrefs = null
+      let themingTheme = ''
+      let themingDark = null
       let splashDecided = false
-      let effortTimer = 0
-      let effortClickScanTimer = 0
-      let effortSlider = null
-      let effortSliderContainer = null
-      let effortSliderCount = 0
-      let effortSliderKind = ''
-      const onWindowClickScanEffort = () => {
-        if (disposed) return
-        clearTimeout(effortClickScanTimer)
-        effortClickScanTimer = setTimeout(() => {
-          if (disposed || document.hidden) return
-          const p = getPrefs()
-          if (!p.enabled || (p.effortTheme === false && p.effortSlider === false)) return
-          scanEffort()
-          syncEffortSlider(p)
-        }, 45)
-      }
-      window.addEventListener('click', onWindowClickScanEffort, true)
-
-      // 把识别到的推理等级控件（分段按钮 / 下拉框 / 原生滑块 / role=slider）升级为带滑动特效的滑杆
-      function syncEffortSlider(prefs) {
-        const root = document.documentElement
-        const on = !!prefs.enabled && prefs.effortSlider !== false
-        const teardown = () => {
-          if (effortSlider) { effortSlider.destroy(); effortSlider = null }
-          if (effortSliderContainer) effortSliderContainer.removeAttribute('data-dsh-effort-source')
-          effortSliderContainer = null
-          effortSliderCount = 0
-          effortSliderKind = ''
-          diag.effortFound = false
-          diag.effortKind = 'none'
-          root.removeAttribute('data-dsh-effort-slider')
-        }
-        if (!on) { teardown(); return }
-        // 官方插槽已经挂上滑杆时不再做 DOM 猜测，避免出现两个滑杆
-        if (effortSeatState.mounted > 0) {
-          teardown()
-          diag.effortSeat = 'slot'
-          return
-        }
-        diag.effortSeat = 'dom'
-        let best = null
-        let bestScore = Infinity
-        for (const el of markedEffort) {
-          if (!el || !el.isConnected) continue
-          const adapter = makeEffortAdapter(el)
-          if (!adapter) continue
-          // 优先选最紧凑的控件容器（避免误选外层工具栏）
-          const score = (el.textContent || '').length + (adapter.kind === 'role-slider' ? 10 : 0)
-          if (score < bestScore) {
-            best = adapter
-            bestScore = score
-          }
-        }
-        if (!best) { teardown(); return }
-        diag.effortFound = true
-        diag.effortKind = best.kind
-        if (
-          effortSlider &&
-          effortSliderContainer === best.el &&
-          effortSlider.el.isConnected &&
-          effortSliderCount === best.count &&
-          effortSliderKind === best.kind
-        ) {
-          effortSlider.update()
-        } else {
-          if (effortSlider) { effortSlider.destroy(); effortSlider = null }
-          if (effortSliderContainer && effortSliderContainer !== best.el) {
-            effortSliderContainer.removeAttribute('data-dsh-effort-source')
-          }
-          effortSliderCount = best.count
-          effortSliderKind = best.kind
-          effortSliderContainer = best.el
-          if (best.kind === 'role-slider') {
-            effortSlider = attachRoleSliderEffects(best.el, getPrefs)
-          } else if (best.kind === 'popup-menu') {
-            effortSlider = attachPopupSlidingHighlight(best.el, getPrefs)
-          } else {
-            effortSlider = buildEffortSlider(best, getPrefs)
-            const host = best.el.parentElement || document.body
-            try { host.insertBefore(effortSlider.el, best.el) } catch { host.appendChild(effortSlider.el) }
-          }
-        }
-        root.setAttribute('data-dsh-effort-slider', '1')
-        if (best.kind === 'role-slider' || best.kind === 'popup-menu' || prefs.effortHideOriginal === false) {
-          best.el.removeAttribute('data-dsh-effort-source')
-        } else {
-          best.el.setAttribute('data-dsh-effort-source', '1')
-        }
-      }
-
       function applyNativeSkin(themeId, dark, enabled, glass, prefs) {
         if (typeof disposeNativeTokens === 'function') {
           try { disposeNativeTokens() } catch {}
@@ -4422,7 +3676,7 @@ html[data-dsh-wp="1"] body::after {
         const themeSvc = hostCtx && hostCtx.theme
         if (themeSvc && typeof themeSvc.overrideTokens === 'function') {
           try {
-            const ret = themeSvc.overrideTokens('dsh-seasonal-themes', tokens)
+            const ret = themeSvc.overrideTokens('dsh-beautify', tokens)
             if (typeof ret === 'function') disposeNativeTokens = ret
             else if (ret && typeof ret.dispose === 'function') disposeNativeTokens = () => ret.dispose()
           } catch {}
@@ -4483,16 +3737,17 @@ ${typoCss}
       }
 
       function applyTheming(prefs, themeId, dark) {
+        if (splashDecided && prefs === themingPrefs && themeId === themingTheme && dark === themingDark) return
+        themingPrefs = prefs
+        themingTheme = themeId
+        themingDark = dark
         const root = document.documentElement
-        const on = !!prefs.enabled
+        const on = !!prefs.enabled && prefs.safeMode !== true
         const tint = on && prefs.tint !== false
         const nativeSkinOn = on && prefs.nativeSkin !== false
         const glassOn = nativeSkinOn && prefs.glass !== false
         const wpActive = on && !!isSafeWallpaperUrl(prefs.wallpaperUrl)
-        const effortThemeOn = on && prefs.effortTheme !== false
-        const effortSliderOn = on && prefs.effortSlider !== false
-        const effortAny = effortThemeOn || effortSliderOn
-        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${prefs.glassBlur}|${prefs.surfaceOpacity}|${prefs.customAccent || ''}|${prefs.uiFont || ''}|${prefs.codeFont || ''}|${prefs.fontSize || 0}|${wpActive ? (prefs.wallpaperUrl.length + ':' + prefs.wallpaperDim + ':' + prefs.wallpaperBlur) : ''}|${effortThemeOn}|${effortSliderOn}|${prefs.effortHideOriginal !== false}|${prefs.effortParticles !== false}`
+        const key = `${themeId}|${dark ? 1 : 0}|${tint}|${nativeSkinOn}|${glassOn}|${prefs.glassBlur}|${prefs.surfaceOpacity}|${prefs.customAccent || ''}|${prefs.uiFont || ''}|${prefs.codeFont || ''}|${prefs.fontSize || 0}|${wpActive ? (shortStableHash(prefs.wallpaperUrl) + ':' + prefs.wallpaperUrl.length + ':' + prefs.wallpaperDim + ':' + prefs.wallpaperBlur) : ''}`
         if (key !== themingKey) {
           themingKey = key
           const skinEntry = THEME_SKINS[themeId] || THEME_SKINS.winter
@@ -4500,7 +3755,7 @@ ${typoCss}
           const custom = /^#[0-9a-f]{6}$/i.test(String(prefs.customAccent || '').trim()) ? String(prefs.customAccent).trim() : ''
           const accent = custom || skinPal.accent || (THEME_MAP[themeId] || THEMES[1]).accent
           const hex = accent.replace('#', '')
-          const rgb = `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`
+          const rgb = rgbTriplet(accent)
           root.style.setProperty('--dsh-accent', accent)
           root.style.setProperty('--dsh-accent-soft', `rgba(${rgb}, 0.18)`)
           root.style.setProperty('--dsh-accent-border', `rgba(${rgb}, 0.30)`)
@@ -4512,26 +3767,10 @@ ${typoCss}
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
           root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
           root.setAttribute('data-dsh-wp', wpActive ? '1' : '0')
-          root.setAttribute('data-dsh-effort', effortThemeOn ? '1' : '0')
           applyNativeSkin(themeId, dark, nativeSkinOn, glassOn, prefs)
           toggleBtn.style.borderColor = `rgba(${rgb}, 0.36)`
           toggleBtn.style.background = `rgba(${rgb}, 0.12)`
           toggleBtn.style.color = accent
-          if (effortAny) {
-            scanEffort()
-            syncEffortSlider(prefs)
-            if (!effortTimer) {
-              effortTimer = setInterval(() => {
-                if (document.hidden) return
-                scanEffort()
-                syncEffortSlider(getPrefs())
-              }, 1000)
-            }
-          } else {
-            if (effortTimer) { clearInterval(effortTimer); effortTimer = 0 }
-            unmarkEffort()
-            syncEffortSlider({ ...prefs, enabled: false })
-          }
         }
         if (!splashDecided) {
           splashDecided = true
@@ -4539,20 +3778,12 @@ ${typoCss}
         }
       }
       function disposeTheming() {
-        if (effortTimer) { clearInterval(effortTimer); effortTimer = 0 }
-        clearTimeout(effortClickScanTimer)
-        window.removeEventListener('click', onWindowClickScanEffort, true)
-        unmarkEffort()
-        if (effortSlider) { effortSlider.destroy(); effortSlider = null }
-        if (effortSliderContainer) effortSliderContainer.removeAttribute('data-dsh-effort-source')
-        effortSliderContainer = null
         if (typeof disposeNativeTokens === 'function') {
           try { disposeNativeTokens() } catch {}
           disposeNativeTokens = null
         }
         themingStyle.remove()
         nativeSkinStyle.remove()
-        effortStyle.remove()
         clearSplash()
         startupFx.active = false
         startupFx.particles = []
@@ -4567,8 +3798,6 @@ ${typoCss}
         root.removeAttribute('data-dsh-tint')
         root.removeAttribute('data-dsh-skin')
         root.removeAttribute('data-dsh-wp')
-        root.removeAttribute('data-dsh-effort')
-        root.removeAttribute('data-dsh-effort-slider')
       }
 
       let lastDateCheck = 0
@@ -4584,20 +3813,39 @@ ${typoCss}
 
       function tick(now) {
         if (disposed) return
-        rafId = requestAnimationFrame(tick)
-        // 单帧异常不应让整个特效永久停摆：捕获并只提示一次，下一帧继续
         try {
+          const livePrefs = getPrefs()
+          const paused = livePrefs.enabled === false || livePrefs.safeMode === true || document.hidden
+          if (paused) {
+            // 关闭 / 安全模式 / 后台页：不再维持 60 FPS，并释放画布显存与缓存
+            releaseCanvases()
+            syncVisibility(livePrefs, resolveEffectiveTheme(livePrefs.theme))
+            // 空转 rAF 不绘制、不算帧；后台页由 Chromium 自身暂停 rAF，恢复时立刻续上
+            rafId = requestAnimationFrame(tick)
+            diag.paused = true
+            return
+          }
+          restoreCanvases()
+          diag.paused = false
+          rafId = requestAnimationFrame(tick)
           frame(now)
         } catch (err) {
           frameErrors++
-          if (frameErrors === 1) console.warn('[seasonal-themes] 渲染帧异常（已忽略，特效继续）：', err)
-          if (frameErrors > 240) { disposed = true; cancelAnimationFrame(rafId) }
+          if (frameErrors === 1) console.warn('[dsh-beautify] 渲染帧异常（已忽略，特效继续）：', err)
+          if (frameErrors > 240) {
+            frameErrors = 0
+            frameSuspendedUntil = performance.now() + 1200
+            diag.renderRecovery = (diag.renderRecovery || 0) + 1
+            console.warn('[dsh-beautify] 连续渲染异常，暂停 1.2 秒后自动恢复')
+          }
         }
       }
 
       let frameErrors = 0
+      let frameSuspendedUntil = 0
 
       function frame(now) {
+        if (frameSuspendedUntil && now < frameSuspendedUntil) return
         diag.frames++
         diag.now = now
         lastFrameNow = now
@@ -4628,18 +3876,22 @@ ${typoCss}
         applyTheming(prefs, themeId, dark)
         if (!prefs.enabled) return
 
-        if (prefs.adaptive !== false) {
-          perfAccum += rawDt
-          perfFrames++
-          if (perfFrames >= 90) {
-            const avg = perfAccum / perfFrames
-            perfAccum = 0
-            perfFrames = 0
+        // 帧率统计始终运行（状态面板要读），只有“自适应画质”开启时才据此调粒子数
+        perfAccum += rawDt
+        perfFrames++
+        if (perfFrames >= 90) {
+          const avg = perfAccum / perfFrames
+          perfAccum = 0
+          perfFrames = 0
+          diag.avgFrameMs = Math.round(avg * 10) / 10
+          diag.fps = Math.round(1000 / Math.max(1, avg))
+          if (prefs.adaptive !== false) {
             if (avg > 26) perfQuality = Math.max(0.45, perfQuality - 0.12)
             else if (avg < 18) perfQuality = Math.min(1, perfQuality + 0.06)
+          } else if (perfQuality !== 1) {
+            perfQuality = 1
           }
-        } else if (perfQuality !== 1) {
-          perfQuality = 1
+          diag.perfQuality = Math.round(perfQuality * 100)
         }
 
         // ── 突发：定时（或手动）来一波雪崩 / 风暴 ─────────────────
@@ -4668,14 +3920,18 @@ ${typoCss}
         diag.surgeForced = forcedSurge
         driftCap = surgeI > 0.15 ? 13 : 7.5
 
-        const baseTarget = Math.max(10, Math.min(140, Math.round(prefs.density || 58)))
+        // 低内存设备（navigator.deviceMemory ≤ 4GB）自动压低同屏粒子上限
+        const memTight = (typeof navigator !== 'undefined' && Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4)
+        const densityCap = memTight ? 30 : 140
+        const baseTarget = Math.max(10, Math.min(densityCap, Math.round(prefs.density || 58)))
+        if (memTight) diag.memTight = true
         const surgeTarget = surgeI > 0 ? Math.round(baseTarget * (1 + 0.75 * surgeI)) : baseTarget
         syncParticles(Math.max(10, Math.round(surgeTarget * perfQuality)), themeId)
         const reduced = reduceMotionMQ && reduceMotionMQ.matches ? 0.35 : 1 // 尊重系统「减少动态效果」
         const speedMul = Math.max(0.3, Math.min(2.5, Number(prefs.speed) || 1.0)) * reduced * (1 + 1.7 * surgeI)
         const tSec = now / 1000
 
-        if (now - lastBoxScan > 120) {
+        if (now - lastBoxScan > anchorHealth.gap) {
           lastBoxScan = now
           const box = findComposerBox()
           diag.scans++
@@ -4683,6 +3939,27 @@ ${typoCss}
           if (box) diag.found++
           const rect = box ? box.getBoundingClientRect() : null
           const visible = box && rect && isComposerVisible(box, rect)
+          if (visible) {
+            anchorHealth.hits++
+            anchorHealth.lastHit = now
+            anchorHealth.misses = 0
+            anchorHealth.gap = 200
+            if (anchorHealth.lost) {
+              anchorHealth.lost = false
+              console.info('[dsh-beautify] 已重新定位输入框，角饰与快捷按钮恢复')
+            }
+          } else {
+            anchorHealth.misses++
+            const lostFor = now - (anchorHealth.lastHit || 0)
+            if (!anchorHealth.lost && anchorHealth.misses >= 6 && lostFor > 2400) {
+              anchorHealth.lost = true
+              console.info('[dsh-beautify] 暂未定位到输入框：角饰/快捷按钮先暂停，会自动重试')
+            }
+            anchorHealth.gap = anchorHealth.lost ? (lostFor < 20000 ? 150 : 700) : 200
+          }
+          diag.anchor = anchorHealth.lost ? 'lost' : visible ? 'ok' : 'searching'
+          diag.anchorHits = anchorHealth.hits
+          diag.anchorMisses = anchorHealth.misses
           if (cachedBoxEl && cachedBoxEl !== box) {
             cachedBoxEl.classList?.remove('dsh-season-composer')
             cachedBoxEl = null
@@ -4697,9 +3974,9 @@ ${typoCss}
             cachedBoxRect = { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius: radii }
             const padTop = 14
             if (prefs.frost) {
-              frostCanvas.style.left = `${rect.left}px`
-              frostCanvas.style.top = `${rect.top - padTop}px`
-              frostCanvas.style.display = 'block'
+              setCss(frostCanvas, 'left', `${rect.left}px`)
+              setCss(frostCanvas, 'top', `${rect.top - padTop}px`)
+              setCss(frostCanvas, 'display', 'block')
               const key = `${Math.ceil(rect.width * dpr)}x${Math.ceil(rect.height * dpr)}:${radii.map(n => Math.round(n)).join(',')}:${dark}:${themeId}`
               if (key !== cachedFrostKey) {
                 cachedFrostKey = key
@@ -4707,29 +3984,29 @@ ${typoCss}
                 driftDirty = true
               }
             } else {
-              frostCanvas.style.display = 'none'
+              setCss(frostCanvas, 'display', 'none')
             }
             if (prefs.drift) {
-              driftCanvas.style.left = `${rect.left}px`
-              driftCanvas.style.top = `${rect.top - padTop}px`
-              driftCanvas.style.display = 'block'
+              setCss(driftCanvas, 'left', `${rect.left}px`)
+              setCss(driftCanvas, 'top', `${rect.top - padTop}px`)
+              setCss(driftCanvas, 'display', 'block')
             } else {
-              driftCanvas.style.display = 'none'
+              setCss(driftCanvas, 'display', 'none')
             }
             if (prefs.quickActions !== false) {
               const rightRoom = viewW - (rect.left + rect.width)
               if (rightRoom >= 86) {
                 quickActionsEl.removeAttribute('data-dock')
-                quickActionsEl.style.left = `${Math.round(rect.left + rect.width + 10)}px`
-                quickActionsEl.style.top = `${Math.round(rect.top + Math.max(0, (rect.height - 62) / 2))}px`
+                setCss(quickActionsEl, 'left', `${Math.round(rect.left + rect.width + 10)}px`)
+                setCss(quickActionsEl, 'top', `${Math.round(rect.top + Math.max(0, (rect.height - 62) / 2))}px`)
               } else {
                 quickActionsEl.setAttribute('data-dock', 'top')
-                quickActionsEl.style.left = `${Math.max(8, Math.round(rect.left + rect.width - 142))}px`
-                quickActionsEl.style.top = `${Math.max(8, Math.round(rect.top - 34))}px`
+                setCss(quickActionsEl, 'left', `${Math.max(8, Math.round(rect.left + rect.width - 142))}px`)
+                setCss(quickActionsEl, 'top', `${Math.max(8, Math.round(rect.top - 34))}px`)
               }
-              quickActionsEl.style.display = 'flex'
+              setCss(quickActionsEl, 'display', 'flex')
             } else {
-              quickActionsEl.style.display = 'none'
+              setCss(quickActionsEl, 'display', 'none')
             }
           } else {
             if (cachedBoxEl) {
@@ -4737,9 +4014,9 @@ ${typoCss}
               cachedBoxEl = null
             }
             cachedBoxRect = null
-            frostCanvas.style.display = 'none'
-            driftCanvas.style.display = 'none'
-            quickActionsEl.style.display = 'none'
+            setCss(frostCanvas, 'display', 'none')
+            setCss(driftCanvas, 'display', 'none')
+            setCss(quickActionsEl, 'display', 'none')
           }
           syncGhostHint(prefs, box, visible, now, dark)
         }
@@ -4748,13 +4025,16 @@ ${typoCss}
         snowCtx.clearRect(0, 0, viewW, viewH)
 
         // 雪崩 / 骤雨时轻微镜头震动
+        let shakeX = 0
+        let shakeY = 0
         if (surgeCfg && surgeCfg.shake > 0 && surgeI > 0.05) {
           const amp = surgeCfg.shake * surgeI * (dark ? 3.2 : 2.2)
-          snowCtx.translate(
-            Math.sin(tSec * 41.3) * amp + Math.sin(tSec * 67.7) * amp * 0.4,
-            Math.cos(tSec * 53.1) * amp * 0.55,
-          )
+          shakeX = Math.sin(tSec * 41.3) * amp + Math.sin(tSec * 67.7) * amp * 0.4
+          shakeY = Math.cos(tSec * 53.1) * amp * 0.55
+          snowCtx.translate(shakeX, shakeY)
         }
+        // 精灵绘制走 setTransform，基准位移要一并带上；每帧只建一个对象
+        const baseTf = { scale: dpr, ox: shakeX, oy: shakeY }
 
         const windMul = prefs.wind == null ? 1 : Number(prefs.wind)
         const breeze = Math.sin(tSec * 0.35) * 10 * windMul
@@ -4763,9 +4043,8 @@ ${typoCss}
 
         // 背景氛围：先铺底色光雾，再叠加主题化的动态背景层
         if (prefs.ambient !== false) {
-          const aKey = `${Math.round(viewW)}x${Math.round(viewH)}:${themeId}`
+          const aKey = `${viewKey}:${themeId}`
           if (!ambient || ambient.key !== aKey) ambient = createAmbientState(viewW, viewH, themeId)
-          const bKey = `${aKey}:${dark}`
           if (ambient.dark !== dark) {
             ambient.dark = dark
             ambient.base = null
@@ -4778,17 +4057,22 @@ ${typoCss}
         if (themeId === 'qixi') drawMilkyWay(snowCtx, viewW, viewH, dark, tSec)
         if (themeId === 'lunar') {
           // 新春：底部升起一层暖红金光，像灯笼与烟花映在空气里
-          const warm = snowCtx.createLinearGradient(0, viewH, 0, viewH * 0.35)
-          warm.addColorStop(0, `rgba(248, 113, 60, ${dark ? 0.13 : 0.09})`)
-          warm.addColorStop(0.45, `rgba(251, 191, 36, ${dark ? 0.05 : 0.035})`)
-          warm.addColorStop(1, 'rgba(251, 191, 36, 0)')
-          snowCtx.fillStyle = warm
+          // 渐变只与视口高度/明暗有关：缓存复用，不再每帧新建
+          const warmKey = `${viewKey}:${dark ? 1 : 0}`
+          if (warmKey !== lunarWarmKey) {
+            lunarWarmKey = warmKey
+            lunarWarm = snowCtx.createLinearGradient(0, viewH, 0, viewH * 0.35)
+            lunarWarm.addColorStop(0, `rgba(248, 113, 60, ${dark ? 0.13 : 0.09})`)
+            lunarWarm.addColorStop(0.45, `rgba(251, 191, 36, ${dark ? 0.05 : 0.035})`)
+            lunarWarm.addColorStop(1, 'rgba(251, 191, 36, 0)')
+          }
+          snowCtx.fillStyle = lunarWarm
           snowCtx.fillRect(0, viewH * 0.35, viewW, viewH * 0.65)
         }
 
         // 星空层（按尺寸与主题缓存，仅做一次 drawImage）
         if (STARFIELD_DENSITY[themeId]) {
-          const sfKey = `${Math.round(viewW)}x${Math.round(viewH)}:${dark}:${themeId}`
+          const sfKey = `${viewKey}:${dark}:${themeId}`
           if (!starField || starField.key !== sfKey) starField = { key: sfKey, canvas: buildStarField(viewW, viewH, dark, themeId) }
           snowCtx.save()
           snowCtx.globalAlpha = 0.82 + 0.18 * Math.sin(tSec * 0.55)
@@ -4798,6 +4082,7 @@ ${typoCss}
 
         const palette = PARTICLE_PALETTES[themeId]
         const palList = palette ? (dark ? palette.dark : palette.light) : null
+        const drawP = PARTICLE_DRAWERS[themeId]
 
         for (let idx = 0; idx < particles.length; idx++) {
           const f = particles[idx]
@@ -4860,86 +4145,24 @@ ${typoCss}
           // 突发时的运动拖影：让花瓣/叶子/爱心也像被风卷起来
           if (surgeI > 0.15 && palList && (themeId === 'sakura' || themeId === 'autumn' || themeId === 'valentine' || themeId === 'halloween')) {
             const tl = 10 + 30 * surgeI
-            snowCtx.strokeStyle = `rgba(${palList[f.variant]}, ${aEff * 0.5 * surgeI})`
+            snowCtx.strokeStyle = strokeColor(palList[f.variant])
+            snowCtx.globalAlpha = clamp01(aEff * 0.5 * surgeI)
             snowCtx.lineWidth = Math.max(0.8, f.r * 0.42)
             snowCtx.lineCap = 'round'
             snowCtx.beginPath()
             snowCtx.moveTo(f.x, f.y)
             snowCtx.lineTo(f.x - gustDir * tl, f.y - tl * 0.36)
             snowCtx.stroke()
+            snowCtx.globalAlpha = 1
           }
 
-          if (themeId === 'winter') {
-            const snowRgb = dark ? '238, 246, 255' : '148, 180, 214'
-            if (f.layer >= 1 && f.variant >= 2) {
-              drawSnowflake(snowCtx, f.x, f.y, f.r * 1.35, f.rot, snowRgb, aEff * 0.92, f.variant % 2)
-            } else {
-              drawGlowingDot(snowCtx, f.x, f.y, f.r * 0.95, snowRgb, aEff * 0.85)
-            }
-          } else if (themeId === 'christmas') {
-            const snowRgb = dark ? '242, 248, 255' : '152, 182, 214'
-            if (f.variant <= 2) {
-              if (f.layer >= 1 && f.variant === 2) {
-                drawSnowflake(snowCtx, f.x, f.y, f.r * 1.3, f.rot, snowRgb, aEff * 0.88, 0)
-              } else {
-                drawGlowingDot(snowCtx, f.x, f.y, f.r * 0.92, snowRgb, aEff * 0.82)
-              }
-            } else {
-              const warm = dark ? PARTICLE_PALETTES.christmasWarm.dark : PARTICLE_PALETTES.christmasWarm.light
-              drawGlowingDot(snowCtx, f.x, f.y, f.r * 0.9, warm[f.variant - 3], aEff * 0.72)
-            }
-          } else if (themeId === 'halloween') {
-            if (f.vy < 0 && f.r > 4.2) {
-              drawTinyBat(snowCtx, f.x, f.y, f.r, tSec * 7 + f.phase, dark, aEff * 0.85)
-            } else {
-              drawGlowingDot(snowCtx, f.x, f.y, f.r * 0.9, palList[f.variant], aEff * 0.78)
-            }
-          } else if (themeId === 'sakura') {
-            drawCachedShape(snowCtx, 'sakura', f.x, f.y, f.r, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(tSec * 1.2 + f.phase)), palList[f.variant], aEff * 0.88)
-          } else if (themeId === 'summer') {
-            const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 1.5 + f.phase * 2))
-            drawGlowingDot(snowCtx, f.x, f.y, f.r * (0.85 + pulse * 0.35), palList[f.variant], (aEff + near * 0.3) * pulse * 0.85)
-          } else if (themeId === 'autumn') {
-            drawCachedShape(snowCtx, 'leaf', f.x, f.y, f.r, f.rot, 0.46 + 0.54 * Math.abs(Math.cos(tSec * 1.1 + f.phase)), palList[f.variant], aEff * 0.88)
-          } else if (themeId === 'newyear') {
-            if (f.variant % 2 === 0) {
-              drawCachedShape(snowCtx, 'confetti', f.x, f.y, f.r, f.rot, 0.25 + 0.75 * Math.abs(Math.cos(tSec * 1.6 + f.phase)), palList[f.variant], aEff * 0.95)
-            } else {
-              const tw = 0.5 + 0.5 * Math.sin(tSec * 2.0 + f.phase * 2)
-              drawCachedShape(snowCtx, 'sparkle', f.x, f.y, f.r * (0.8 + tw * 0.45), 0, 1, palList[f.variant], aEff * (0.55 + tw * 0.5))
-            }
-          } else if (themeId === 'valentine') {
-            if (f.variant <= 2) {
-              drawCachedShape(snowCtx, 'sakura', f.x, f.y, f.r * 0.9, f.rot, 0.52 + 0.48 * Math.abs(Math.cos(tSec * 1.0 + f.phase)), palList[f.variant], aEff * 0.82)
-            } else {
-              const pulse = 0.86 + 0.14 * Math.sin(tSec * 1.4 + f.phase * 2)
-              drawCachedShape(snowCtx, 'heart', f.x, f.y, f.r * 0.82 * pulse, Math.sin(tSec * 0.9 + f.phase) * 0.35, 1, palList[f.variant], aEff * 0.78)
-            }
-          } else if (themeId === 'midautumn') {
-            if (f.layer >= 1) {
-              drawCachedShape(snowCtx, 'osmanthus', f.x, f.y, f.r * 1.1, f.rot, 1, palList[f.variant], aEff * 0.86)
-            } else {
-              const pulse = 0.55 + 0.45 * Math.sin(tSec * 1.2 + f.phase * 2)
-              drawGlowingDot(snowCtx, f.x, f.y, f.r * 0.9, palList[f.variant], aEff * pulse * 0.75)
-            }
-          } else if (themeId === 'lunar') {
-            const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + f.phase * 2))
-            drawGlowingDot(snowCtx, f.x, f.y, f.r * (0.9 + tw * 0.35), palList[f.variant], aEff * (0.7 + tw * 0.35))
-          } else if (themeId === 'qixi') {
-            const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 1.1 + f.phase * 2.6))
-            if (f.layer === 2 && f.variant >= 3) {
-              drawCachedShape(snowCtx, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, palList[f.variant], aEff * tw * 0.85)
-            } else {
-              drawGlowingDot(snowCtx, f.x, f.y, f.r * (0.8 + tw * 0.45), palList[f.variant], aEff * tw * 0.8)
-            }
-            if (f.layer === 2) drawSkyBridge(snowCtx, f.x, f.y + f.r * 3.2, f.r * 0.8, palList[0], aEff * 0.22)
-          } else if (themeId === 'aurora') {
-            const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 0.9 + f.phase * 2.2))
-            drawGlowingDot(snowCtx, f.x, f.y, f.r * (0.9 + tw * 0.5), palList[f.variant], (aEff * tw + near * 0.35) * 0.85)
-          } else if (themeId === 'plumrain') {
-            drawRainStreak(snowCtx, f.x, f.y, f.r, palList[f.variant], aEff * 0.9, 10 + f.layer * 6)
-          }
+          if (drawP) drawP(snowCtx, f, aEff, near, tSec, palList, dark, baseTf)
         }
+
+        // 精灵绘制改选了变换矩阵与绝对 alpha，画完必须复位，后面的层才按 dpr 基准坐标继续画
+        snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        if (shakeX || shakeY) snowCtx.translate(shakeX, shakeY)
+        snowCtx.globalAlpha = 1
 
         // 突发特效：雪崩/骤雨的粒子墙，以及其它主题的主题色风暴
         if (surgeCfg && surgeI > 0.01) {
@@ -4960,12 +4183,18 @@ ${typoCss}
             drawSurgeGust(snowCtx, surgeCfg, surgeI, viewW, viewH, tSec, dark)
             if (surgeCfg.kind === 'ember' || surgeCfg.kind === 'spark') {
               // 上升气流：底部一层被抬起的暖光
+              // 渐变本身不随强度变化：缓存一次，用 globalAlpha 承载强度
+              const gKey = `${viewKey}:${surgeCfg.rgb}`
+              if (gKey !== surgeGlowKey) {
+                surgeGlowKey = gKey
+                surgeGlow = snowCtx.createLinearGradient(0, viewH, 0, viewH * 0.55)
+                surgeGlow.addColorStop(0, `rgba(${surgeCfg.rgb}, 1)`)
+                surgeGlow.addColorStop(1, `rgba(${surgeCfg.rgb}, 0)`)
+              }
               snowCtx.save()
               snowCtx.globalCompositeOperation = 'lighter'
-              const col = snowCtx.createLinearGradient(0, viewH, 0, viewH * 0.55)
-              col.addColorStop(0, `rgba(${surgeCfg.rgb}, ${0.16 * surgeI})`)
-              col.addColorStop(1, `rgba(${surgeCfg.rgb}, 0)`)
-              snowCtx.fillStyle = col
+              snowCtx.globalAlpha = 0.16 * surgeI
+              snowCtx.fillStyle = surgeGlow
               snowCtx.fillRect(0, viewH * 0.55, viewW, viewH * 0.45)
               snowCtx.restore()
             }
@@ -4989,22 +4218,30 @@ ${typoCss}
           }
           const alpha = Math.sin(Math.min(1, m.life) * Math.PI) * 0.9
           if (alpha <= 0.02) continue
-          const tx = m.x - m.vx * (m.len / 700)
-          const ty = m.y - m.vy * (m.len / 700)
-          const grad = snowCtx.createLinearGradient(m.x, m.y, tx, ty)
           const headRgb = themeId === 'aurora' ? '209, 250, 229' : themeId === 'qixi' ? '253, 230, 138' : '255, 246, 214'
-          grad.addColorStop(0, `rgba(${headRgb}, ${alpha})`)
-          grad.addColorStop(0.45, `rgba(${headRgb}, ${alpha * 0.32})`)
-          grad.addColorStop(1, `rgba(${headRgb}, 0)`)
-          snowCtx.save()
-          snowCtx.strokeStyle = grad
+          const tailLen = Math.hypot(m.vx, m.vy) * (m.len / 700)
+          // 流星方向固定：渐变建在局部坐标里缓存一次，之后只换变换矩阵与 alpha
+          if (m.gradLen !== tailLen || m.gradHead !== headRgb) {
+            m.gradLen = tailLen
+            m.gradHead = headRgb
+            m.grad = snowCtx.createLinearGradient(0, 0, -tailLen, 0)
+            m.grad.addColorStop(0, `rgba(${headRgb}, 1)`)
+            m.grad.addColorStop(0.45, `rgba(${headRgb}, 0.32)`)
+            m.grad.addColorStop(1, `rgba(${headRgb}, 0)`)
+          }
+          const mAng = Math.atan2(m.vy, m.vx)
+          const mCos = Math.cos(mAng), mSin = Math.sin(mAng)
+          snowCtx.setTransform(mCos * dpr, mSin * dpr, -mSin * dpr, mCos * dpr, (m.x + shakeX) * dpr, (m.y + shakeY) * dpr)
+          snowCtx.globalAlpha = alpha
+          snowCtx.strokeStyle = m.grad
           snowCtx.lineWidth = m.w
           snowCtx.lineCap = 'round'
           snowCtx.beginPath()
-          snowCtx.moveTo(m.x, m.y)
-          snowCtx.lineTo(tx, ty)
+          snowCtx.moveTo(0, 0)
+          snowCtx.lineTo(-tailLen, 0)
           snowCtx.stroke()
-          snowCtx.restore()
+          snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          if (shakeX || shakeY) snowCtx.translate(shakeX, shakeY)
           snowCtx.globalAlpha = alpha
           drawGlowingDot(snowCtx, m.x, m.y, 1.9, headRgb, alpha * 0.95)
           snowCtx.globalAlpha = 1
@@ -5012,22 +4249,15 @@ ${typoCss}
 
         // 指针柔光与点击迸散
         if (prefs.interact !== false) {
-          const accentRgb = (() => {
-            const hex = ((THEME_MAP[themeId] || THEMES[1]).accent || '#60a5fa').replace('#', '')
-            return `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`
-          })()
+          const accentRgb = rgbTriplet((THEME_MAP[themeId] || THEMES[1]).accent || '#60a5fa')
           if (pointer.active) {
             pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 14)
             pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 14)
             const glowR = 62 + Math.sin(tSec * 2.2) * 6
-            const g = snowCtx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, glowR)
-            g.addColorStop(0, `rgba(${accentRgb}, ${dark ? 0.16 : 0.11})`)
-            g.addColorStop(0.55, `rgba(${accentRgb}, ${dark ? 0.06 : 0.045})`)
-            g.addColorStop(1, `rgba(${accentRgb}, 0)`)
-            snowCtx.fillStyle = g
-            snowCtx.beginPath()
-            snowCtx.arc(pointer.x, pointer.y, glowR, 0, Math.PI * 2)
-            snowCtx.fill()
+            // 预渲染光斑按半径缩放，省掉每帧一次径向渐变 + 三段 rgba 拼接
+            const spr = getPointerGlow(accentRgb, dark)
+            snowCtx.globalAlpha = 1
+            snowCtx.drawImage(spr.c, pointer.x - glowR, pointer.y - glowR, glowR * 2, glowR * 2)
           }
           for (let bi = bursts.length - 1; bi >= 0; bi--) {
             const b = bursts[bi]
@@ -5054,15 +4284,7 @@ ${typoCss}
               snowCtx.stroke()
             }
             snowCtx.restore()
-            const burstShape = {
-              sakura: 'sakura',
-              autumn: 'leaf',
-              valentine: 'heart',
-              newyear: 'sparkle',
-              qixi: 'sparkle',
-              aurora: 'sparkle',
-              midautumn: 'osmanthus',
-            }[themeId]
+            const burstShape = BURST_SHAPE[themeId]
             const spokes = themeId === 'plumrain' ? 0 : 8
             for (let k = 0; k < spokes; k++) {
               const ang = (k / spokes) * Math.PI * 2 + b.t * 0.9
@@ -5070,9 +4292,9 @@ ${typoCss}
               const bx = b.x + Math.cos(ang) * d
               const by = b.y + Math.sin(ang) * d
               if (themeId === 'winter' || themeId === 'christmas') {
-                drawSnowflake(snowCtx, bx, by, 2.6 * (1 - p * 0.45), ang + p * 2, accentRgb, fade * 0.9, k % 2)
+                drawFlakeAt(snowCtx, bx, by, 2.6 * (1 - p * 0.45), ang + p * 2, accentRgb, fade * 0.9, k % 2, baseTf)
               } else if (burstShape) {
-                drawCachedShape(snowCtx, burstShape, bx, by, 3.0 * (1 - p * 0.4), ang + p * 1.6, 1, accentRgb, fade * 0.9)
+                drawShapeAt(snowCtx, burstShape, bx, by, 3.0 * (1 - p * 0.4), ang + p * 1.6, 1, accentRgb, fade * 0.9, baseTf)
               } else {
                 drawGlowingDot(snowCtx, bx, by, 1.6 * (1 - p) + 0.65, accentRgb, fade * 0.88)
               }
@@ -5113,15 +4335,7 @@ ${typoCss}
             }
             // 迸发粒子（按主题使用缓存形状/雪花/光点）
             const drag = Math.exp(-2.1 * dt)
-            const suShape = {
-              sakura: 'sakura',
-              autumn: 'leaf',
-              valentine: 'heart',
-              newyear: 'sparkle',
-              qixi: 'sparkle',
-              aurora: 'sparkle',
-              midautumn: 'osmanthus',
-            }[startupFx.themeId]
+            const suShape = BURST_SHAPE[startupFx.themeId]
             for (let si = 0; si < startupFx.particles.length; si++) {
               const sp = startupFx.particles[si]
               sp.vx *= drag
@@ -5133,9 +4347,9 @@ ${typoCss}
               const a = sp.alpha * fade
               if (a <= 0.02) continue
               if (startupFx.themeId === 'winter' || startupFx.themeId === 'christmas') {
-                drawSnowflake(snowCtx, sp.x, sp.y, sp.r * 1.15, sp.rot, sp.rgb, a, sp.variant % 2)
+                drawFlakeAt(snowCtx, sp.x, sp.y, sp.r * 1.15, sp.rot, sp.rgb, a, sp.variant % 2, baseTf)
               } else if (suShape) {
-                drawCachedShape(snowCtx, suShape, sp.x, sp.y, sp.r * 1.15, sp.rot, 1, sp.rgb, a)
+                drawShapeAt(snowCtx, suShape, sp.x, sp.y, sp.r * 1.15, sp.rot, 1, sp.rgb, a, baseTf)
               } else {
                 drawGlowingDot(snowCtx, sp.x, sp.y, sp.r * 0.95, sp.rgb, a)
               }
@@ -5144,8 +4358,9 @@ ${typoCss}
           }
         }
 
-        const animatedTop = themeId === 'christmas' || themeId === 'halloween' || themeId === 'lunar' || themeId === 'summer' || themeId === 'newyear' || themeId === 'valentine' || themeId === 'midautumn' || themeId === 'qixi' || themeId === 'aurora' || themeId === 'plumrain'
-        if (prefs.drift && cachedBoxRect && (driftDirty || animatedTop)) {
+        const animatedTop = ANIMATED_TOP.has(themeId)
+        if (prefs.drift && cachedBoxRect && (driftDirty || (animatedTop && now - lastTopAt >= 33))) {
+          lastTopAt = now
           drawTopAccent(cachedBoxRect, cachedBoxRect.radius, dark, themeId, tSec)
         }
       }
@@ -5155,7 +4370,13 @@ ${typoCss}
       return () => {
         disposed = true
         cancelAnimationFrame(rafId)
+        clearTimeout(idleTimer)
+        idleTimer = 0
         window.removeEventListener('resize', resizeSnow)
+        if (typeof document.removeEventListener === 'function') {
+          document.removeEventListener('visibilitychange', onVisibilityChange)
+        }
+        releaseCanvases()
         window.removeEventListener('keydown', onKeyDown)
         window.removeEventListener('keydown', onGhostKeyDown, true)
         window.removeEventListener('input', onGhostInput, true)
@@ -5188,7 +4409,7 @@ ${typoCss}
     let triggerActiveSplash = null
     const listeners = new Set()
     function updatePrefs(next) {
-      currentPrefs = { ...DEFAULT_PREFS, ...next }
+      currentPrefs = sanitizePrefs(next)
       savePrefs(currentPrefs)
       for (const fn of listeners) fn(currentPrefs)
     }
@@ -5196,6 +4417,8 @@ ${typoCss}
     function SettingsPage() {
       const [prefs, setPrefs] = useState(currentPrefs)
       const [upd, setUpd] = useState(lastUpdate)
+      const [status, setStatus] = useState(() => collectRuntimeStatus())
+      const [uiPlugins, setUiPlugins] = useState(null)
       const runCheck = async () => {
         setUpd({ state: 'checking' })
         const r = await checkUpdate(currentPrefs.updateUrl)
@@ -5206,6 +4429,39 @@ ${typoCss}
       useEffect(() => {
         listeners.add(setPrefs)
         return () => listeners.delete(setPrefs)
+      }, [])
+      // 运行时体检：每秒刷新一次（锚点 / 画布 / 滑杆 / token / 其它插件叠加层）
+      useEffect(() => {
+        let alive = true
+        const timer = setInterval(() => { if (alive) setStatus(collectRuntimeStatus()) }, 1200)
+        return () => { alive = false; clearInterval(timer) }
+      }, [])
+      // 插件级冲突探测：服务端只读扫描 profile 里的其它 bundle（5 分钟缓存）
+      useEffect(() => {
+        let alive = true
+        let failed = false
+        const load = async () => {
+          try {
+            const res = await fetch('/api/beautify/diagnostics', { cache: 'no-store' })
+            if (!res.ok) {
+              if (alive && !failed) { failed = true; setUiPlugins('unavailable') }
+              return
+            }
+            const data = await res.json()
+            if (alive && data && data.ok) {
+              failed = false
+              setUiPlugins(Array.isArray(data.plugins) ? data.plugins : [])
+            } else if (alive && !failed) {
+              failed = true
+              setUiPlugins('unavailable')
+            }
+          } catch {
+            if (alive && !failed) { failed = true; setUiPlugins('unavailable') }
+          }
+        }
+        load()
+        const timer = setInterval(load, 60000)
+        return () => { alive = false; clearInterval(timer) }
       }, [])
 
       const rowStyle = {
@@ -5263,11 +4519,62 @@ ${typoCss}
           }),
         )
 
+      // 运行状态胶囊（借鉴 agy-beautify 的「锚点健康 + 冲突检测」面板）
+      const chip = (label, tone, detail) => h('span', {
+        key: `st-${label}`,
+        title: detail || '',
+        style: {
+          display: 'inline-flex', alignItems: 'center', gap: '5px',
+          padding: '3px 9px', borderRadius: '999px', fontSize: '11.5px',
+          border: `1px solid ${tone === 'ok' ? 'rgba(74,222,128,0.45)' : tone === 'warn' ? 'rgba(251,191,36,0.5)' : 'rgba(148,163,184,0.4)'}`,
+          background: tone === 'ok' ? 'rgba(74,222,128,0.10)' : tone === 'warn' ? 'rgba(251,191,36,0.12)' : 'rgba(148,163,184,0.10)',
+          color: tone === 'ok' ? '#4ade80' : tone === 'warn' ? '#fbbf24' : 'inherit',
+          opacity: tone === 'idle' ? 0.7 : 1,
+        },
+      },
+        h('span', {
+          style: {
+            width: '6px', height: '6px', borderRadius: '50%',
+            background: tone === 'ok' ? '#4ade80' : tone === 'warn' ? '#fbbf24' : '#94a3b8',
+          },
+        }),
+        label,
+      )
+      const anchorLabel = status.anchor === 'ok' ? '输入框锚点 · 正常' : status.anchor === 'lost' ? '输入框锚点 · 未找到' : '输入框锚点 · 搜索中'
+      const tokenLabel = status.themeTokens === 'applied' ? '主题 token · 已接管' : status.themeTokens === 'error' ? '主题 token · 覆盖失败' : status.themeTokens === 'off' ? '主题 token · 已关闭' : '主题 token · 未接入'
+      const statusCard = h('div', {
+        key: 'runtime-status',
+        style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px', marginBottom: '14px' },
+      },
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
+          h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '运行状态自检'),
+          h('div', { style: { fontSize: '11.5px', opacity: 0.55 } }, `已渲染 ${status.frames} 帧 · 清理残留 ${status.cleaned} 处`),
+        ),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } },
+          chip(anchorLabel, status.anchor === 'ok' ? 'ok' : status.anchor === 'lost' ? 'warn' : 'idle', '输入框找不到时角饰/快捷按钮会暂停并自动重试'),
+          chip(status.canvasOk ? '粒子画布 · 正常' : '粒子画布 · 缺失', status.canvasOk ? 'ok' : 'warn', '#dsh-seasonal-particle-canvas'),
+          chip(tokenLabel, status.themeTokens === 'applied' ? 'ok' : status.themeTokens === 'error' ? 'warn' : 'idle', '通过 ctx.theme.overrideTokens 接管 --dsw-alias-*'),
+          status.fps ? chip(`${status.fps} FPS · 画质 ${status.perfQuality}%`, status.fps >= 50 ? 'ok' : status.fps >= 30 ? 'idle' : 'warn', `平均每帧 ${status.avgFrameMs} ms（自适应会按此降粒子）`) : null,
+          status.foreignOverlays > 0 ? chip(`其它插件样式叠加 · ${status.foreignOverlays}`, 'warn', '检测到非本插件注入的全局主题样式，可能互相覆盖') : chip('无其它主题样式冲突', 'ok'),
+          uiPlugins == null
+            ? chip('界面类插件 · 检测中', 'idle')
+            : uiPlugins === 'unavailable'
+              ? chip('界面类插件 · 检测不可用', 'idle', '服务端诊断接口未就绪时（例如只加载了客户端半边）')
+              : uiPlugins.length > 0
+              ? chip(`界面类插件 · ${uiPlugins.length}`, 'warn', uiPlugins.map(p => `${p.name}${p.version ? '@' + p.version : ''}${p.profile ? '（' + p.profile + '）' : ''}：${p.tags.join(' / ')}${p.evidenceFile ? ' [' + p.evidenceFile + ']' : ''}`).join('\n'))
+              : chip('界面类插件 · 仅本插件', 'ok', 'profile 里没有其它同时改界面的第三方插件'),
+        ),
+        h('div', { style: { fontSize: '11px', opacity: 0.45 } },
+          '排查提示：控制台执行 window.__dshSeasonDiag 可看到锚点命中、滑杆来源与 token 状态。',
+        ),
+      )
+
       return h('div', { style: { padding: '20px', maxWidth: '660px' } },
         h('h2', { style: { fontSize: '18px', fontWeight: 600, marginBottom: '6px' } }, '✨ 季节与节日特效'),
         h('p', { style: { fontSize: '13px', opacity: 0.72, marginBottom: '16px' } },
           `DeepSeek Harness 独立季节与节日氛围主题插件（默认按季节/节日自动切换，当前自动匹配：${autoResolved.icon} ${autoResolved.name}；快捷键 Ctrl+Shift+S 开关）。`,
         ),
+        statusCard,
         THEME_GROUPS.map(group => {
           const items = THEMES.filter(t => t.group === group)
           if (!items.length) return null
@@ -5335,6 +4642,7 @@ ${typoCss}
           )
         }),
         toggle('enabled', '开启特效', '全窗口 60 FPS 动态粒子特效'),
+        toggle('safeMode', '安全模式', '一键静默粒子、壁纸、换肤、推理滑杆与快捷按钮；关闭后恢复全部效果'),
         toggle('nativeSkin', '原生全界面换肤', '接入 DSH 官方 --dsw-alias-* 语义 Token，让背景、侧边栏、卡片、输入框、强调色与滚动条真正随季节主题整体换肤（支持深浅色）'),
         toggle('glass', '毛玻璃通透质感', '输入框与悬浮层叠加轻柔毛玻璃模糊，让主题背景光雾自然透出'),
         slider('glassBlur', '毛玻璃模糊度', '调节输入框与浮层的毛玻璃模糊半径（0 为关闭模糊）', 0, 24, 1, v => `${Math.round(Number(v))}px`),
@@ -5391,7 +4699,7 @@ ${typoCss}
                     const dataUrl = await compressWallpaperFile(file)
                     updatePrefs({ ...prefs, wallpaperUrl: dataUrl })
                   } catch (err) {
-                    console.warn('[seasonal-themes] 加载本地壁纸失败：', err)
+                    console.warn('[dsh-beautify] 加载本地壁纸失败：', err)
                   }
                 },
               }),
@@ -5426,10 +4734,6 @@ ${typoCss}
         toggle('scenic', '主题意境剪影画卷', '为 13 套主题叠加专属远景剪影（雪岭松林、樱枝远山、飞檐宫灯、江南黛瓦、极夜雪峰、城市天际线等，离屏缓存零损耗）'),
         toggle('surge', '突发特效（雪崩等）', '每隔 20~50 秒来一波：雪崩/花瓣暴风/骤雨/荧火升腾… Ctrl+Shift+A 手动触发'),
         toggle('tint', '界面主题着色', '选区、光标、滚动条、滑块与焦点框跟随节日主题色'),
-        toggle('effortTheme', '推理强度控件主题化', '为「推理/思考强度」选择器加上主题色光晕与高亮（启发式识别）'),
-        toggle('effortSlider', '推理等级滑杆', '把「推理/思考强度」的分段按钮换成可拖动滑杆：拖动或 ← → 微调，等级切换有粒子与光晕'),
-        toggle('effortParticles', '滑杆切换特效', '切换等级时迸散粒子并让滑块光环脉冲（关闭则只保留渐变与微光）'),
-        toggle('effortHideOriginal', '隐藏原始分段按钮', '滑杆接管后隐藏原来的「低/中/高」按钮组'),
         toggle('splash', '启动揭幕特效', '启动时播放极光幕布揭幕与主题粒子迸发动画（无问候语，点击可跳过）'),
         toggle('lowPower', '低功耗模式', '将动画帧率限制到约 30 FPS，笔记本省电'),
         toggle('adaptive', '自适应画质', '连续掉帧时自动减少同屏粒子，恢复流畅后缓慢回升'),
@@ -5518,127 +4822,649 @@ ${typoCss}
             style: { width: '140px' },
           }),
         ),
+        // 同一个插件的第二块功能：上下文自动压缩。与上面的季节特效共用这一个设置页。
+        h(ContextCompactBlock),
       )
     }
 
+    // ── 上下文自动压缩：作曲栏胶囊 + 本设置页里的压缩区块 ────────────────────
+    // 数据全部来自 Host 半边（/api/beautify/context*）：阈值、冷却与调度都在那边，
+    // 页面关掉也照样按阈值压缩；这里的 useProjection 只用来做零延迟的本行读数，
+    // 拿不到时退回 Host 轮询值。
+    const CONTEXT_API = '/api/beautify/context'
+    const CONTEXT_STYLE_ID = 'dsh-beautify-context'
+
+    function fmtTokens(value) {
+      const n = Number(value)
+      if (!Number.isFinite(n) || n <= 0) return '0'
+      if (n < 1000) return String(Math.round(n))
+      if (n < 1e6) return `${Math.round(n / 100) / 10}K`
+      return `${Math.round(n / 10000) / 100}M`
+    }
+
+    function fmtContextError(code) {
+      const raw = String(code || '').trim()
+      if (!raw) return '未知错误'
+      const map = {
+        busy: '会话正在处理中，请稍后再试',
+        'busy-inflight': '该会话正在压缩中',
+        'session-not-live': '当前会话未激活',
+        'compaction-unavailable': '压缩服务未就绪',
+        'no-session': '未取到会话 ID',
+        network: '无法连接 Host 服务',
+        'bad-json': '服务返回格式异常',
+        changed: '会话刚更新，请稍后重试',
+        summary: '摘要生成失败',
+        AbortError: '压缩超时已取消',
+        'http-409': '会话状态冲突',
+      }
+      return map[raw] || raw
+    }
+
+    function cwdLabel(cwd) {
+      const s = String(cwd || '').replace(/[\\/]+$/, '')
+      if (!s) return ''
+      const parts = s.split(/[\\/]/)
+      return parts[parts.length - 1] || s
+    }
+
+    async function contextFetch(path, body) {
+      const init = body === undefined
+        ? { cache: 'no-store' }
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+      let res = null
+      try {
+        res = await fetch(CONTEXT_API + path, init)
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+      let data = null
+      try { data = await res.json() } catch {}
+      if (!res || !res.ok) {
+        return { ok: false, error: (data && data.error) || `http-${res ? res.status : '?'}` }
+      }
+      return data || { ok: false, error: 'bad-json' }
+    }
+
+    // 共享上下文状态 store：胶囊与设置页共用一次轮询，任一端修改配置/触发压缩立即同步，
+    // 且页面切到后台（document.hidden）时自动暂停轮询，回到前台立刻刷新。
+    const contextStore = {
+      data: null,
+      subs: new Map(), // fn -> pollMs
+      timer: 0,
+      intervalMs: 0,
+      inflight: null,
+      visBound: false,
+    }
+
+    function emitContextStore() {
+      for (const fn of contextStore.subs.keys()) {
+        try { fn(contextStore.data) } catch {}
+      }
+    }
+
+    function refreshContextStatus(force) {
+      if (!force && typeof document !== 'undefined' && document.hidden) return Promise.resolve(contextStore.data)
+      if (contextStore.inflight) return contextStore.inflight
+      contextStore.inflight = contextFetch('')
+        .then(data => {
+          if (data && data.ok) {
+            contextStore.data = data
+            emitContextStore()
+          }
+          return contextStore.data
+        })
+        .finally(() => {
+          contextStore.inflight = null
+        })
+      return contextStore.inflight
+    }
+
+    function onContextVisibilityChange() {
+      if (typeof document !== 'undefined' && !document.hidden && contextStore.subs.size > 0) {
+        void refreshContextStatus(true)
+      }
+    }
+
+    function syncContextStorePolling() {
+      if (contextStore.subs.size === 0) {
+        if (contextStore.timer) { clearInterval(contextStore.timer); contextStore.timer = 0 }
+        contextStore.intervalMs = 0
+        if (contextStore.visBound && typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', onContextVisibilityChange)
+          contextStore.visBound = false
+        }
+        return
+      }
+      let minMs = 8000
+      for (const ms of contextStore.subs.values()) {
+        if (ms > 0 && ms < minMs) minMs = ms
+      }
+      if (!contextStore.visBound && typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', onContextVisibilityChange)
+        contextStore.visBound = true
+      }
+      if (contextStore.intervalMs !== minMs || !contextStore.timer) {
+        if (contextStore.timer) clearInterval(contextStore.timer)
+        contextStore.intervalMs = minMs
+        contextStore.timer = setInterval(() => { void refreshContextStatus(false) }, minMs)
+      }
+    }
+
+    /** Subscribe to the shared host snapshot; returns `[status, reload]`. */
+    function useContextStatus(pollMs) {
+      const [status, setStatus] = useState(contextStore.data)
+      useEffect(() => {
+        const listener = next => setStatus(next)
+        contextStore.subs.set(listener, pollMs || 8000)
+        syncContextStorePolling()
+        void refreshContextStatus(true)
+        return () => {
+          contextStore.subs.delete(listener)
+          syncContextStorePolling()
+        }
+      }, [pollMs])
+      return [status, () => { void refreshContextStatus(true) }]
+    }
+
+    function useTimedNote(durationMs) {
+      const [note, setNoteState] = useState('')
+      const timerRef = useRef(0)
+      const clear = () => {
+        if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = 0 }
+      }
+      const setNote = (text, ms) => {
+        clear()
+        setNoteState(text || '')
+        const ttl = ms == null ? (durationMs || 4500) : ms
+        if (text && ttl > 0) {
+          timerRef.current = setTimeout(() => {
+            timerRef.current = 0
+            setNoteState('')
+          }, ttl)
+        }
+      }
+      useEffect(() => clear, [])
+      return [note, setNote]
+    }
+
+    function readPressure(pressure) {
+      if (!pressure) return null
+      const used = Number(pressure.projectedTokens != null ? pressure.projectedTokens : pressure.pressureTokens)
+      const cap = Number(pressure.contextWindow)
+      if (!Number.isFinite(used) || !Number.isFinite(cap) || cap <= 0) return null
+      return { used, cap, ratio: used / cap, percent: Math.min(100, Math.round((used / cap) * 100)) }
+    }
+
+    /** Composer-dock pill: live occupancy, threshold marker, auto toggle, one-click compact. */
+    function ContextDockPanel(props) {
+      const sessionId = props && props.sessionId ? String(props.sessionId) : ''
+      // 会话作用域插槽总会注入 useProjection，且该引用在挂载期内不变：
+      // 这里的条件调用不会改变 hooks 顺序。
+      const project = props && typeof props.useProjection === 'function' ? props.useProjection : null
+      const live = project ? readPressure(project('contextPressure')) : null
+      const [status, reload] = useContextStatus(8000)
+      const [busy, setBusy] = useState(false)
+      const [note, setNote] = useTimedNote(4500)
+      const seenAutoRef = useRef(0)
+
+      const config = (status && status.config) || { enabled: false, threshold: 0.75, showDock: true }
+      const rows = status && Array.isArray(status.sessions) ? status.sessions : []
+      const row = sessionId ? rows.find(item => item.id === sessionId) : null
+
+      // 后台自动压缩完成后，在胶囊上短暂提示本次节省的条目与 token 数
+      useEffect(() => {
+        const compact = row && row.lastCompact
+        if (!compact || compact.reason !== 'auto' || !compact.at) return
+        if (seenAutoRef.current === 0) {
+          seenAutoRef.current = compact.at
+          return
+        }
+        if (compact.at > seenAutoRef.current) {
+          seenAutoRef.current = compact.at
+          setNote(`已自动压缩 ${compact.shadowed} 条 · 省 ${fmtTokens(compact.tokens)}`, 5500)
+        }
+      }, [row && row.lastCompact && row.lastCompact.at])
+
+      if (!status && !live) return null
+      if (config.showDock === false) return null
+
+      const threshold = Math.max(0.35, Math.min(0.98, Number(config.threshold) || 0.75))
+      const shown = live || (row && Number.isFinite(row.used)
+        ? { used: row.used, cap: row.contextWindow, ratio: row.ratio || 0, percent: Math.min(100, Math.round((row.ratio || 0) * 100)) }
+        : null)
+      const percent = shown ? shown.percent : 0
+      const ratio = shown ? shown.ratio : 0
+      const tone = !shown ? 'idle' : ratio >= 0.92 ? 'hot' : ratio >= threshold ? 'warn' : 'ok'
+      const isCompacting = busy || Boolean(row && row.inflight)
+      const isGenerating = Boolean(row && row.idle === false)
+
+      const toggleAuto = () => {
+        const next = !config.enabled
+        setBusy(true)
+        contextFetch('/config', { enabled: next })
+          .then(result => {
+            setNote(result && result.ok ? (next ? '自动压缩已开启' : '自动压缩已关闭') : `保存失败：${fmtContextError(result && result.error)}`)
+            reload()
+          })
+          .finally(() => setBusy(false))
+      }
+      const compactHere = () => {
+        if (!sessionId) {
+          setNote('未取到会话 ID')
+          return
+        }
+        setBusy(true)
+        contextFetch('/compact', { sessionId })
+          .then(result => {
+            if (result && result.ok) {
+              setNote(result.compact
+                ? `已压缩 ${result.compact.shadowed} 条 · 约 ${fmtTokens(result.compact.tokens)} tokens`
+                : '没有可压缩的历史', 5000)
+            } else {
+              setNote(fmtContextError(result && result.error), 5000)
+            }
+            reload()
+          })
+          .finally(() => setBusy(false))
+      }
+
+      return h('div', { className: 'dsh-ctx-dock', 'data-tone': tone },
+        h('span', { className: 'dsh-ctx-dock-title' }, '上下文'),
+        h('div', {
+          className: 'dsh-ctx-dock-track',
+          title: `自动阈值 ${Math.round(threshold * 100)}%`,
+          role: 'img',
+          'aria-label': `上下文占用 ${percent}%`,
+        },
+          h('i', { className: 'dsh-ctx-dock-fill', style: { width: `${percent}%` } }),
+          h('b', { className: 'dsh-ctx-dock-mark', style: { left: `${Math.round(threshold * 100)}%` } }),
+        ),
+        h('span', { className: 'dsh-ctx-dock-num' }, shown ? `${percent}%` : '—'),
+        shown ? h('span', { className: 'dsh-ctx-dock-figures' }, `${fmtTokens(shown.used)} / ${fmtTokens(shown.cap)}`) : null,
+        h('button', {
+          type: 'button',
+          className: `dsh-ctx-dock-chip${config.enabled ? ' is-on' : ''}`,
+          disabled: busy,
+          onClick: toggleAuto,
+          title: config.enabled
+            ? `自动压缩已开启：占用超过 ${Math.round(threshold * 100)}% 且会话空闲时压缩`
+            : '开启自动压缩（可在「设置 → ✨ 季节特效 · 上下文」里调整阈值）',
+        }, config.enabled ? `自动 ${Math.round(threshold * 100)}%` : '自动关闭'),
+        h('button', {
+          type: 'button',
+          className: 'dsh-ctx-dock-chip dsh-ctx-dock-compact',
+          disabled: isCompacting || !sessionId || isGenerating,
+          onClick: compactHere,
+          title: isCompacting
+            ? '正在压缩当前会话…'
+            : isGenerating
+              ? '会话正在生成中，空闲后可压缩'
+              : '立即压缩当前会话',
+        }, isCompacting ? '压缩中…' : isGenerating ? '生成中' : '压缩'),
+        note ? h('span', { className: 'dsh-ctx-dock-note', title: note }, note) : null,
+      )
+    }
+
+    /** Settings block inside ✨ 季节特效: threshold controls, engine state, live sessions. */
+    function ContextCompactBlock() {
+      const [status, reload] = useContextStatus(5000)
+      const [thresholdDraft, setThresholdDraft] = useState(null)
+      const [cooldownDraft, setCooldownDraft] = useState(null)
+      const [minTokensDraft, setMinTokensDraft] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [note, setNote] = useTimedNote(4500)
+      const sliderTimerRef = useRef(0)
+      const config = (status && status.config) || null
+
+      useEffect(() => () => {
+        if (sliderTimerRef.current) clearTimeout(sliderTimerRef.current)
+      }, [])
+
+      const save = (patch, onDone) => {
+        setBusy(true)
+        setNote('保存中…', 0)
+        contextFetch('/config', patch)
+          .then(result => {
+            if (result && result.ok) {
+              setNote(result.saved === false ? '已生效，但写入磁盘失败（重启后会丢失）' : '已保存', 3500)
+              if (onDone) onDone()
+              reload()
+            } else {
+              setNote(`保存失败：${fmtContextError(result && result.error)}`, 5000)
+            }
+          })
+          .finally(() => setBusy(false))
+      }
+
+      const commitThreshold = value => {
+        if (sliderTimerRef.current) { clearTimeout(sliderTimerRef.current); sliderTimerRef.current = 0 }
+        if (value == null) return
+        save({ threshold: value }, () => setThresholdDraft(null))
+      }
+
+      const onThresholdChange = e => {
+        const val = Number(e.target.value) / 100
+        setThresholdDraft(val)
+        if (sliderTimerRef.current) clearTimeout(sliderTimerRef.current)
+        sliderTimerRef.current = setTimeout(() => commitThreshold(val), 320)
+      }
+
+      const commitCooldown = () => {
+        if (cooldownDraft == null) return
+        const n = Number(cooldownDraft)
+        if (!Number.isFinite(n)) { setCooldownDraft(null); return }
+        save({ cooldownSec: n }, () => setCooldownDraft(null))
+      }
+
+      const commitMinTokens = () => {
+        if (minTokensDraft == null) return
+        const n = Number(minTokensDraft)
+        if (!Number.isFinite(n)) { setMinTokensDraft(null); return }
+        save({ minTokens: n }, () => setMinTokensDraft(null))
+      }
+
+      const compactRow = sessionId => {
+        setBusy(true)
+        contextFetch('/compact', { sessionId })
+          .then(result => {
+            if (result && result.ok) {
+              setNote(result.compact ? `已压缩 ${result.compact.shadowed} 条 · 约 ${fmtTokens(result.compact.tokens)} tokens` : '没有可压缩的历史', 5000)
+            } else {
+              setNote(`压缩失败：${fmtContextError(result && result.error)}`, 5000)
+            }
+            reload()
+          })
+          .finally(() => setBusy(false))
+      }
+
+      const enabled = Boolean(config && config.enabled)
+      const showDock = !config || config.showDock !== false
+      const thresholdVal = thresholdDraft != null ? thresholdDraft : (Number(config && config.threshold) || 0.75)
+      const thresholdPct = Math.round(thresholdVal * 100)
+      const cooldownVal = cooldownDraft != null ? cooldownDraft : String(config && config.cooldownSec != null ? config.cooldownSec : 180)
+      const minTokensVal = minTokensDraft != null ? minTokensDraft : String(config && config.minTokens != null ? config.minTokens : 20000)
+      const engine = (status && status.engine) || {}
+      const rows = (status && Array.isArray(status.sessions)) ? status.sessions : []
+      const last = engine.lastTrigger
+
+      return h('div', { className: 'dsh-ctx-block' },
+        h('h3', { className: 'dsh-ctx-h3' }, '⚡ 上下文自动压缩'),
+        h('p', { className: 'dsh-ctx-p' },
+          '在 DSH 自带的自动压缩之前，按你设定的上下文占用阈值提前压缩一次：超过阈值、会话空闲、且不在冷却期时，插件调用与 ',
+          h('code', null, '/compact'),
+          ' 同一条官方压缩链路，把较早的历史换成一枚摘要节点，最近几轮原样保留。',
+        ),
+
+        h('div', { className: 'dsh-ctx-card' },
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, '自动压缩'),
+              h('div', { className: 'dsh-ctx-desc' }, '开启后由 Host 侧每 4 秒巡检一次，页面关掉也生效'),
+            ),
+            h('button', {
+              type: 'button',
+              className: `dsh-ctx-switch${enabled ? ' is-on' : ''}`,
+              disabled: busy || !config,
+              onClick: () => save({ enabled: !enabled }),
+            }, enabled ? '已开启' : '已关闭'),
+          ),
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, '输入框上方显示胶囊'),
+              h('div', { className: 'dsh-ctx-desc' }, '在对话输入区上方展示实时占用条、阈值刻度与一键压缩按钮'),
+            ),
+            h('button', {
+              type: 'button',
+              className: `dsh-ctx-switch${showDock ? ' is-on' : ''}`,
+              disabled: busy || !config,
+              onClick: () => save({ showDock: !showDock }),
+            }, showDock ? '显示中' : '已隐藏'),
+          ),
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, `触发阈值：${thresholdPct}%`),
+              h('div', { className: 'dsh-ctx-desc' }, '上下文占用（pressureTokens / contextWindow）达到该比例就压缩'),
+            ),
+            h('input', {
+              type: 'range', min: 35, max: 98, step: 1,
+              value: thresholdPct,
+              disabled: !config,
+              className: 'dsh-ctx-range',
+              onChange: onThresholdChange,
+              onPointerUp: () => { if (thresholdDraft != null) commitThreshold(thresholdDraft) },
+              onPointerCancel: () => { if (thresholdDraft != null) commitThreshold(thresholdDraft) },
+              onBlur: () => { if (thresholdDraft != null) commitThreshold(thresholdDraft) },
+              onKeyUp: () => { if (thresholdDraft != null) commitThreshold(thresholdDraft) },
+            }),
+          ),
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, `冷却：${Number(cooldownVal) || 0} 秒`),
+              h('div', { className: 'dsh-ctx-desc' }, '同一会话两次自动压缩之间的最小间隔（20–3600 秒）'),
+            ),
+            h('input', {
+              type: 'number', min: 20, max: 3600, step: 10,
+              className: 'dsh-ctx-input',
+              value: cooldownVal,
+              disabled: busy || !config,
+              onChange: e => setCooldownDraft(e.target.value),
+              onBlur: commitCooldown,
+              onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commitCooldown() } },
+            }),
+          ),
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, `最小占用：${fmtTokens(Number(minTokensVal) || 0)} tokens`),
+              h('div', { className: 'dsh-ctx-desc' }, '低于该占用不自动压缩，避免把刚开头的短对话切碎'),
+            ),
+            h('input', {
+              type: 'number', min: 0, max: 2000000, step: 5000,
+              className: 'dsh-ctx-input',
+              value: minTokensVal,
+              disabled: busy || !config,
+              onChange: e => setMinTokensDraft(e.target.value),
+              onBlur: commitMinTokens,
+              onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commitMinTokens() } },
+            }),
+          ),
+          h('div', { className: 'dsh-ctx-rowline' },
+            h('div', null,
+              h('div', { className: 'dsh-ctx-label' }, '跳过子智能体'),
+              h('div', { className: 'dsh-ctx-desc' }, '子智能体 / 侧对话 / 分叉会话的生命周期短，默认不参与自动压缩'),
+            ),
+            h('button', {
+              type: 'button',
+              className: `dsh-ctx-switch${config && config.skipSubagents !== false ? ' is-on' : ''}`,
+              disabled: busy || !config,
+              onClick: () => save({ skipSubagents: !(config && config.skipSubagents !== false) }),
+            }, config && config.skipSubagents !== false ? '已开启' : '已关闭'),
+          ),
+          note ? h('div', { className: 'dsh-ctx-note' }, note) : null,
+        ),
+
+        h('div', { className: 'dsh-ctx-chips' },
+          h('span', { className: 'dsh-ctx-chip' }, engine.scheduling ? '调度 · 运行中' : '调度 · 未运行'),
+          h('span', { className: `dsh-ctx-chip${engine.compactionAvailable ? '' : ' is-warn'}` },
+            engine.compactionAvailable ? '压缩接口 · 可用' : '压缩接口 · 缺失'),
+          h('span', { className: 'dsh-ctx-chip' }, `生效会话 · ${rows.length}`),
+          last ? h('span', { className: `dsh-ctx-chip${last.ok ? '' : ' is-warn'}` },
+            `上次触发 · ${last.reason === 'auto' ? '自动' : '手动'}${last.ok ? '成功' : '失败：' + fmtContextError(last.error)}`) : null,
+        ),
+
+        h('div', { className: 'dsh-ctx-section-title' }, '实时会话'),
+        rows.length === 0
+          ? h('div', { className: 'dsh-ctx-empty' }, '还没有活动会话，或 Host 半边尚未就绪。')
+          : h('div', { className: 'dsh-ctx-table' }, rows.map(row => {
+            const pct = row.ratio != null ? Math.min(100, Math.max(0, Math.round(row.ratio * 100))) : 0
+            const dirName = cwdLabel(row.cwd)
+            const idTip = row.cwd ? `${row.id}\n${row.cwd}` : row.id
+            return h('div', { className: 'dsh-ctx-trow', key: row.id },
+              h('div', { className: 'dsh-ctx-tname', title: idTip },
+                dirName ? h('span', { className: 'dsh-ctx-tcwd' }, dirName) : null,
+                h('code', { className: 'dsh-ctx-tid' }, row.id.slice(0, 8)),
+              ),
+              h('div', { className: 'dsh-ctx-tbar' },
+                h('i', { style: { width: `${pct}%` } }),
+                h('b', { style: { left: `${thresholdPct}%` } }),
+              ),
+              h('span', { className: 'dsh-ctx-tpct' }, row.ratio != null ? `${Math.round(row.ratio * 100)}%` : '—'),
+              h('span', { className: 'dsh-ctx-tmeta' },
+                row.origin ? `子会话 · ${row.origin}` : row.idle ? '空闲' : '生成中',
+                row.lastCompact ? ` · 上次 ${row.lastCompact.shadowed} 条` : '',
+                row.lastError ? ` · ${fmtContextError(row.lastError)}` : '',
+              ),
+              h('button', {
+                type: 'button',
+                className: 'dsh-ctx-tbtn',
+                disabled: busy || row.inflight || !row.idle,
+                onClick: () => compactRow(row.id),
+                title: row.idle ? '立即压缩这个会话' : '会话正在生成，等它空闲',
+              }, row.inflight ? '进行中' : '压缩'),
+            )
+          })),
+
+        h('p', { className: 'dsh-ctx-foot' },
+          '阈值与冷却保存在 Host 侧 ',
+          h('code', null, engine.store || '~/.dsh/dsh-beautify/context.json'),
+          '；DSH 自带的自动压缩（compaction-basic，默认 80% 窗口 / 64K headroom）仍然保留，本插件只是在更低的阈值上先动手。',
+        ),
+      )
+    }
+
+    const CONTEXT_CSS = `
+.dsh-ctx-dock { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 2px 4px 4px; font: 11.5px/1.4 system-ui, -apple-system, "Microsoft YaHei", sans-serif; color: var(--dsw-alias-fg-secondary, rgba(148, 163, 184, 0.92)); }
+.dsh-ctx-dock-title { opacity: 0.72; letter-spacing: 0.02em; }
+.dsh-ctx-dock-track { position: relative; width: 118px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: visible; }
+.dsh-ctx-dock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--dsh-accent, #60a5fa); transition: width 220ms ease, background 220ms ease; }
+.dsh-ctx-dock[data-tone="warn"] .dsh-ctx-dock-fill { background: #fbbf24; }
+.dsh-ctx-dock[data-tone="hot"] .dsh-ctx-dock-fill { background: #f87171; }
+.dsh-ctx-dock-mark { position: absolute; top: -2px; width: 1.5px; height: 9px; border-radius: 1px; background: currentColor; opacity: 0.6; }
+.dsh-ctx-dock-num { min-width: 30px; font-variant-numeric: tabular-nums; font-weight: 600; color: inherit; }
+.dsh-ctx-dock-figures { opacity: 0.62; font-variant-numeric: tabular-nums; }
+.dsh-ctx-dock-chip { appearance: none; height: 20px; padding: 0 8px; border-radius: 999px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--dsh-accent, #60a5fa); background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34)); transition: background 140ms ease, opacity 140ms ease; }
+.dsh-ctx-dock-chip.is-on { background: var(--dsh-accent, #60a5fa); color: #fff; border-color: transparent; }
+.dsh-ctx-dock-chip:disabled { opacity: 0.5; cursor: default; }
+.dsh-ctx-dock-note { opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.dsh-ctx-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.22)); font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif; }
+.dsh-ctx-h3 { font-size: 15.5px; font-weight: 600; margin: 0 0 6px; }
+.dsh-ctx-p { font-size: 13px; opacity: 0.72; line-height: 1.7; margin: 0 0 16px; }
+.dsh-ctx-p code, .dsh-ctx-foot code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)); }
+.dsh-ctx-card { border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.22)); border-radius: 12px; padding: 6px 14px; }
+.dsh-ctx-rowline { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(128, 128, 128, 0.14); }
+.dsh-ctx-rowline:last-of-type { border-bottom: none; }
+.dsh-ctx-label { font-size: 13.5px; font-weight: 500; }
+.dsh-ctx-desc { font-size: 12px; opacity: 0.66; margin-top: 2px; }
+.dsh-ctx-switch { appearance: none; min-width: 74px; height: 26px; padding: 0 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600; color: inherit; background: rgba(148, 163, 184, 0.16); border: 1px solid rgba(148, 163, 184, 0.3); }
+.dsh-ctx-switch.is-on { background: var(--dsh-accent, #60a5fa); color: #fff; border-color: transparent; }
+.dsh-ctx-switch:disabled { opacity: 0.55; cursor: default; }
+.dsh-ctx-range { width: 190px; accent-color: var(--dsh-accent, #60a5fa); }
+.dsh-ctx-input { width: 108px; padding: 5px 8px; border-radius: 8px; font-size: 12.5px; color: inherit; background: transparent; border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.3)); }
+.dsh-ctx-note { font-size: 12px; padding: 8px 0 12px; color: var(--dsh-accent, #60a5fa); }
+.dsh-ctx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.dsh-ctx-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; border: 1px solid rgba(148, 163, 184, 0.34); background: rgba(148, 163, 184, 0.1); }
+.dsh-ctx-chip.is-warn { border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+.dsh-ctx-section-title { font-size: 12px; letter-spacing: 0.06em; opacity: 0.55; margin: 16px 0 8px 2px; }
+.dsh-ctx-empty { font-size: 12.5px; opacity: 0.6; padding: 10px 2px; }
+.dsh-ctx-table { display: flex; flex-direction: column; gap: 2px; }
+.dsh-ctx-trow { display: grid; grid-template-columns: 128px 140px 44px 1fr auto; align-items: center; gap: 10px; padding: 7px 2px; }
+.dsh-ctx-tname { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.dsh-ctx-tcwd { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-ctx-tid { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; opacity: 0.62; }
+.dsh-ctx-tbar { position: relative; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); }
+.dsh-ctx-tbar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--dsh-accent, #60a5fa); }
+.dsh-ctx-tbar b { position: absolute; top: -2px; width: 1.5px; height: 9px; background: currentColor; opacity: 0.5; }
+.dsh-ctx-tpct { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.dsh-ctx-tmeta { font-size: 11.5px; opacity: 0.62; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-ctx-tbtn { appearance: none; height: 22px; padding: 0 10px; border-radius: 999px; cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--dsh-accent, #60a5fa); background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34)); }
+.dsh-ctx-tbtn:disabled { opacity: 0.45; cursor: default; }
+.dsh-ctx-foot { font-size: 12px; opacity: 0.6; line-height: 1.7; margin: 18px 0 0; }
+`
+
     const inject = ['slots']
 
-    // ── 推理等级「座位」：走官方 slot + modelDirectories 服务 ──────────────
-    // DOM 启发式在真实 DSH 里经常找不到控件（模型选择是个弹出菜单），
-    // 这里直接用 model selection 服务读档位、写档位，并渲染到输入栏右侧插槽。
-    let engineSliderFactory = null
-    let engineSliderFactoryReady = false
-    const effortSeatState = { mounted: 0, lastError: '', lastWrite: '' }
 
-    function findModelEntry(snap, cur) {
-      if (!snap || !cur) return null
-      const groups = Array.isArray(snap.groups) ? snap.groups : []
-      for (const g of groups) {
-        if (!g || g.id !== cur.provider) continue
-        const models = Array.isArray(g.models) ? g.models : []
-        for (const m of models) if (m && m.id === cur.model) return m
+    // ── 注入物管理：样式去重 + 僵尸残留清理（借鉴 agy-beautify 的 hot-reload 去重/残留清理） ──
+    const MANAGED_NODE_IDS = [
+      'dsh-seasonal-particle-canvas',
+      'dsh-seasonal-corner-canvas',
+      'dsh-seasonal-top-canvas',
+      'dsh-seasonal-quick-actions',
+      'dsh-seasonal-ghost-hint',
+      'dsh-season-toggle-btn',
+    ]
+    const MANAGED_STYLE_IDS = [
+      'dsh-season-theming',
+      'dsh-season-native-skin',
+      // 上下文压缩面板样式：热重载后按 id 去重
+      'dsh-beautify-context',
+      // 已移除的推理滑杆样式表：保留 id 以便清理旧版本残留
+      'dsh-season-effort-slider',
+    ]
+
+    function ensureStyleTag(id, css) {
+      let el = document.getElementById(id)
+      if (el && el.tagName !== 'STYLE') { el.remove(); el = null }
+      if (!el) {
+        el = document.createElement('style')
+        el.id = id
+        el.setAttribute('data-dsh-plugin', 'dsh-beautify')
+        document.head.appendChild(el)
       }
-      return null
+      if (css != null && el.textContent !== css) el.textContent = css
+      return el
     }
 
-    function readSeatEfforts(snap) {
-      const cur = snap && snap.current ? snap.current : null
-      const model = findModelEntry(snap, cur)
-      const reasoning = model && model.reasoning ? model.reasoning : null
-      const efforts = reasoning && Array.isArray(reasoning.efforts) ? reasoning.efforts.filter(Boolean) : []
-      const activeId = (cur && cur.reasoningEffort) || (reasoning && reasoning.defaultEffort) || ''
-      let index = efforts.findIndex(e => e && e.id === activeId)
-      if (index < 0) index = 0
-      return { cur, efforts, index, activeId }
+    // 插件热重载 / 上次异常退出后，可能留下重复的画布、按钮与样式；这里按 id 清一遍
+    function cleanupStaleInjections() {
+      let removed = 0
+      for (const id of MANAGED_NODE_IDS) {
+        const nodes = document.querySelectorAll('#' + id)
+        for (let i = 0; i < nodes.length; i++) { nodes[i].remove(); removed++ }
+      }
+      for (const id of MANAGED_STYLE_IDS) {
+        const nodes = document.querySelectorAll('#' + id)
+        for (let i = 1; i < nodes.length; i++) { nodes[i].remove(); removed++ }
+      }
+      return removed
     }
 
-    function EffortSeat(props) {
-      const store = props && props.store
-      const hostRef = useRef(null)
-      const ctlRef = useRef(null)
-      const snapRef = useRef(null)
-      const [version, setVersion] = useState(0)
-
-      useEffect(() => {
-        if (!store || typeof store.subscribe !== 'function') return undefined
-        try { if (typeof props.load === 'function') props.load() } catch {}
-        const bump = () => setVersion(v => v + 1)
-        let unsub = null
-        try { unsub = store.subscribe(bump) } catch {}
-        bump()
-        return () => { if (typeof unsub === 'function') { try { unsub() } catch {} } }
-      }, [store])
-
-      let snap = null
-      try { snap = store ? store.getSnapshot() : null } catch { snap = null }
-      snapRef.current = snap
-      const seat = readSeatEfforts(snap)
-      const efforts = seat.efforts
-      const levelsKey = efforts.map(e => (e && (e.id || e.name)) || '').join('|')
-      const provider = seat.cur ? seat.cur.provider : ''
-      const modelId = seat.cur ? seat.cur.model : ''
-
-      useEffect(() => {
-        const host = hostRef.current
-        if (!host || !engineSliderFactory || efforts.length < 2) return undefined
-        const levels = efforts
-        const adapter = {
-          kind: 'service',
-          el: host,
-          count: levels.length,
-          getIndex() {
-            const s = snapRef.current
-            const cur = s && s.current ? s.current : null
-            const m = findModelEntry(s, cur)
-            const r = m && m.reasoning ? m.reasoning : null
-            const list = r && Array.isArray(r.efforts) ? r.efforts : []
-            const id = (cur && cur.reasoningEffort) || (r && r.defaultEffort) || ''
-            const i = list.findIndex(x => x && x.id === id)
-            return i < 0 ? 0 : i
-          },
-          labelOf(i) {
-            const l = levels[i]
-            if (!l) return ''
-            return String(l.name || l.id || '')
-          },
-          setIndex(i) {
-            const level = levels[i]
-            const s = snapRef.current
-            const cur = s && s.current ? s.current : null
-            if (!level || !cur || typeof props.select !== 'function') return
-            const selection = { provider: cur.provider, model: cur.model, reasoningEffort: level.id }
-            effortSeatState.lastWrite = `${cur.provider}/${cur.model}:${level.id}`
-            try {
-              const res = props.select(selection)
-              if (res && typeof res.catch === 'function') {
-                res.catch(err => { effortSeatState.lastError = String((err && err.message) || err) })
-              }
-            } catch (err) {
-              effortSeatState.lastError = String((err && err.message) || err)
-            }
-          },
+    // 运行时体检：给设置面板与排查用（锚点 / 画布 / 滑杆 / token / 其它插件叠加层）
+    function collectRuntimeStatus() {
+      const host = typeof window !== 'undefined' ? window : null
+      const d = (host && host.__dshSeasonDiag) || {}
+      let foreignOverlays = 0
+      try {
+        for (const el of document.querySelectorAll('style')) {
+          if (el.getAttribute('data-dsh-plugin') === 'dsh-beautify') continue
+          const sid = el.id || ''
+          if (MANAGED_STYLE_IDS.indexOf(sid) >= 0) continue
+          const text = el.textContent || ''
+          if (text.length < 400) continue
+          // 只算“真正的主题级注入”：插件标记的 style，或确实定义了全局 token 的样式表。
+          // 单纯读取 var(--background) 的组件样式不算冲突（否则误报满天飞）。
+          const pluginTagged = el.hasAttribute('data-plugin') || el.hasAttribute('data-plugin-css') || /plugin/i.test(sid)
+          const definesGlobalTokens = /(^|[;{])\s*--(?:dsw|dsh|background|foreground|accent)[a-z0-9-]*\s*:/i.test(text)
+          if (pluginTagged || definesGlobalTokens) foreignOverlays++
         }
-        let ctl = null
-        try { ctl = engineSliderFactory(adapter) } catch (err) { effortSeatState.lastError = String((err && err.message) || err) }
-        if (!ctl) return undefined
-        ctlRef.current = ctl
-        host.appendChild(ctl.el)
-        effortSeatState.mounted++
-        return () => {
-          effortSeatState.mounted = Math.max(0, effortSeatState.mounted - 1)
-          ctlRef.current = null
-          try { ctl.destroy() } catch {}
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [levelsKey, provider, modelId])
-
-      useEffect(() => {
-        if (ctlRef.current) { try { ctlRef.current.update() } catch {} }
-      }, [version, seat.index])
-
-      if (!seat.cur || efforts.length < 2) return null
-      return h('div', { className: 'dsh-effort-seat', ref: hostRef })
+      } catch {}
+      let canvasOk = false
+      try { canvasOk = !!document.getElementById('dsh-seasonal-particle-canvas') } catch {}
+      return {
+        anchor: d.anchor || 'unknown',
+        anchorHits: d.anchorHits || 0,
+        anchorMisses: d.anchorMisses || 0,
+        frames: d.frames || 0,
+        canvasOk,
+        themeTokens: d.themeTokens || 'unknown',
+        foreignOverlays,
+        cleaned: d.cleaned || 0,
+        fps: d.fps || 0,
+        avgFrameMs: d.avgFrameMs || 0,
+        perfQuality: d.perfQuality == null ? 100 : d.perfQuality,
+      }
     }
+
 
     function apply(ctx) {
       ctx.effect(() => {
@@ -5738,7 +5564,7 @@ ${typoCss}
             lastUpdate = r
             if (r.state !== 'error') updatePrefs({ ...currentPrefs, lastCheckAt: Date.now() })
             if (r.state === 'available') {
-              console.info(`[seasonal-themes] 发现新版本 v${r.version}，请到「设置 → 季节特效」查看`)
+              console.info(`[dsh-beautify] 发现新版本 v${r.version}，请到「设置 → 季节特效」查看`)
               showUpdateToast(r)
             }
           })
@@ -5753,19 +5579,33 @@ ${typoCss}
           clearInterval(pollTimer)
           removeToast()
         }
-      }, 'seasonal-themes: auto update check')
+      }, 'beautify: auto update check')
 
       ctx.effect(() => {
         if (!document.body) return () => {}
         return startEngine(() => currentPrefs, updatePrefs, ctx)
-      }, 'seasonal-themes: seasonal canvas overlay')
+      }, 'beautify: seasonal canvas overlay')
 
+      // 一个插件 = 一个设置项：季节特效与上下文压缩共用这一页（压缩区块渲染在页面底部）
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
-        id: 'seasonal-themes',
+        id: 'beautify',
         order: 85,
-        label: () => '✨ 季节特效',
+        label: () => '✨ 季节特效 · 上下文',
       }, () => h(SettingsPage)))
+
+      // 上下文自动压缩：作曲栏胶囊（会话作用域），复用同一条样式表
+      ctx.effect(() => {
+        if (typeof document === 'undefined' || !document.head) return () => {}
+        const el = ensureStyleTag(CONTEXT_STYLE_ID, CONTEXT_CSS)
+        return () => { el.remove() }
+      }, 'beautify: 上下文面板样式')
+
+      ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+        name: 'conversation.composer.dock',
+        id: 'beautify-context',
+        order: 40,
+      }, props => h(ContextDockPanel, props)))
 
       // 官方主题服务：拿到后把季节色接进 --dsw-alias-* token
       ctx.effect(() => {
@@ -5789,7 +5629,7 @@ ${typoCss}
             })
           }
         } catch (err) {
-          console.info('[seasonal-themes] 未拿到 ctx.theme，主题 token 回落为自有变量：', err && err.message)
+          console.info('[dsh-beautify] 未拿到 ctx.theme，主题 token 回落为自有变量：', err && err.message)
         }
         return () => {
           try { if (inner && typeof inner.dispose === 'function') inner.dispose() } catch {}
@@ -5799,48 +5639,13 @@ ${typoCss}
           if (tokenDisposer) { try { tokenDisposer() } catch {} tokenDisposer = null }
           markTokenState('off')
         }
-      }, 'seasonal-themes: official theme tokens')
+      }, 'beautify: official theme tokens')
 
-      // 推理等级滑杆：优先挂到官方输入栏插槽（读 modelDirectories 的真实档位）
-      ctx.effect(() => {
-        let inner = null
-        const mount = () => {
-          try {
-            if (!ctx.slots || typeof ctx.inject !== 'function') return
-            inner = ctx.inject(['slots', 'modelDirectories'], scope => {
-              try {
-                scope.slots.inject('conversation.input.right', () => scope.slots.register({
-                  name: 'conversation.input.right',
-                  id: 'seasonal-effort-slider',
-                  order: 40,
-                  inject: sessionId => {
-                    const dir = scope.modelDirectories.directoryFor(sessionId)
-                    return {
-                      store: dir.store,
-                      load: () => { try { return dir.load() } catch { return undefined } },
-                      select: selection => dir.select(selection),
-                    }
-                  },
-                }, () => EffortSeat))
-              } catch (err) {
-                console.info('[seasonal-themes] 推理滑杆插槽不可用，回落到 DOM 识别：', err && err.message)
-              }
-            })
-          } catch (err) {
-            console.info('[seasonal-themes] 未拿到 modelDirectories，回落到 DOM 识别：', err && err.message)
-          }
-        }
-        mount()
-        return () => {
-          try { if (inner && typeof inner.dispose === 'function') inner.dispose() } catch {}
-          inner = null
-        }
-      }, 'seasonal-themes: effort slider slot')
     }
 
     exports.apply = apply
     exports.inject = inject
-    exports.name = 'seasonal-themes'
+    exports.name = 'beautify'
     return module.exports
   },
 })
