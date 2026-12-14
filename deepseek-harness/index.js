@@ -379,7 +379,7 @@ function sanitizeContextConfig(raw) {
   }
   return {
     enabled: raw?.enabled === true,
-    threshold: Math.round(clampNum(raw?.threshold, 0.4, 0.98, CONTEXT_DEFAULT.threshold) * 100) / 100,
+    threshold: Math.round(clampNum(raw?.threshold, 0.3, 0.98, CONTEXT_DEFAULT.threshold) * 100) / 100,
     cooldownSec: Math.round(clampNum(raw?.cooldownSec, 20, 3600, CONTEXT_DEFAULT.cooldownSec)),
     minTokens: Math.round(clampNum(raw?.minTokens, 0, 2_000_000, CONTEXT_DEFAULT.minTokens)),
     skipSubagents: raw?.skipSubagents !== false,

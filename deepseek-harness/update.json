@@ -1,5 +1,5 @@
 {
-  "version": "2.16.3",
-  "notes": "修复点击压缩提示「压缩服务未就绪」的问题：DSH 默认将 compaction 隔离在子组中，根插件无法直接注入；现通过全局公开的 commands 服务接入官方 /compact 命令链路（commands.execute），手动一键压缩与后台自动压缩均可正常工作。",
+  "version": "2.16.4",
+  "notes": "将上下文自动压缩的最低触发阈值调整为 30%（范围 30%–98%）。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }

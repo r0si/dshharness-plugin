@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-    const PLUGIN_VERSION = '2.16.3'
+    const PLUGIN_VERSION = '2.16.4'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨/情人节/跨年/圣诞/万圣/四季）', accent: '#60a5fa', group: '智能' },
@@ -5865,7 +5865,7 @@ ${typoCss}
       if (!status && !live) return null
       if (config.showDock === false) return null
 
-      const threshold = Math.max(0.4, Math.min(0.98, Number(config.threshold) || 0.75))
+      const threshold = Math.max(0.3, Math.min(0.98, Number(config.threshold) || 0.75))
       const shown = live || (row && Number.isFinite(row.used)
         ? { used: row.used, cap: row.contextWindow, ratio: row.ratio || 0, percent: Math.min(100, Math.round((row.ratio || 0) * 100)) }
         : null)
@@ -6023,7 +6023,7 @@ ${typoCss}
 
       const enabled = Boolean(config && config.enabled)
       const showDock = !config || config.showDock !== false
-      const thresholdVal = Math.max(0.4, Math.min(0.98, thresholdDraft != null ? thresholdDraft : (Number(config && config.threshold) || 0.75)))
+      const thresholdVal = Math.max(0.3, Math.min(0.98, thresholdDraft != null ? thresholdDraft : (Number(config && config.threshold) || 0.75)))
       const thresholdPct = Math.round(thresholdVal * 100)
       const cooldownVal = cooldownDraft != null ? cooldownDraft : String(config && config.cooldownSec != null ? config.cooldownSec : 180)
       const minTokensVal = minTokensDraft != null ? minTokensDraft : String(config && config.minTokens != null ? config.minTokens : 20000)
@@ -6055,10 +6055,10 @@ ${typoCss}
           h('div', { className: 'dsh-ctx-rowline' },
             h('div', null,
               h('div', { className: 'dsh-ctx-label' }, `触发阈值：${thresholdPct}%`),
-              h('div', { className: 'dsh-ctx-desc' }, '占用比例达到该阈值时提前压缩（最低 40%）'),
+              h('div', { className: 'dsh-ctx-desc' }, '占用比例达到该阈值时提前压缩（最低 30%）'),
             ),
             h('input', {
-              type: 'range', min: 40, max: 98, step: 1,
+              type: 'range', min: 30, max: 98, step: 1,
               value: thresholdPct,
               className: 'dsh-ctx-range',
               onChange: onThresholdChange,

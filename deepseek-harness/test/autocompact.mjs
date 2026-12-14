@@ -141,7 +141,7 @@ check(state.engine.compactionAvailable === true, 'engine reports the compaction 
 let saved = await postConfig({ enabled: false, threshold: 3.2, cooldownSec: 1, minTokens: -5 })
 check(saved.body.ok === true && saved.body.config.threshold === 0.98, 'threshold clamps to 0.98')
 const lowSaved = await postConfig({ threshold: 0.1 })
-check(lowSaved.body.ok === true && lowSaved.body.config.threshold === 0.4, 'threshold lower bound clamps to 0.40')
+check(lowSaved.body.ok === true && lowSaved.body.config.threshold === 0.3, 'threshold lower bound clamps to 0.30')
 check(saved.body.config.cooldownSec === 20, 'cooldown clamps to 20s')
 check(saved.body.config.minTokens === 0, 'minTokens clamps to 0')
 saved = await postConfig({ threshold: 0.5 })
@@ -277,8 +277,8 @@ const strictCall = async (method, path, body) => {
   return { status: res.status, data: await res.json() }
 }
 
-const strictSave = await strictCall('POST', '/api/beautify/context/config', { enabled: true, threshold: 0.4, cooldownSec: 20 })
-check(strictSave.data.ok === true && strictSave.data.config.threshold === 0.4, 'strict Cordis: saving 40% threshold succeeds without throwing')
+const strictSave = await strictCall('POST', '/api/beautify/context/config', { enabled: true, threshold: 0.3, cooldownSec: 20 })
+check(strictSave.data.ok === true && strictSave.data.config.threshold === 0.3, 'strict Cordis: saving 30% threshold succeeds without throwing')
 const strictSnap = await strictCall('GET', '/api/beautify/context')
 check(strictSnap.data.ok === true && strictSnap.data.engine.compactionAvailable === false, 'strict Cordis: snapshot reports compactionAvailable=false without throwing')
 await new Promise(r => setTimeout(r, 90))
