@@ -283,7 +283,8 @@ const contextRuntime = {
   config: { ...CONTEXT_DEFAULT },
   state: new Map(),  // sessionId -> { lastAt, lastCompact, lastError, attempts }
   inflight: new Set(),
-  compaction: null,  // 通过独立 ctx.inject(['compaction']) 延迟/动态接入
+  compaction: null,  // 通过独立 ctx.inject(['compaction']) 延迟/动态接入（可能被 dsh-base isolate）
+  commands: null,    // 通过独立 ctx.inject(['commands']) 接入，走官方 /compact 命令链路
   agents: null,      // 通过独立 ctx.inject(['agents']) 延迟/动态接入
   tokenMeter: null,  // 通过独立 ctx.inject(['tokenMeter']) 延迟/动态接入
   lastTickAt: 0,
@@ -304,12 +305,57 @@ function resolveCompaction(scope) {
   return safeGetService(scope, 'compaction')
 }
 
+function resolveCommands(scope) {
+  return safeGetService(scope, 'commands')
+}
+
 function resolveAgents(scope) {
   return safeGetService(scope, 'agents')
 }
 
 function resolveTokenMeter(scope) {
   return safeGetService(scope, 'tokenMeter')
+}
+
+function isCompactionAvailable(scope, agents) {
+  if (typeof resolveCompaction(scope)?.compactNow === 'function') return true
+  const commands = resolveCommands(scope)
+  if (typeof commands?.execute !== 'function') return false
+  if (typeof commands.find === 'function' && Array.isArray(agents) && agents.length > 0) {
+    return agents.some(agent => {
+      try { return Boolean(commands.find(agent, 'compact')) } catch { return false }
+    })
+  }
+  return true
+}
+
+function mapCompactCommandError(text) {
+  const msg = String(text || '').trim()
+  const lower = msg.toLowerCase()
+  if (lower.includes('active compaction') || lower.includes('not idle')) return 'busy'
+  if (lower.includes('cancelled') || lower.includes('canceled')) return 'cancelled'
+  if (lower.includes('changed before')) return 'changed'
+  if (lower.includes('useful summary')) return 'summary'
+  if (lower.includes('did not finish cleanly')) return 'commit'
+  if (lower.includes('could not be saved')) return 'persistence'
+  return msg || 'error'
+}
+
+function parseCompactCommandSuccess(result, reason, pressureBefore, now) {
+  const text = String(result?.text || '')
+  if (/no compactable history/i.test(text)) return null
+  const itemsMatch = text.match(/Compacted\s+(\d+)\s+history/i)
+  const tokensMatch = text.match(/~?([\d,]+)\s+tokens/i)
+  const shadowed = itemsMatch ? Number(itemsMatch[1]) : 0
+  const tokens = tokensMatch ? Number(tokensMatch[1].replace(/,/g, '')) : 0
+  return {
+    shadowed: Number.isFinite(shadowed) ? shadowed : 0,
+    tokens: Number.isFinite(tokens) ? tokens : 0,
+    summarySeq: result?.sourceEventSeq != null ? Number(result.sourceEventSeq) : null,
+    at: now,
+    reason,
+    ratioBefore: pressureBefore ? Math.round(pressureBefore.ratio * 1000) / 1000 : null,
+  }
 }
 
 function pruneContextState(agents) {
@@ -416,7 +462,10 @@ async function runCompaction(scope, agent, reason) {
   if (!id) return { ok: false, error: 'no-session' }
   if (contextRuntime.inflight.has(id)) return { ok: false, error: 'busy-inflight' }
   const compaction = resolveCompaction(scope)
-  if (typeof compaction?.compactNow !== 'function') return { ok: false, error: 'compaction-unavailable' }
+  const commands = resolveCommands(scope)
+  const hasDirect = typeof compaction?.compactNow === 'function'
+  const hasCommand = typeof commands?.execute === 'function'
+  if (!hasDirect && !hasCommand) return { ok: false, error: 'compaction-unavailable' }
 
   contextRuntime.inflight.add(id)
   const controller = new AbortController()
@@ -425,19 +474,42 @@ async function runCompaction(scope, agent, reason) {
   entry.attempts += 1
   const pressureBefore = sessionPressure(scope, session)
   try {
-    const result = await compaction.compactNow(agent, controller.signal)
-    entry.lastAt = Date.now()
-    entry.lastError = ''
-    const compactSummary = result
-      ? {
-        shadowed: result.shadowedSeqs.length,
-        tokens: result.shadowedTokenCount,
-        summarySeq: Number(result.summarySeq),
-        at: entry.lastAt,
-        reason,
-        ratioBefore: pressureBefore ? Math.round(pressureBefore.ratio * 1000) / 1000 : null,
+    let compactSummary = null
+    if (hasDirect) {
+      const result = await compaction.compactNow(agent, controller.signal)
+      entry.lastAt = Date.now()
+      entry.lastError = ''
+      compactSummary = result
+        ? {
+          shadowed: result.shadowedSeqs.length,
+          tokens: result.shadowedTokenCount,
+          summarySeq: Number(result.summarySeq),
+          at: entry.lastAt,
+          reason,
+          ratioBefore: pressureBefore ? Math.round(pressureBefore.ratio * 1000) / 1000 : null,
+        }
+        : null
+    } else {
+      const exec = await commands.execute(agent, '/compact', [], controller.signal)
+      if (!exec || !exec.result) {
+        const code = 'compaction-unavailable'
+        entry.lastError = code
+        contextRuntime.state.set(id, entry)
+        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+        return { ok: false, error: code }
       }
-      : null
+      if (exec.result.kind === 'error') {
+        const code = mapCompactCommandError(exec.result.text)
+        if (code !== 'busy') entry.lastAt = Date.now()
+        entry.lastError = code
+        contextRuntime.state.set(id, entry)
+        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+        return { ok: false, error: code }
+      }
+      entry.lastAt = Date.now()
+      entry.lastError = ''
+      compactSummary = parseCompactCommandSuccess(exec.result, reason, pressureBefore, entry.lastAt)
+    }
     if (compactSummary) entry.lastCompact = compactSummary
     contextRuntime.state.set(id, entry)
     contextRuntime.lastTrigger = {
@@ -536,7 +608,7 @@ function contextSnapshot(scope, focusId) {
       scheduling: contextRuntime.scheduling,
       lastTickAt: contextRuntime.lastTickAt,
       lastTrigger: contextRuntime.lastTrigger,
-      compactionAvailable: typeof resolveCompaction(scope)?.compactNow === 'function',
+      compactionAvailable: isCompactionAvailable(scope, agents),
       store: CONTEXT_FILE,
     },
   }
@@ -679,6 +751,15 @@ export function apply(ctx) {
         if (contextRuntime.compaction === scoped.compaction) contextRuntime.compaction = null
       }
     }, 'beautify: compaction 服务接入')
+  })
+
+  ctx.inject(['commands'], scoped => {
+    scoped.effect(() => {
+      contextRuntime.commands = scoped.commands || null
+      return () => {
+        if (contextRuntime.commands === scoped.commands) contextRuntime.commands = null
+      }
+    }, 'beautify: commands 服务接入（/compact 链路）')
   })
 
   // ── 上下文自动压缩：后台调度 + 仅依赖 connection 的三条路由 ──────────────

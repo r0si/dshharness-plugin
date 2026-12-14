@@ -289,6 +289,79 @@ check(strictManual.data.ok === false && strictManual.data.error === 'compaction-
 process.off('unhandledRejection', onUnhandled)
 for (const dispose of strictDisposers) dispose()
 
+// ── Isolated compaction fallback via official `commands.execute('/compact')` ─
+const cmdRoutes = new Map()
+const cmdDisposers = []
+let cmdMode = 'success'
+const cmdCalls = []
+const cmdServices = {
+  connection: {
+    fetch: {
+      register(spec) {
+        const key = `${(spec.methods || ['GET'])[0]} ${spec.path}`
+        cmdRoutes.set(key, spec)
+        return () => cmdRoutes.delete(key)
+      },
+    },
+  },
+  agents: { list: () => [{ session: sessions.root }], turnBoundaryOf: () => ({ openTurnStartSeq: null }) },
+  tokenMeter: { contextPressure: () => ({ pressureTokens: 90000, contextWindow: 100000 }) },
+  commands: {
+    find(_agent, name) { return name === 'compact' ? { name: 'compact' } : undefined },
+    async execute(agent, line, attachments, signal) {
+      cmdCalls.push({ id: agent.session.id, line, attachments: attachments.length, hasSignal: Boolean(signal) })
+      if (cmdMode === 'success') {
+        return {
+          commandId: 'cmd-test-1',
+          result: { kind: 'success', text: 'Compacted 12 history items (~42000 tokens).', sourceEventSeq: 88 },
+        }
+      }
+      if (cmdMode === 'noop') {
+        return { commandId: 'cmd-test-2', result: { kind: 'success', text: 'No compactable history yet.' } }
+      }
+      if (cmdMode === 'busy') {
+        return {
+          commandId: 'cmd-test-3',
+          result: { kind: 'error', text: 'Compaction is unavailable because this process has an active compaction, or the agent is not idle.' },
+        }
+      }
+      return undefined
+    },
+  },
+}
+const cmdCtx = {
+  inject(deps, fn) {
+    if (deps.every(d => d in cmdServices)) {
+      const allowed = new Set(deps)
+      fn(new Proxy({}, {
+        get(_t, prop) {
+          if (prop === 'effect') return f => { const d = f(); if (typeof d === 'function') cmdDisposers.push(d) }
+          if (prop === 'get') return k => cmdServices[k]
+          if (allowed.has(String(prop))) return cmdServices[String(prop)]
+          throw new Error(`cannot get property "${String(prop)}" without inject`)
+        },
+      }))
+    }
+  },
+}
+host.apply(cmdCtx)
+const cmdCall = async (method, path, body) => {
+  const spec = cmdRoutes.get(`${method} ${path}`)
+  const res = await spec.fetch({ url: `http://localhost${path}`, async json() { return body } })
+  return { status: res.status, data: await res.json() }
+}
+const cmdSnap = await cmdCall('GET', '/api/beautify/context')
+check(cmdSnap.data.ok === true && cmdSnap.data.engine.compactionAvailable === true, 'commands fallback: compactionAvailable=true when /compact is registered')
+const cmdOk = await cmdCall('POST', '/api/beautify/context/compact', { sessionId: 'session-root' })
+check(cmdOk.data.ok === true && cmdOk.data.compact?.shadowed === 12 && cmdOk.data.compact?.tokens === 42000 && cmdOk.data.compact?.summarySeq === 88, 'commands fallback: parses compacted items, tokens, and summarySeq')
+cmdMode = 'noop'
+const cmdNoop = await cmdCall('POST', '/api/beautify/context/compact', { sessionId: 'session-root' })
+check(cmdNoop.data.ok === true && cmdNoop.data.compact === null, 'commands fallback: maps "No compactable history yet." to null')
+cmdMode = 'busy'
+const cmdBusy = await cmdCall('POST', '/api/beautify/context/compact', { sessionId: 'session-root' })
+check(cmdBusy.data.ok === false && cmdBusy.data.error === 'busy', 'commands fallback: maps active/not-idle error text to "busy"')
+for (const dispose of cmdDisposers) dispose()
+
 await rm(home, { recursive: true, force: true })
 
 if (failures.length) {

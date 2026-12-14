@@ -1,5 +1,5 @@
 {
-  "version": "2.16.2",
-  "notes": "修复调整自动压缩触发阈值后 DSH Host 报错崩溃的问题：严格遵循 Cordis 服务注入规则，改用 scope.get() 安全读取可选服务（compaction / agents / tokenMeter），绝不直接访问未注入属性触发 cannot get property without inject；同时为后台定时压缩增加未捕获异常兜底，并优化滑块松手防重复提交。",
+  "version": "2.16.3",
+  "notes": "修复点击压缩提示「压缩服务未就绪」的问题：DSH 默认将 compaction 隔离在子组中，根插件无法直接注入；现通过全局公开的 commands 服务接入官方 /compact 命令链路（commands.execute），手动一键压缩与后台自动压缩均可正常工作。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }
