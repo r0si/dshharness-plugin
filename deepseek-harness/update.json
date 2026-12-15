@@ -1,5 +1,5 @@
 {
-  "version": "2.23.2",
-  "notes": "移除输入框上方上下文胶囊的外边框与内高光边线，保留主题自适应毛玻璃背景与柔光投影。",
+  "version": "2.23.3",
+  "notes": "移除上下文胶囊底色、毛玻璃与投影，直接透明贴合原生 DSH 界面底色与文字色。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }
