@@ -322,9 +322,9 @@ const PLUGIN_VERSION = '2.23.1'
       safeMode: false,
       theme: 'auto',
       nativeSkin: true,
-      glass: false,
-      glassBlur: 0,
-      surfaceOpacity: 1,
+      glass: true,
+      glassBlur: 14,
+      surfaceOpacity: 0.9,
       customAccent: '',
       uiFont: 'default',
       codeFont: 'default',
@@ -606,12 +606,15 @@ const PLUGIN_VERSION = '2.23.1'
       const accentSoft = custom ? hexWithAlpha(custom, dark ? 0.18 : 0.12) : baseSkin.accentSoft
       const border = custom ? hexWithAlpha(custom, dark ? 0.16 : 0.14) : baseSkin.border
       const borderStrong = custom ? hexWithAlpha(custom, dark ? 0.32 : 0.28) : baseSkin.borderStrong
-      const codeBg = baseSkin.bgSurface
-      const s = { ...baseSkin, accent, accentHover, accentSoft, border, borderStrong, glassSurface: baseSkin.bgSurface, glassElevated: baseSkin.bgElevated, codeBg }
+      const surfAlpha = Math.max(0.55, Math.min(1, Number(prefs && prefs.surfaceOpacity) || 0.82))
+      const glassSurface = hexWithAlpha(baseSkin.bgSurface, surfAlpha)
+      const glassElevated = hexWithAlpha(baseSkin.bgElevated, Math.min(0.96, surfAlpha + 0.05))
+      const codeBg = dark ? hexWithAlpha(baseSkin.bgSurface, 0.92) : hexWithAlpha(baseSkin.bgSurface, 0.78)
+      const s = { ...baseSkin, accent, accentHover, accentSoft, border, borderStrong, glassSurface, glassElevated, codeBg }
       const hasWallpaper = !!isSafeWallpaperUrl(prefs && prefs.wallpaperUrl)
       const baseBg = hasWallpaper ? 'transparent' : s.bgBase
-      const surface = s.bgSurface
-      const elevated = s.bgElevated
+      const surface = glass || hasWallpaper ? s.glassSurface : s.bgSurface
+      const elevated = glass || hasWallpaper ? s.glassElevated : s.bgElevated
       // 1. 标准核心语义 Token（兼顾各版本 DSH）
       const tokens = {
         '--dsw-alias-bg-base': baseBg,
@@ -733,11 +736,9 @@ const PLUGIN_VERSION = '2.23.1'
         if (typeof src[key] === 'string') out[key] = src[key].slice(0, maxLen)
       }
 
-      // 已移除透明/毛玻璃效果，强制所有面板保持纯实色
-      out.glass = false
-      out.glassBlur = 0
-      out.surfaceOpacity = 1
+      // 2.22.0：主题整体更实（减少半透明），从未动过滑块的用户直接升到新默认
       if (Math.abs(out.opacity - 0.78) < 1e-6) out.opacity = DEFAULT_PREFS.opacity
+      if (Math.abs(out.surfaceOpacity - 0.82) < 1e-6) out.surfaceOpacity = DEFAULT_PREFS.surfaceOpacity
       if (out.density === 42) out.density = DEFAULT_PREFS.density
 
       // 枚举白名单：主题 / 字体 / 尺寸档位，已删除的旧值一律回落默认
@@ -8374,8 +8375,9 @@ const PLUGIN_VERSION = '2.23.1'
         padding: '4px 9px',
         borderRadius: '999px',
         border: '1px solid rgba(130, 175, 225, 0.28)',
-        background: '#18202c',
+        background: 'rgba(128, 168, 216, 0.10)',
         color: 'rgba(130, 170, 215, 0.82)',
+        backdropFilter: 'blur(6px)',
         cursor: 'pointer',
         opacity: '0.26',
         transition: 'opacity 160ms ease',
@@ -9118,16 +9120,17 @@ html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
   height: 28px; padding: 0 12px; border-radius: 999px; cursor: pointer;
   font-size: 12px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
   color: var(--dsh-accent, #60a5fa);
-  background: var(--dsh-quick-bg, #18202c);
-  border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.42));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px -6px rgba(0, 0, 0, 0.42);
+  background: linear-gradient(135deg, var(--dsh-quick-bg, rgba(18, 24, 36, 0.80)), var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)));
+  border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.36));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px -6px rgba(0, 0, 0, 0.42), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.28));
+  backdrop-filter: blur(12px);
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
 }
 .dsh-quick-btn:hover {
   transform: translateY(-1.5px) scale(1.03);
   border-color: var(--dsh-accent, #60a5fa);
-  background: var(--dsh-quick-bg, #1f2937);
-  box-shadow: 0 6px 16px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.45));
+  background: linear-gradient(135deg, var(--dsh-accent-soft, rgba(96, 165, 250, 0.24)), var(--dsh-quick-bg, rgba(18, 24, 36, 0.72)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.48));
 }
 .dsh-quick-btn:active, .dsh-quick-btn[data-fired="1"] {
   transform: scale(0.94);
@@ -9145,15 +9148,15 @@ html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
 .dsh-startup-veil {
   position: fixed; inset: 0; z-index: 2147483646;
   display: grid; place-items: center; overflow: hidden; cursor: pointer;
-  opacity: 0;
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0; backdrop-filter: blur(0px);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 520ms ease;
 }
 .dsh-startup-veil[data-stage="in"] {
-  opacity: 1;
+  opacity: 1; backdrop-filter: blur(10px);
 }
 .dsh-startup-veil[data-stage="out"] {
-  opacity: 0; pointer-events: none;
-  transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0; backdrop-filter: blur(0px); pointer-events: none;
+  transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 680ms ease;
 }
 .dsh-startup-aurora {
   position: absolute; inset: -18%; pointer-events: none;
@@ -9392,9 +9395,19 @@ html[data-dsh-wp="1"] body::after {
             else if (ret && typeof ret.dispose === 'function') disposeNativeTokens = () => ret.dispose()
           } catch {}
         }
-        // 2. 通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token、代码块/引用块/链接/表格与排版（纯实色无透明）
+        // 2. 通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token、代码块/引用块/链接/表格、毛玻璃与排版
         const decls = Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')
-        const glassCss = `html[data-dsh-skin="1"] .dsh-season-composer { background: ${skin.bgElevated} !important; }`
+        const blurPx = Math.max(0, Math.min(24, Number(prefs && prefs.glassBlur != null ? prefs.glassBlur : 14)))
+        const glassCss = glass && blurPx > 0
+          ? `
+html[data-dsh-skin="1"] .dsh-season-composer {
+  background: ${skin.glassElevated} !important;
+  backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
+  -webkit-backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
+}`
+          : glass
+            ? `html[data-dsh-skin="1"] .dsh-season-composer { background: ${skin.glassElevated} !important; }`
+            : ''
         nativeSkinStyle.textContent = `
 :root[data-dsh-skin="1"],
 :root[data-dsh-skin="1"] body,
@@ -9463,14 +9476,14 @@ ${typoCss}
           root.style.setProperty('--dsh-accent-glow', `rgba(${rgb}, 0.38)`)
           // 同步到官方主题 token 管线（不可用时静默回落）
           syncAccentTokens(accent, dark, tint)
-          root.style.setProperty('--dsh-quick-bg', skinPal.bgElevated)
+          root.style.setProperty('--dsh-quick-bg', hexWithAlpha(skinPal.bgElevated, Math.max(0.55, Math.min(0.96, Number(prefs.surfaceOpacity) || 0.82))))
           root.setAttribute('data-dsh-season', themeId)
           root.setAttribute('data-dsh-tint', tint ? '1' : '0')
           root.setAttribute('data-dsh-skin', nativeSkinOn ? '1' : '0')
           root.setAttribute('data-dsh-wp', wpActive ? '1' : '0')
-          applyNativeSkin(themeId, dark, nativeSkinOn, false, prefs)
-          toggleBtn.style.borderColor = `rgba(${rgb}, 0.42)`
-          toggleBtn.style.background = skinPal.bgElevated
+          applyNativeSkin(themeId, dark, nativeSkinOn, glassOn, prefs)
+          toggleBtn.style.borderColor = `rgba(${rgb}, 0.36)`
+          toggleBtn.style.background = `rgba(${rgb}, 0.12)`
           toggleBtn.style.color = accent
         }
         if (!splashDecided) {
@@ -10537,7 +10550,7 @@ ${typoCss}
           h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' } },
             h('div', null,
               h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '自定义壁纸'),
-              h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '支持本地图片或 https 链接作为聊天窗口背景图'),
+              h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '支持本地图片或 https 链接，铺在毛玻璃界面之下'),
             ),
             h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
               h('label', {
@@ -10616,9 +10629,33 @@ ${typoCss}
         h('details', { style: detailsStyle },
           h('summary', { style: summaryStyle },
             h('span', null, '🎛️ 高级外观与特效微调'),
-            h('span', { style: { fontSize: '11.5px', opacity: 0.55 } }, '强调色 · 字体 · 省电'),
+            h('span', { style: { fontSize: '11.5px', opacity: 0.55 } }, '毛玻璃 · 强调色 · 字体 · 省电'),
           ),
           h('div', { style: { marginTop: '10px' } },
+            h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
+              h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' } },
+                h('div', null,
+                  h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '毛玻璃与面板通透度'),
+                  h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '输入框与悬浮层叠加毛玻璃模糊并透出背景'),
+                ),
+                h('input', {
+                  type: 'checkbox',
+                  checked: !!prefs.glass,
+                  onChange: e => updatePrefs({ ...prefs, glass: e.target.checked }),
+                  style: { width: '16px', height: '16px', cursor: 'pointer', flex: '0 0 auto' },
+                }),
+              ),
+              prefs.glass ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } },
+                h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
+                  `模糊度：${Math.round(Number(prefs.glassBlur))}px`,
+                  h('input', { type: 'range', min: 0, max: 24, step: 1, value: prefs.glassBlur, onChange: e => updatePrefs({ ...prefs, glassBlur: Number(e.target.value) }) }),
+                ),
+                h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
+                  `不透明度：${Math.round(Number(prefs.surfaceOpacity) * 100)}%`,
+                  h('input', { type: 'range', min: 0.55, max: 1.0, step: 0.03, value: prefs.surfaceOpacity, onChange: e => updatePrefs({ ...prefs, surfaceOpacity: Number(e.target.value) }) }),
+                ),
+              ) : null,
+            ),
             h('div', { style: rowStyle },
               h('div', null,
                 h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, `自定义强调色：${prefs.customAccent || '跟随主题'}`),
@@ -10943,8 +10980,14 @@ ${typoCss}
       const [busy, setBusy] = useState(false)
       const [note, setNote] = useTimedNote(4500)
       const [flashOk, setFlashOk] = useState(false)
+      const [themePrefs, setThemePrefs] = useState(currentPrefs)
       const flashTimerRef = useRef(0)
       const seenAutoRef = useRef(0)
+      useEffect(() => {
+        const onPrefs = next => setThemePrefs(next)
+        listeners.add(onPrefs)
+        return () => listeners.delete(onPrefs)
+      }, [])
       const triggerFlash = () => {
         if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
         setFlashOk(true)
@@ -11020,7 +11063,33 @@ ${typoCss}
           .finally(() => setBusy(false))
       }
 
-      return h('div', { className: 'dsh-ctx-dock', 'data-tone': tone, 'data-flash': flashOk ? 'ok' : '' },
+      const dark = isDarkMode()
+      const effTheme = resolveEffectiveTheme(themePrefs && themePrefs.theme)
+      const skinEntry = THEME_SKINS[effTheme] || THEME_SKINS.winter
+      const skinPal = dark ? skinEntry.dark : skinEntry.light
+      const customAcc = /^#[0-9a-f]{6}$/i.test(String(themePrefs && themePrefs.customAccent || '').trim())
+        ? String(themePrefs.customAccent).trim()
+        : ''
+      const dockAccent = customAcc || skinPal.accent || (THEME_MAP[effTheme] || THEMES[1]).accent
+      const dockAccentHover = customAcc || skinPal.accentHover || dockAccent
+      const dockRgb = rgbTriplet(dockAccent)
+      const dockStyle = {
+        '--dsh-accent': dockAccent,
+        '--dsh-accent-glow': dockAccentHover,
+        '--dsh-accent-soft': `rgba(${dockRgb}, ${dark ? 0.22 : 0.14})`,
+        '--dsh-accent-border': `rgba(${dockRgb}, ${dark ? 0.44 : 0.36})`,
+        '--dsh-dock-track': dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+        background: dark
+          ? `linear-gradient(135deg, ${hexWithAlpha(skinPal.bgElevated, 0.88)}, rgba(${dockRgb}, 0.24))`
+          : `linear-gradient(135deg, ${hexWithAlpha(skinPal.bgElevated, 0.94)}, rgba(${dockRgb}, 0.15))`,
+        borderColor: `rgba(${dockRgb}, ${dark ? 0.44 : 0.34})`,
+        color: skinPal.fg,
+        boxShadow: dark
+          ? `inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px -6px rgba(${dockRgb}, 0.48)`
+          : `inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -6px rgba(${dockRgb}, 0.28)`,
+      }
+
+      return h('div', { className: 'dsh-ctx-dock', 'data-tone': tone, 'data-flash': flashOk ? 'ok' : '', style: dockStyle },
         h('span', { className: 'dsh-ctx-dock-title' }, '上下文'),
         h('div', {
           className: 'dsh-ctx-dock-track',
@@ -11293,16 +11362,18 @@ ${typoCss}
     const CONTEXT_CSS = `
 @keyframes dsh-ctx-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.32); } }
 @keyframes dsh-ctx-flash { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.48); border-color: rgba(74, 222, 128, 0.72); } 100% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); border-color: var(--dsh-accent-border, rgba(128, 168, 224, 0.28)); } }
-.dsh-ctx-dock { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; margin-bottom: 4px; border-radius: 999px; background: var(--dsw-alias-bg-elevated, #18202c); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.28)); font: 11.5px/1.4 system-ui, -apple-system, "Microsoft YaHei", sans-serif; color: var(--dsw-alias-fg-secondary, rgba(148, 163, 184, 0.92)); transition: border-color 220ms ease, background 220ms ease; }
+.dsh-ctx-dock { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; margin-bottom: 4px; border-radius: 999px; background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.08)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.24)); backdrop-filter: blur(10px); font: 11.5px/1.4 system-ui, -apple-system, "Microsoft YaHei", sans-serif; color: var(--dsw-alias-fg-secondary, rgba(148, 163, 184, 0.92)); transition: border-color 220ms ease, background 220ms ease; }
 .dsh-ctx-dock[data-flash="ok"] { animation: dsh-ctx-flash 1.35s ease-out; }
 .dsh-ctx-dock-title { opacity: 0.76; letter-spacing: 0.02em; font-weight: 500; }
-.dsh-ctx-dock-track { position: relative; width: 118px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: visible; }
-.dsh-ctx-dock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, var(--dsh-accent, #60a5fa), var(--dsh-accent-glow, #93c5fd)); box-shadow: 0 0 8px -1px var(--dsh-accent-soft, rgba(96, 165, 250, 0.45)); transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease; }
+.dsh-ctx-dock-track { position: relative; width: 118px; height: 5px; border-radius: 999px; background: var(--dsh-dock-track, rgba(148, 163, 184, 0.26)); overflow: visible; }
+.dsh-ctx-dock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, var(--dsh-accent, #60a5fa), var(--dsh-accent-glow, #93c5fd)); box-shadow: 0 0 8px -1px var(--dsh-accent-soft, rgba(96, 165, 250, 0.5)); transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease; }
 .dsh-ctx-dock[data-tone="warn"] .dsh-ctx-dock-fill { background: linear-gradient(90deg, #f59e0b, #fde047); animation: dsh-ctx-pulse 2.2s ease-in-out infinite; }
 .dsh-ctx-dock[data-tone="hot"] .dsh-ctx-dock-fill { background: linear-gradient(90deg, #ef4444, #fb923c); animation: dsh-ctx-pulse 1.1s ease-in-out infinite; }
-.dsh-ctx-dock-mark { position: absolute; top: -2px; width: 1.5px; height: 9px; border-radius: 1px; background: currentColor; opacity: 0.65; }
-.dsh-ctx-dock-num { min-width: 30px; font-variant-numeric: tabular-nums; font-weight: 600; color: inherit; }
-.dsh-ctx-dock-figures { opacity: 0.64; font-variant-numeric: tabular-nums; }
+.dsh-ctx-dock-mark { position: absolute; top: -2px; width: 1.5px; height: 9px; border-radius: 1px; background: currentColor; opacity: 0.72; }
+.dsh-ctx-dock-num { min-width: 30px; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--dsh-accent, inherit); }
+.dsh-ctx-dock[data-tone="warn"] .dsh-ctx-dock-num { color: #fbbf24; }
+.dsh-ctx-dock[data-tone="hot"] .dsh-ctx-dock-num { color: #f87171; }
+.dsh-ctx-dock-figures { opacity: 0.72; font-variant-numeric: tabular-nums; }
 .dsh-ctx-dock-chip { appearance: none; height: 20px; padding: 0 8px; border-radius: 999px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--dsh-accent, #60a5fa); background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34)); transition: background 140ms ease, opacity 140ms ease, transform 120ms ease; }
 .dsh-ctx-dock-chip:hover:not(:disabled) { transform: translateY(-0.5px); border-color: var(--dsh-accent, #60a5fa); }
 .dsh-ctx-dock-chip.is-on { background: var(--dsh-accent, #60a5fa); color: #fff; border-color: transparent; box-shadow: 0 2px 8px -2px var(--dsh-accent-glow, rgba(96, 165, 250, 0.55)); }
@@ -11457,10 +11528,11 @@ ${typoCss}
           Object.assign(el.style, {
             position: 'fixed', top: '16px', right: '18px', zIndex: '2147483645',
             maxWidth: '340px', padding: '11px 14px', borderRadius: '12px',
-            color: dark ? '#f4f7fc' : '#18202e',
-            background: dark ? '#141923' : '#ffffff',
+            color: dark ? 'rgba(244, 247, 252, 0.94)' : 'rgba(24, 32, 46, 0.92)',
+            background: dark ? 'rgba(18, 22, 32, 0.90)' : 'rgba(255, 255, 255, 0.94)',
             border: `1px solid ${accent}66`,
             boxShadow: dark ? `0 12px 30px rgba(0, 0, 0, 0.42), 0 0 18px -6px ${accent}` : `0 10px 26px rgba(15, 23, 42, 0.14)`,
+            backdropFilter: 'blur(12px)',
             fontFamily: 'system-ui, -apple-system, "Microsoft YaHei", sans-serif',
             fontSize: '12.5px', lineHeight: '1.5',
             opacity: '0', transform: 'translateY(-8px)',
