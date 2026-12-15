@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.23.1'
+const PLUGIN_VERSION = '2.23.2'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -11082,11 +11082,11 @@ ${typoCss}
         background: dark
           ? `linear-gradient(135deg, ${hexWithAlpha(skinPal.bgElevated, 0.88)}, rgba(${dockRgb}, 0.24))`
           : `linear-gradient(135deg, ${hexWithAlpha(skinPal.bgElevated, 0.94)}, rgba(${dockRgb}, 0.15))`,
-        borderColor: `rgba(${dockRgb}, ${dark ? 0.44 : 0.34})`,
+        border: 'none',
         color: skinPal.fg,
         boxShadow: dark
-          ? `inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px -6px rgba(${dockRgb}, 0.48)`
-          : `inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -6px rgba(${dockRgb}, 0.28)`,
+          ? `0 4px 14px -6px rgba(${dockRgb}, 0.42)`
+          : `0 4px 12px -6px rgba(${dockRgb}, 0.24)`,
       }
 
       return h('div', { className: 'dsh-ctx-dock', 'data-tone': tone, 'data-flash': flashOk ? 'ok' : '', style: dockStyle },
@@ -11361,8 +11361,8 @@ ${typoCss}
 
     const CONTEXT_CSS = `
 @keyframes dsh-ctx-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.32); } }
-@keyframes dsh-ctx-flash { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.48); border-color: rgba(74, 222, 128, 0.72); } 100% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); border-color: var(--dsh-accent-border, rgba(128, 168, 224, 0.28)); } }
-.dsh-ctx-dock { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; margin-bottom: 4px; border-radius: 999px; background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.08)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.24)); backdrop-filter: blur(10px); font: 11.5px/1.4 system-ui, -apple-system, "Microsoft YaHei", sans-serif; color: var(--dsw-alias-fg-secondary, rgba(148, 163, 184, 0.92)); transition: border-color 220ms ease, background 220ms ease; }
+@keyframes dsh-ctx-flash { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.48); } 100% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); } }
+.dsh-ctx-dock { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; margin-bottom: 4px; border-radius: 999px; background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.08)); border: none; backdrop-filter: blur(10px); font: 11.5px/1.4 system-ui, -apple-system, "Microsoft YaHei", sans-serif; color: var(--dsw-alias-fg-secondary, rgba(148, 163, 184, 0.92)); transition: background 220ms ease, box-shadow 220ms ease; }
 .dsh-ctx-dock[data-flash="ok"] { animation: dsh-ctx-flash 1.35s ease-out; }
 .dsh-ctx-dock-title { opacity: 0.76; letter-spacing: 0.02em; font-weight: 500; }
 .dsh-ctx-dock-track { position: relative; width: 118px; height: 5px; border-radius: 999px; background: var(--dsh-dock-track, rgba(148, 163, 184, 0.26)); overflow: visible; }
