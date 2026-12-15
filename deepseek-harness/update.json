@@ -1,5 +1,5 @@
 {
-  "version": "2.23.3",
-  "notes": "移除上下文胶囊底色、毛玻璃与投影，直接透明贴合原生 DSH 界面底色与文字色。",
+  "version": "2.23.4",
+  "notes": "修复自动压缩触发后重复压缩的问题：改用 tokenMeter.measure() 读取压缩后的实时上下文占用，并增加日志修订号与净增量门槛防线，避免原地或低阈值残余反复触发压缩。",
   "url": "https://github.com/r0si/dshharness-plugin"
 }

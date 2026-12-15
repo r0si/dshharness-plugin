@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.23.3'
+const PLUGIN_VERSION = '2.23.4'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -11018,9 +11018,13 @@ ${typoCss}
       if (config.showDock === false) return null
 
       const threshold = Math.max(0.3, Math.min(0.98, Number(config.threshold) || 0.75))
-      const shown = live || (row && Number.isFinite(row.used)
+      const rowShown = row && Number.isFinite(row.used) && row.contextWindow > 0
         ? { used: row.used, cap: row.contextWindow, ratio: row.ratio || 0, percent: Math.min(100, Math.round((row.ratio || 0) * 100)) }
-        : null)
+        : null
+      // 压缩完成后原生 contextPressure 投影在下一次请求前仍停在旧值，此时优先采用后端 measure() 实测值
+      const shown = (rowShown && (!live || (row && row.lastCompact && rowShown.used < live.used)))
+        ? rowShown
+        : (live || rowShown)
       const percent = shown ? shown.percent : 0
       const ratio = shown ? shown.ratio : 0
       const tone = !shown ? 'idle' : ratio >= 0.92 ? 'hot' : ratio >= threshold ? 'warn' : 'ok'

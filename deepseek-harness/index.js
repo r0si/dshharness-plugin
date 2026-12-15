@@ -423,15 +423,36 @@ function saveContextConfig(patch) {
   return contextSaveChain
 }
 
-/** Latest logged prompt size for one session, or null while unknown. */
+/** Latest prompt size for one session, preferring real-time tokenMeter.measure() after compaction. */
 function sessionPressure(scope, session) {
   try {
     const meter = resolveTokenMeter(scope)
     const value = meter?.contextPressure?.(session)
-    const used = Number(value?.pressureTokens)
     const capacity = Number(value?.contextWindow)
-    if (!Number.isFinite(used) || !Number.isFinite(capacity) || capacity <= 0) return null
-    return { used, capacity, ratio: used / capacity }
+    if (!Number.isFinite(capacity) || capacity <= 0) return null
+    let measuredTotal = null
+    let logRevision = null
+    if (typeof meter?.measure === 'function') {
+      try {
+        const m = meter.measure(session)
+        if (m && Number.isFinite(Number(m.totalTokens))) {
+          measuredTotal = Number(m.totalTokens)
+        }
+        if (m && Number.isFinite(Number(m.logRevision))) {
+          logRevision = Number(m.logRevision)
+        }
+      } catch {}
+    }
+    const rawUsed = Number(value?.pressureTokens)
+    const used = measuredTotal !== null ? measuredTotal : rawUsed
+    if (!Number.isFinite(used)) return null
+    return {
+      used,
+      capacity,
+      ratio: used / capacity,
+      measured: measuredTotal !== null,
+      logRevision,
+    }
   } catch {
     return null
   }
@@ -470,7 +491,17 @@ async function runCompaction(scope, agent, reason) {
   contextRuntime.inflight.add(id)
   const controller = new AbortController()
   const kill = setTimeout(() => controller.abort(), 180000)
-  const entry = contextRuntime.state.get(id) || { lastAt: 0, lastCompact: null, lastError: '', attempts: 0 }
+  const entry = contextRuntime.state.get(id) || {
+    lastAt: 0,
+    busyUntil: 0,
+    lastCompact: null,
+    lastResultKind: '',
+    beforeUsed: null,
+    afterUsed: null,
+    afterRevision: null,
+    lastError: '',
+    attempts: 0,
+  }
   entry.attempts += 1
   const pressureBefore = sessionPressure(scope, session)
   try {
@@ -478,6 +509,7 @@ async function runCompaction(scope, agent, reason) {
     if (hasDirect) {
       const result = await compaction.compactNow(agent, controller.signal)
       entry.lastAt = Date.now()
+      entry.busyUntil = 0
       entry.lastError = ''
       compactSummary = result
         ? {
@@ -493,22 +525,37 @@ async function runCompaction(scope, agent, reason) {
       const exec = await commands.execute(agent, '/compact', [], controller.signal)
       if (!exec || !exec.result) {
         const code = 'compaction-unavailable'
+        entry.lastAt = Date.now()
         entry.lastError = code
         contextRuntime.state.set(id, entry)
-        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: entry.lastAt }
         return { ok: false, error: code }
       }
       if (exec.result.kind === 'error') {
         const code = mapCompactCommandError(exec.result.text)
-        if (code !== 'busy') entry.lastAt = Date.now()
+        const errAt = Date.now()
+        if (code === 'busy') entry.busyUntil = errAt + Math.max(10, Math.floor(CONTEXT_TICK_MS * 0.8))
+        else entry.lastAt = errAt
         entry.lastError = code
         contextRuntime.state.set(id, entry)
-        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+        contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: errAt }
         return { ok: false, error: code }
       }
       entry.lastAt = Date.now()
+      entry.busyUntil = 0
       entry.lastError = ''
       compactSummary = parseCompactCommandSuccess(exec.result, reason, pressureBefore, entry.lastAt)
+    }
+    const pressureAfter = sessionPressure(scope, session)
+    entry.lastResultKind = compactSummary ? 'compacted' : 'noop'
+    entry.beforeUsed = pressureBefore ? pressureBefore.used : null
+    entry.afterRevision = pressureAfter && pressureAfter.logRevision != null ? pressureAfter.logRevision : null
+    if (pressureAfter && pressureAfter.measured) {
+      entry.afterUsed = pressureAfter.used
+    } else if (pressureBefore && compactSummary && Number.isFinite(compactSummary.tokens)) {
+      entry.afterUsed = Math.max(0, pressureBefore.used - compactSummary.tokens)
+    } else {
+      entry.afterUsed = pressureAfter ? pressureAfter.used : (pressureBefore ? pressureBefore.used : null)
     }
     if (compactSummary) entry.lastCompact = compactSummary
     contextRuntime.state.set(id, entry)
@@ -522,11 +569,13 @@ async function runCompaction(scope, agent, reason) {
     return { ok: true, compact: compactSummary }
   } catch (error) {
     const code = String(error?.code || error?.name || error?.message || 'error')
-    // busy 只是"此刻不空"，不算一次失败：不推进冷却，下一轮自然重试
-    if (code !== 'busy') entry.lastAt = Date.now()
+    const errAt = Date.now()
+    // busy 只是"此刻不空"，按 tick 周期做短退避而非推进完整冷却
+    if (code === 'busy') entry.busyUntil = errAt + Math.max(10, Math.floor(CONTEXT_TICK_MS * 0.8))
+    else entry.lastAt = errAt
     entry.lastError = code
     contextRuntime.state.set(id, entry)
-    contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: Date.now() }
+    contextRuntime.lastTrigger = { sessionId: id, reason, ok: false, error: code, at: errAt }
     return { ok: false, error: code }
   } finally {
     clearTimeout(kill)
@@ -550,7 +599,25 @@ function maybeAutoCompactAgent(scope, agent, now = Date.now()) {
   if (agent.status != null && agent.status !== 'idle') return false
   if (!sessionIsIdle(scope, session)) return false
   const entry = contextRuntime.state.get(id)
-  if (entry && now - (entry.lastAt || 0) < config.cooldownSec * 1000) return false
+  if (entry) {
+    if (entry.busyUntil && now < entry.busyUntil) return false
+    if (entry.lastAt && now - entry.lastAt < config.cooldownSec * 1000) return false
+    if (entry.lastResultKind === 'compacted' || entry.lastResultKind === 'noop') {
+      // 1. 自上次压缩/检查以来会话日志无新事件，绝不原地重复压缩
+      if (entry.afterRevision != null && pressure.logRevision != null && pressure.logRevision <= entry.afterRevision) {
+        return false
+      }
+      // 2. 无 measure() 时若 provider 读数仍停留在压缩前旧值，视为尚未产生新请求
+      if (!pressure.measured && entry.beforeUsed != null && pressure.used === entry.beforeUsed) {
+        return false
+      }
+      // 3. 即使低阈值下压缩残余仍高于阈值（或上次无可压历史），也必须累积足够净增 token 才再压
+      if (entry.afterUsed != null) {
+        const minGrowth = Math.max(4000, Math.min(Math.round(pressure.capacity * 0.08), Math.round(config.minTokens * 0.5)))
+        if (pressure.used < entry.afterUsed + minGrowth) return false
+      }
+    }
+  }
   // 不 await：压缩要调一次模型，串行等待会拖住其它会话；必须挂 .catch 防止 unhandledRejection。
   // 同时在进入首个 await 之前同步调用 commands.execute('/compact') / compactNow() 抢占
   // agent.runMaintenance 锁，确保在 /goal 轮次切换的毫秒级 idle 间隙中也能触发压缩。

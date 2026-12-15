@@ -437,6 +437,104 @@ check(goalCompactedSync === true, '/goal round boundary: agent/status idle synch
 check(goalNextRoundBlockedByMaintenance === true, '/goal round boundary: maintenance lock preempts next goal round until compaction finishes')
 for (const dispose of goalDisposers) dispose()
 
+// ── Anti-loop guard: no repeated compaction when idle or residual stays above threshold ─
+const loopDisposers = []
+const loopListeners = new Map()
+const loopSession = mkSession('session-noloop')
+const loopAgent = { session: loopSession, status: 'idle' }
+let loopMeasureTokens = 50000
+let loopLogRevision = 100
+let loopCompactCount = 0
+const loopServices = {
+  connection: {
+    fetch: {
+      register() { return () => {} },
+    },
+  },
+  agents: {
+    list: () => [loopAgent],
+    turnBoundaryOf: () => ({ openTurnStartSeq: null }),
+  },
+  tokenMeter: {
+    // Stale provider pressure stays at 50000 even after compaction (mirrors real DSH behavior)
+    contextPressure: () => ({ pressureTokens: 50000, contextWindow: 100000 }),
+    measure: () => ({ totalTokens: loopMeasureTokens, logRevision: loopLogRevision }),
+  },
+  commands: {
+    find: (_a, name) => (name === 'compact' ? { name: 'compact' } : undefined),
+    async execute() {
+      loopCompactCount += 1
+      // Residual stays at 34% (still above 30% threshold!) and logRevision advances by 1 for summary
+      loopMeasureTokens = 34000
+      loopLogRevision += 1
+      return {
+        commandId: `cmd-loop-${loopCompactCount}`,
+        result: { kind: 'success', text: 'Compacted 6 history items (~16000 tokens).', sourceEventSeq: loopLogRevision },
+      }
+    },
+  },
+}
+const loopCtx = {
+  inject(deps, fn) {
+    if (deps.every(d => d in loopServices)) {
+      const allowed = new Set(deps)
+      fn(new Proxy({}, {
+        get(_t, prop) {
+          if (prop === 'effect') return f => { const d = f(); if (typeof d === 'function') loopDisposers.push(d) }
+          if (prop === 'on') {
+            return (ev, cb) => {
+              if (!loopListeners.has(ev)) loopListeners.set(ev, new Set())
+              loopListeners.get(ev).add(cb)
+              return () => loopListeners.get(ev).delete(cb)
+            }
+          }
+          if (prop === 'get') return k => loopServices[k]
+          if (allowed.has(String(prop))) return loopServices[String(prop)]
+          throw new Error(`cannot get property "${String(prop)}" without inject`)
+        },
+      }))
+    }
+  },
+}
+host.apply(loopCtx)
+const fireLoopIdle = () => {
+  for (const cb of loopListeners.get('agent/status') || []) cb({ agent: loopAgent, status: 'idle' })
+}
+const realNow = Date.now
+let fakeNow = realNow()
+Date.now = () => fakeNow
+try {
+  // 1st trigger: 50% >= 30% -> compacts once, residual drops to 34% (logRevision=101)
+  fireLoopIdle()
+  await new Promise(r => setTimeout(r, 30))
+  check(loopCompactCount === 1, 'anti-loop: first idle above threshold compacts once')
+
+  // Even after cooldown expires, same logRevision (no new messages) must NOT re-compact
+  fakeNow += 600_000
+  fireLoopIdle()
+  await new Promise(r => setTimeout(r, 30))
+  check(loopCompactCount === 1, 'anti-loop: no re-compaction after cooldown when logRevision unchanged')
+
+  // Small new message (+1000 tokens -> 35% > 30% threshold, but below growth floor 34k+8k=42k) must NOT re-compact
+  loopLogRevision += 2
+  loopMeasureTokens = 35000
+  fakeNow += 600_000
+  fireLoopIdle()
+  await new Promise(r => setTimeout(r, 30))
+  check(loopCompactCount === 1, 'anti-loop: no re-compaction when residual > threshold without sufficient net token growth')
+
+  // Substantial new conversation (+9000 tokens -> 43k >= 42k) after cooldown -> compacts again
+  loopLogRevision += 10
+  loopMeasureTokens = 43000
+  fakeNow += 600_000
+  fireLoopIdle()
+  await new Promise(r => setTimeout(r, 30))
+  check(loopCompactCount === 2, 'anti-loop: re-compacts once net token growth exceeds floor and cooldown elapsed')
+} finally {
+  Date.now = realNow
+  for (const dispose of loopDisposers) dispose()
+}
+
 await rm(home, { recursive: true, force: true })
 
 if (failures.length) {
