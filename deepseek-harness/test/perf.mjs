@@ -59,7 +59,28 @@ function collectThemeCards(root) {
   return out
 }
 
-const themeCards = collectThemeCards(typeof tree.type === 'function' ? tree.type(tree.props) : tree)
+// If the settings panel uses category tabs, switch to the "全部" tab first so every theme is benchmarked.
+function findAllTab(root) {
+  let hit = null
+  ;(function walk(node) {
+    if (hit || !node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (node.type === 'button' && node.props && typeof node.props.onClick === 'function' && Array.isArray(node.children) && typeof node.children[0] === 'string' && node.children[0].startsWith('全部')) {
+      hit = node
+      return
+    }
+    if (node.children) node.children.forEach(walk)
+  })(root)
+  return hit
+}
+
+let rendered = typeof tree.type === 'function' ? tree.type(tree.props) : tree
+const allTab = findAllTab(rendered)
+if (allTab) {
+  allTab.props.onClick()
+  rendered = typeof tree.type === 'function' ? tree.type(tree.props) : tree
+}
+const themeCards = collectThemeCards(rendered)
 if (!themeCards.length) {
   console.error('no theme cards found in the settings panel')
   process.exit(1)
