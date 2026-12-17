@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.23.4'
+const PLUGIN_VERSION = '2.24.0'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -64,8 +64,10 @@ const PLUGIN_VERSION = '2.23.4'
       { id: 'catppuccin', icon: '☕', name: 'Catppuccin', desc: '柔和摩卡紫粉、温润护眼微尘与柔和绒光边框', accent: '#cba6f7', group: '护眼编程' },
       { id: 'oled', icon: '🖤', name: 'OLED 极黑流光', desc: '纯黑省电基底、极细流光边线与微弱呼吸星屑', accent: '#38bdf8', group: '护眼编程' },
       { id: 'inkwash', icon: '🏔️', name: '墨韵水墨', desc: '宣纸淡墨云气、三层水墨远山与竹枝朱印角饰', accent: '#94a3b8', group: '护眼编程' },
+      // 二次元
+      { id: 'rem', icon: '💙', name: '雷姆女仆', desc: '水蓝短发与大长腿女仆全身立绘、白丝蕾丝、冰晶花瓣与流星锤角饰', accent: '#56b8ff', group: '二次元' },
     ]
-    const THEME_GROUPS = ['智能', '护眼编程', '四季', '节日', '西方节日', '氛围']
+    const THEME_GROUPS = ['智能', '二次元', '护眼编程', '四季', '节日', '西方节日', '氛围']
     const DAY_MS = 24 * 3600 * 1000
 
     function compareVersions(a, b) {
@@ -500,6 +502,10 @@ const PLUGIN_VERSION = '2.23.4'
       inkwash: {
         dark:  { bgBase: '#121417', bgSurface: '#181b20', bgElevated: '#21252b', bgHover: '#2b3038', border: 'rgba(148,163,184,0.16)', borderStrong: 'rgba(148,163,184,0.30)', fg: '#e2e8f0', fg2: '#9aa5b4', accent: '#94a3b8', accentHover: '#cbd5e1', accentSoft: 0.16, glassSurface: 0.82, glassElevated: 0.86 },
         light: { bgBase: '#f5f3ee', bgSurface: '#ece8df', bgElevated: '#faf8f4', bgHover: '#e2ddd2', border: 'rgba(71,85,105,0.14)', borderStrong: 'rgba(71,85,105,0.28)', fg: '#1e242b', fg2: '#55606e', accent: '#475569', accentHover: '#334155', accentSoft: 0.12, glassSurface: 0.84, glassElevated: 0.90 },
+      },
+      rem: {
+        dark:  { bgBase: '#0b1120', bgSurface: '#101a30', bgElevated: '#162442', bgHover: '#1d2f54', border: 'rgba(86,184,255,0.20)', borderStrong: 'rgba(125,211,252,0.38)', fg: '#eef6ff', fg2: '#9bc4e8', accent: '#56b8ff', accentHover: '#93d5ff', accentSoft: 0.19, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#f0f7ff', bgSurface: '#e3f0fd', bgElevated: '#ffffff', bgHover: '#d3e7fb', border: 'rgba(2,132,199,0.16)', borderStrong: 'rgba(2,132,199,0.30)', fg: '#0f233a', fg2: '#466789', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
       },
     }
 
@@ -1307,6 +1313,7 @@ const PLUGIN_VERSION = '2.23.4'
         catppuccin: { mist: dark ? '203, 166, 247' : '136, 57, 239', rim: dark ? 'rgba(203, 166, 247, 0.26)' : 'rgba(136, 57, 239, 0.20)' },
         oled: { mist: dark ? '56, 189, 248' : '2, 132, 199', rim: dark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(2, 132, 199, 0.18)' },
         inkwash: { mist: dark ? '148, 163, 184' : '100, 116, 139', rim: dark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(71, 85, 105, 0.20)' },
+        rem: { mist: dark ? '86, 184, 255' : '14, 165, 233', rim: dark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(2, 132, 199, 0.28)' },
       }
       const pal = palettes[themeId] || palettes.winter
 
@@ -2723,6 +2730,62 @@ const PLUGIN_VERSION = '2.23.4'
         ctx.strokeStyle = dark ? 'rgba(255, 232, 224, 0.65)' : 'rgba(250, 248, 244, 0.85)'
         ctx.lineWidth = 0.8
         ctx.strokeRect(12, padTop + height - 16, 5, 5)
+      } else if (themeId === 'rem') {
+        // 雷姆女仆：右上迷你银色流星锤吊坠，左下白蕾丝发箍 + 粉色 X 发卡与小玫瑰
+        const blue = dark ? 'rgba(125, 211, 252, 0.58)' : 'rgba(2, 132, 199, 0.48)'
+        const pink = dark ? 'rgba(244, 114, 182, 0.68)' : 'rgba(219, 39, 119, 0.58)'
+        const lace = dark ? 'rgba(241, 248, 255, 0.52)' : 'rgba(255, 255, 255, 0.82)'
+        const silver = dark ? 'rgba(203, 218, 238, 0.62)' : 'rgba(71, 95, 125, 0.52)'
+        // 右上流星锤银链与尖刺球
+        const mx = width - 16, my = padTop + 21
+        ctx.strokeStyle = silver
+        ctx.lineWidth = 1.0
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath()
+          ctx.ellipse(width - 10 - k * 1.5, padTop + 3 + k * 3.8, 1.5, 2.2, 0.35, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.fillStyle = silver
+        ctx.beginPath()
+        ctx.arc(mx, my, 4.6, 0, Math.PI * 2)
+        ctx.fill()
+        for (let s = 0; s < 6; s++) {
+          const ang = s * (Math.PI / 3) + 0.3
+          ctx.beginPath()
+          ctx.moveTo(mx + Math.cos(ang - 0.24) * 4.2, my + Math.sin(ang - 0.24) * 4.2)
+          ctx.lineTo(mx + Math.cos(ang) * 7.6, my + Math.sin(ang) * 7.6)
+          ctx.lineTo(mx + Math.cos(ang + 0.24) * 4.2, my + Math.sin(ang + 0.24) * 4.2)
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
+        ctx.beginPath()
+        ctx.arc(mx - 1.4, my - 1.4, 1.3, 0, Math.PI * 2)
+        ctx.fill()
+        // 左下白蕾丝弧线 + 粉色小花 + X 发卡
+        const lx = 13, ly = padTop + height - 11
+        ctx.strokeStyle = lace
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.arc(lx + 4, ly + 8, 14, -Math.PI * 0.82, -Math.PI * 0.25)
+        ctx.stroke()
+        ctx.fillStyle = pink
+        ctx.beginPath()
+        ctx.arc(lx + 2, ly - 2, 2.7, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = pink
+        ctx.lineWidth = 1.35
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(lx + 8, ly - 5)
+        ctx.lineTo(lx + 14, ly + 1)
+        ctx.moveTo(lx + 14, ly - 5)
+        ctx.lineTo(lx + 8, ly + 1)
+        ctx.stroke()
+        ctx.fillStyle = blue
+        ctx.beginPath()
+        ctx.arc(lx + 19, ly - 1, 1.6, 0, Math.PI * 2)
+        ctx.fill()
       }
 
       ctx.restore()
@@ -3629,6 +3692,14 @@ const PLUGIN_VERSION = '2.23.4'
         base.vx = 4 + Math.random() * 7
         base.swayAmp = 6 + Math.random() * 6
         base.alpha = 0.14 + Math.random() * 0.14
+      } else if (themeId === 'rem') {
+        // 雷姆女仆：水蓝与樱粉花瓣、闪烁冰晶星芒、柔和月光尘
+        base.k = i % 5 === 0 ? 'crystal' : i % 3 === 0 ? 'orb' : 'petal'
+        base.r = base.k === 'petal' ? (2.6 + Math.random() * 2.2) : base.k === 'crystal' ? (2.4 + Math.random() * 2.0) : (1.4 + Math.random() * 1.4)
+        base.vy = base.k === 'orb' ? -(4 + Math.random() * 7) : (11 + Math.random() * 12)
+        base.vx = base.k === 'petal' ? (6 + Math.random() * 10) : ((Math.random() - 0.5) * 6)
+        base.swayAmp = base.k === 'petal' ? (10 + Math.random() * 12) : (4 + Math.random() * 5)
+        base.alpha = base.k === 'orb' ? (0.18 + Math.random() * 0.18) : (0.28 + Math.random() * 0.24)
       }
       return base
     }
@@ -4811,6 +4882,7 @@ const PLUGIN_VERSION = '2.23.4'
       catppuccin: { top: '203, 166, 247', topA: 0.09, bot: '245, 194, 231', botA: 0.065, bokeh: ['203, 166, 247', '148, 226, 213'], bokehA: 0.042, bokehN: 5, moon: 0, clouds: 0.15, rays: 0, fire: 0, bolt: 0 },
       oled: { top: '56, 189, 248', topA: 0.045, bot: '14, 165, 233', botA: 0.035, bokeh: ['56, 189, 248', '125, 211, 252'], bokehA: 0.025, bokehN: 3, moon: 0, clouds: 0, rays: 0, fire: 0, bolt: 0 },
       inkwash: { top: '148, 163, 184', topA: 0.085, bot: '100, 116, 139', botA: 0.075, bokeh: ['203, 213, 225', '148, 163, 184'], bokehA: 0.038, bokehN: 4, moon: 0, clouds: 0.45, rays: 0, fire: 0, bolt: 0 },
+      rem: { top: '86, 184, 255', topA: 0.15, bot: '30, 58, 122', botA: 0.13, bokeh: ['125, 211, 252', '244, 114, 182', '224, 242, 254'], bokehA: 0.068, bokehN: 8, moon: 0.72, clouds: 0.28, rays: 0, fire: 0, bolt: 0 },
     }
 
     // 烟花配色：新春暖金红、跨年金蓝紫、独立日红白蓝、狂欢节金紫绿
@@ -6833,6 +6905,523 @@ const PLUGIN_VERSION = '2.23.4'
         g.lineTo(bx - 11, by + 3)
         g.closePath()
         g.fill()
+      } else if (themeId === 'rem') {
+        // 雷姆女仆：左侧罗兹瓦尔宅邸哥特拱窗月光 + 右侧九头身大长腿白丝女仆全身立绘
+        // 1. 左侧哥特式尖拱高窗与斜射月光
+        const wx = w * 0.11, wy = h * 0.14, ww = Math.min(130, w * 0.14), wh = Math.min(h * 0.62, 380)
+        const beam = g.createLinearGradient(wx, wy, wx + ww * 2.4, wy + wh * 1.15)
+        beam.addColorStop(0, dark ? `rgba(125, 211, 252, ${0.11 * a})` : `rgba(14, 165, 233, ${0.08 * a})`)
+        beam.addColorStop(1, 'rgba(125, 211, 252, 0)')
+        g.fillStyle = beam
+        g.beginPath()
+        g.moveTo(wx, wy + wh * 0.18)
+        g.lineTo(wx + ww, wy + wh * 0.18)
+        g.lineTo(wx + ww * 2.7, h)
+        g.lineTo(wx + ww * 0.55, h)
+        g.closePath()
+        g.fill()
+        g.strokeStyle = dark ? `rgba(125, 211, 252, ${0.18 * a})` : `rgba(2, 132, 199, ${0.14 * a})`
+        g.lineWidth = 1.4
+        g.beginPath()
+        g.moveTo(wx, wy + wh)
+        g.lineTo(wx, wy + wh * 0.28)
+        g.quadraticCurveTo(wx, wy + wh * 0.06, wx + ww * 0.5, wy)
+        g.quadraticCurveTo(wx + ww, wy + wh * 0.06, wx + ww, wy + wh * 0.28)
+        g.lineTo(wx + ww, wy + wh)
+        g.stroke()
+        g.beginPath()
+        g.moveTo(wx + ww * 0.5, wy)
+        g.lineTo(wx + ww * 0.5, wy + wh)
+        g.moveTo(wx, wy + wh * 0.42)
+        g.lineTo(wx + ww, wy + wh * 0.42)
+        g.moveTo(wx, wy + wh * 0.68)
+        g.lineTo(wx + ww, wy + wh * 0.68)
+        g.stroke()
+        // 拱窗顶部玫瑰花窗圆环
+        g.beginPath()
+        g.arc(wx + ww * 0.5, wy + wh * 0.2, ww * 0.19, 0, Math.PI * 2)
+        g.stroke()
+
+        // 2. 右侧全身立绘：雷姆（水蓝短发 + 黑白蕾丝女仆装 + 绝对领域 + 白色过膝长筒袜大长腿）
+        const H = Math.min(h * 0.84, w * 0.54)
+        const u = H / 460
+        const cx = w * 0.84
+        const by = h * 0.992
+        const figA = dark ? 0.62 * a : 0.48 * a
+
+        // 人物背后冰蓝月光光环与地影
+        const halo = g.createRadialGradient(cx, by - H * 0.56, H * 0.04, cx, by - H * 0.52, H * 0.56)
+        halo.addColorStop(0, dark ? `rgba(125, 211, 252, ${0.22 * a})` : `rgba(56, 189, 248, ${0.14 * a})`)
+        halo.addColorStop(0.55, dark ? `rgba(244, 114, 182, ${0.07 * a})` : `rgba(244, 114, 182, ${0.05 * a})`)
+        halo.addColorStop(1, 'rgba(86, 184, 255, 0)')
+        g.fillStyle = halo
+        g.fillRect(cx - H * 0.6, by - H * 1.08, H * 1.2, H * 1.12)
+
+        g.save()
+        g.translate(cx, by)
+        g.scale(u, u)
+        g.globalAlpha = clamp01(figA)
+
+        // 脚底柔影
+        g.fillStyle = dark ? 'rgba(6, 14, 30, 0.55)' : 'rgba(15, 45, 85, 0.18)'
+        g.beginPath()
+        g.ellipse(4, -1, 56, 7.5, 0, 0, Math.PI * 2)
+        g.fill()
+
+        // 背后飘逸的大白蝴蝶结双飘带（位于裙摆后层）
+        const ribbonGrad = g.createLinearGradient(-46, -260, 58, -150)
+        ribbonGrad.addColorStop(0, '#f4f9ff')
+        ribbonGrad.addColorStop(1, '#bae6fd')
+        g.fillStyle = ribbonGrad
+        g.beginPath()
+        g.moveTo(-18, -266)
+        g.bezierCurveTo(-56, -250, -68, -212, -52, -162)
+        g.lineTo(-34, -172)
+        g.bezierCurveTo(-44, -208, -36, -238, -10, -254)
+        g.closePath()
+        g.fill()
+        g.beginPath()
+        g.moveTo(18, -264)
+        g.bezierCurveTo(60, -242, 74, -198, 58, -148)
+        g.lineTo(40, -158)
+        g.bezierCurveTo(50, -196, 40, -230, 12, -250)
+        g.closePath()
+        g.fill()
+
+        // ── 大长腿绘制（腰线 -278 至脚底 0，腿部修长占全身 ~58%）──
+        const traceLeftLeg = () => {
+          g.beginPath()
+          g.moveTo(-28, -216)
+          g.bezierCurveTo(-31, -182, -26, -146, -22, -114) // 左大腿外侧优雅弧线
+          g.bezierCurveTo(-24, -84, -22, -46, -17, -14)   // 修长小腿外侧至脚踝
+          g.lineTo(-9, -14)
+          g.bezierCurveTo(-9, -46, -8, -82, -10, -114)    // 纤细小腿内侧
+          g.bezierCurveTo(-5, -148, -3, -184, -3, -216)   // 大腿内侧
+          g.closePath()
+        }
+        const traceRightLeg = () => {
+          g.beginPath()
+          g.moveTo(2, -216)
+          g.bezierCurveTo(3, -182, 4, -146, 3, -116)      // 右大腿内侧微交叉
+          g.bezierCurveTo(5, -84, 10, -48, 16, -16)       // 优雅斜伸小腿内侧
+          g.lineTo(24, -16)
+          g.bezierCurveTo(24, -48, 22, -84, 17, -118)     // 小腿肚弧度
+          g.bezierCurveTo(22, -150, 26, -184, 24, -216)   // 右大腿外侧弧线
+          g.closePath()
+        }
+
+        // 肌肤底色（绝对领域）
+        const skinGrad = g.createLinearGradient(-32, -216, 28, -150)
+        skinGrad.addColorStop(0, '#f7d8ce')
+        skinGrad.addColorStop(0.45, '#ffece5')
+        skinGrad.addColorStop(1, '#f0c7bc')
+        g.fillStyle = skinGrad
+        traceLeftLeg()
+        g.fill()
+        traceRightLeg()
+        g.fill()
+
+        // 裙摆下缘投射到大腿上的柔和阴影
+        g.fillStyle = 'rgba(130, 92, 118, 0.22)'
+        g.fillRect(-30, -218, 56, 13)
+
+        // 白色过膝长筒袜（裁剪在腿部轮廓内，从 y = -168 延伸至脚踝）
+        const drawStocking = (traceFn, hlX) => {
+          g.save()
+          traceFn()
+          g.clip()
+          const sockGrad = g.createLinearGradient(hlX - 14, -170, hlX + 14, -16)
+          sockGrad.addColorStop(0, '#c8e3f9')
+          sockGrad.addColorStop(0.38, '#f8fcff')
+          sockGrad.addColorStop(0.62, '#ffffff')
+          sockGrad.addColorStop(1, '#b8dbf7')
+          g.fillStyle = sockGrad
+          g.fillRect(-40, -168, 84, 160)
+          // 丝袜纵向柔光高光带
+          g.strokeStyle = 'rgba(255, 255, 255, 0.65)'
+          g.lineWidth = 3.2
+          g.beginPath()
+          g.moveTo(hlX, -164)
+          g.quadraticCurveTo(hlX + 1.5, -96, hlX + 1, -20)
+          g.stroke()
+          // 膝盖微妙立体阴影
+          g.fillStyle = 'rgba(125, 175, 224, 0.18)'
+          g.beginPath()
+          g.ellipse(hlX, -114, 7, 4, 0, 0, Math.PI * 2)
+          g.fill()
+          g.restore()
+        }
+        drawStocking(traceLeftLeg, -16)
+        drawStocking(traceRightLeg, 13)
+
+        // 过膝袜顶部精致白蕾丝花边 + 粉色小蝴蝶结
+        const drawSockTop = (x1, x2, y, bowSide) => {
+          g.strokeStyle = '#ffffff'
+          g.lineWidth = 2.4
+          g.beginPath()
+          const steps = 5
+          for (let s = 0; s < steps; s++) {
+            const sx = x1 + ((x2 - x1) * s) / steps
+            const ex = x1 + ((x2 - x1) * (s + 1)) / steps
+            g.moveTo(sx, y)
+            g.quadraticCurveTo((sx + ex) * 0.5, y - 3.6, ex, y)
+          }
+          g.stroke()
+          // 细水蓝滚边
+          g.strokeStyle = '#56b8ff'
+          g.lineWidth = 1.1
+          g.beginPath()
+          g.moveTo(x1, y + 1.4)
+          g.lineTo(x2, y + 1.4)
+          g.stroke()
+          // 外侧樱粉迷你蝴蝶结
+          const bx = bowSide < 0 ? x1 + 1.5 : x2 - 1.5
+          g.fillStyle = '#f472b6'
+          g.beginPath()
+          g.ellipse(bx - 2.6, y + 1, 2.8, 1.5, -0.3, 0, Math.PI * 2)
+          g.ellipse(bx + 2.6, y + 1, 2.8, 1.5, 0.3, 0, Math.PI * 2)
+          g.fill()
+        }
+        drawSockTop(-28.5, -3.5, -168, -1)
+        drawSockTop(3.5, 24.5, -168, 1)
+
+        // 黑色女仆玛丽珍鞋 + 白色踝带
+        g.fillStyle = '#141c2f'
+        // 左鞋（平踏）
+        g.beginPath()
+        g.moveTo(-18, -15)
+        g.lineTo(-9, -15)
+        g.quadraticCurveTo(-7, -6, -9, -1)
+        g.lineTo(-26, -1)
+        g.quadraticCurveTo(-29, -5, -23, -10)
+        g.closePath()
+        g.fill()
+        // 右鞋（轻踮优雅脚背）
+        g.beginPath()
+        g.moveTo(15, -16)
+        g.lineTo(24, -16)
+        g.quadraticCurveTo(30, -8, 33, -2)
+        g.quadraticCurveTo(28, 0, 17, -2)
+        g.quadraticCurveTo(14, -8, 15, -16)
+        g.closePath()
+        g.fill()
+        // 鞋子高光与白色脚背系带
+        g.strokeStyle = '#e8f4ff'
+        g.lineWidth = 1.6
+        g.beginPath()
+        g.moveTo(-19, -11)
+        g.lineTo(-9, -11)
+        g.moveTo(15.5, -12)
+        g.lineTo(25.5, -10.5)
+        g.stroke()
+
+        // ── 右手轻垂 + 银色流星锤链条彩蛋 ──
+        g.strokeStyle = 'rgba(203, 224, 246, 0.72)'
+        g.lineWidth = 1.3
+        for (let k = 0; k < 10; k++) {
+          g.beginPath()
+          g.ellipse(38 + k * 2.2, -252 + k * 14.5, 2.2, 3.6, 0.25, 0, Math.PI * 2)
+          g.stroke()
+        }
+        // 链尾精致小流星锤
+        const mbx = 61, mby = -104
+        const ballG = g.createRadialGradient(mbx - 3, mby - 3, 1, mbx, mby, 11)
+        ballG.addColorStop(0, '#f1f7ff')
+        ballG.addColorStop(0.55, '#94a3b8')
+        ballG.addColorStop(1, '#334155')
+        g.fillStyle = ballG
+        g.beginPath()
+        g.arc(mbx, mby, 9.5, 0, Math.PI * 2)
+        g.fill()
+        for (let s = 0; s < 8; s++) {
+          const ang = s * (Math.PI / 4)
+          g.beginPath()
+          g.moveTo(mbx + Math.cos(ang - 0.22) * 8.5, mby + Math.sin(ang - 0.22) * 8.5)
+          g.lineTo(mbx + Math.cos(ang) * 14.5, mby + Math.sin(ang) * 14.5)
+          g.lineTo(mbx + Math.cos(ang + 0.22) * 8.5, mby + Math.sin(ang + 0.22) * 8.5)
+          g.closePath()
+          g.fill()
+        }
+
+        // ── 蓬松黑白蕾丝女仆短裙（y = -278 至 -206）──
+        // 底层洁白多层荷叶波浪裙衬
+        g.fillStyle = '#f2f9ff'
+        g.beginPath()
+        g.moveTo(-61, -210)
+        for (let i = 0; i < 12; i++) {
+          const sx = -61 + (122 * i) / 12
+          const ex = -61 + (122 * (i + 1)) / 12
+          g.quadraticCurveTo((sx + ex) * 0.5, -198, ex, -210)
+        }
+        g.lineTo(48, -230)
+        g.lineTo(-48, -230)
+        g.closePath()
+        g.fill()
+
+        // 黑色百褶女仆裙主身
+        const skirtGrad = g.createLinearGradient(-56, -278, 56, -208)
+        skirtGrad.addColorStop(0, '#111a2e')
+        skirtGrad.addColorStop(0.5, '#1e2c4a')
+        skirtGrad.addColorStop(1, '#0d1424')
+        g.fillStyle = skirtGrad
+        g.beginPath()
+        g.moveTo(-17, -278)
+        g.bezierCurveTo(-36, -264, -54, -238, -60, -210)
+        g.quadraticCurveTo(0, -200, 60, -210)
+        g.bezierCurveTo(54, -238, 36, -264, 17, -278)
+        g.closePath()
+        g.fill()
+        // 百褶高光线
+        g.strokeStyle = 'rgba(125, 211, 252, 0.22)'
+        g.lineWidth = 1.2
+        for (const px of [-36, -18, 0, 18, 36]) {
+          g.beginPath()
+          g.moveTo(px * 0.36, -274)
+          g.quadraticCurveTo(px * 0.85, -242, px, -208)
+          g.stroke()
+        }
+
+        // 正面洁白荷叶边围裙
+        const apronGrad = g.createLinearGradient(-32, -276, 32, -214)
+        apronGrad.addColorStop(0, '#e6f3ff')
+        apronGrad.addColorStop(0.5, '#ffffff')
+        apronGrad.addColorStop(1, '#d4ebff')
+        g.fillStyle = apronGrad
+        g.beginPath()
+        g.moveTo(-16, -276)
+        g.bezierCurveTo(-28, -256, -34, -232, -32, -214)
+        g.quadraticCurveTo(0, -205, 32, -214)
+        g.bezierCurveTo(34, -232, 28, -256, 16, -276)
+        g.closePath()
+        g.fill()
+        // 围裙白色波浪蕾丝底边
+        g.strokeStyle = '#ffffff'
+        g.lineWidth = 2.0
+        g.beginPath()
+        for (let i = 0; i < 8; i++) {
+          const sx = -32 + (64 * i) / 8
+          const ex = -32 + (64 * (i + 1)) / 8
+          g.moveTo(sx, -214)
+          g.quadraticCurveTo((sx + ex) * 0.5, -207, ex, -214)
+        }
+        g.stroke()
+
+        // ── 收腰黑色女仆上衣 + 双臂 + 灯笼短袖 ──
+        // 双臂肌肤
+        g.strokeStyle = '#fce5dc'
+        g.lineWidth = 8.5
+        g.lineCap = 'round'
+        // 左臂优雅轻提裙侧
+        g.beginPath()
+        g.moveTo(-24, -334)
+        g.quadraticCurveTo(-40, -304, -33, -270)
+        g.stroke()
+        // 右臂自然垂落牵链
+        g.beginPath()
+        g.moveTo(24, -334)
+        g.quadraticCurveTo(40, -298, 37, -256)
+        g.stroke()
+        // 白色蓬松袖口护腕
+        g.fillStyle = '#ffffff'
+        g.beginPath()
+        g.ellipse(-34, -278, 6.2, 3.2, 0.25, 0, Math.PI * 2)
+        g.ellipse(37, -264, 6.2, 3.2, -0.2, 0, Math.PI * 2)
+        g.fill()
+
+        // 黑色收腰胸衣
+        g.fillStyle = skirtGrad
+        g.beginPath()
+        g.moveTo(-21, -344)
+        g.bezierCurveTo(-24, -322, -20, -298, -16, -276)
+        g.lineTo(16, -276)
+        g.bezierCurveTo(20, -298, 24, -322, 21, -344)
+        g.quadraticCurveTo(0, -352, -21, -344)
+        g.closePath()
+        g.fill()
+
+        // 白色洁净胸襟 + 蕾丝领口
+        g.fillStyle = '#ffffff'
+        g.beginPath()
+        g.moveTo(-14, -344)
+        g.lineTo(-10, -276)
+        g.lineTo(10, -276)
+        g.lineTo(14, -344)
+        g.quadraticCurveTo(0, -334, -14, -344)
+        g.closePath()
+        g.fill()
+
+        // 两侧白色蓬松灯笼短袖
+        g.fillStyle = '#f4faff'
+        g.beginPath()
+        g.ellipse(-25, -335, 11, 13, 0.3, 0, Math.PI * 2)
+        g.ellipse(25, -335, 11, 13, -0.3, 0, Math.PI * 2)
+        g.fill()
+        // 白色束腰带
+        g.fillStyle = '#ffffff'
+        g.fillRect(-17, -281, 34, 6)
+        // 胸口标志性樱粉色蝴蝶结
+        g.fillStyle = '#f472b6'
+        g.beginPath()
+        g.ellipse(-5.5, -336, 6, 3.5, -0.25, 0, Math.PI * 2)
+        g.ellipse(5.5, -336, 6, 3.5, 0.25, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = '#fb7185'
+        g.beginPath()
+        g.arc(0, -336, 2.3, 0, Math.PI * 2)
+        g.fill()
+
+        // ── 脖颈、黑蕾丝颈带与头部 ──
+        g.fillStyle = '#fbe4db'
+        g.fillRect(-5.5, -365, 11, 22)
+        // 黑色蕾丝颈带 choker
+        g.fillStyle = '#141c2f'
+        g.fillRect(-6.5, -355, 13, 4.2)
+
+        // 后层水蓝短发（波波头内扣轮廓）
+        const hairBack = g.createLinearGradient(0, -446, 0, -352)
+        hairBack.addColorStop(0, '#7dd3fc')
+        hairBack.addColorStop(0.55, '#38bdf8')
+        hairBack.addColorStop(1, '#0284c7')
+        g.fillStyle = hairBack
+        g.beginPath()
+        g.moveTo(-29, -412)
+        g.bezierCurveTo(-36, -384, -33, -362, -20, -354)
+        g.lineTo(22, -354)
+        g.bezierCurveTo(35, -364, 37, -386, 30, -414)
+        g.bezierCurveTo(26, -442, -26, -442, -29, -412)
+        g.closePath()
+        g.fill()
+
+        // 精致瓜子脸
+        g.fillStyle = '#fff0ea'
+        g.beginPath()
+        g.moveTo(-20, -408)
+        g.bezierCurveTo(-21, -384, -15, -368, 0, -364)
+        g.bezierCurveTo(15, -368, 21, -384, 20, -408)
+        g.bezierCurveTo(18, -428, -18, -428, -20, -408)
+        g.closePath()
+        g.fill()
+
+        // 左眼（雷姆标志性水蓝大眼睛，右眼由斜刘海遮住）
+        g.fillStyle = '#ffffff'
+        g.beginPath()
+        g.ellipse(-8.5, -391, 5.2, 5.8, 0, 0, Math.PI * 2)
+        g.fill()
+        const eyeGrad = g.createLinearGradient(-8.5, -396, -8.5, -386)
+        eyeGrad.addColorStop(0, '#0369a1')
+        eyeGrad.addColorStop(0.55, '#38bdf8')
+        eyeGrad.addColorStop(1, '#bae6fd')
+        g.fillStyle = eyeGrad
+        g.beginPath()
+        g.ellipse(-8.5, -390.5, 4.1, 4.8, 0, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = '#0c2747'
+        g.beginPath()
+        g.ellipse(-8.5, -391, 1.8, 2.2, 0, 0, Math.PI * 2)
+        g.fill()
+        // 眼部双星高光
+        g.fillStyle = '#ffffff'
+        g.beginPath()
+        g.arc(-10.1, -393.2, 1.5, 0, Math.PI * 2)
+        g.arc(-6.8, -388.4, 0.85, 0, Math.PI * 2)
+        g.fill()
+        // 纤长上睫毛
+        g.strokeStyle = '#0f294a'
+        g.lineWidth = 1.9
+        g.beginPath()
+        g.moveTo(-14.2, -393.5)
+        g.quadraticCurveTo(-8.5, -398.2, -3.2, -393.5)
+        g.stroke()
+        // 淡淡樱粉腮红与温柔浅笑
+        g.fillStyle = 'rgba(244, 114, 182, 0.26)'
+        g.beginPath()
+        g.ellipse(-12, -382, 4.2, 2.0, 0, 0, Math.PI * 2)
+        g.ellipse(10, -382, 3.8, 1.8, 0, 0, Math.PI * 2)
+        g.fill()
+        g.strokeStyle = 'rgba(196, 108, 118, 0.78)'
+        g.lineWidth = 1.2
+        g.beginPath()
+        g.arc(0, -375.5, 3.2, 0.15 * Math.PI, 0.85 * Math.PI)
+        g.stroke()
+
+        // 前层水蓝短发 + 经典右侧斜刘海遮住右眼
+        const hairFront = g.createLinearGradient(-26, -446, 26, -356)
+        hairFront.addColorStop(0, '#bae6fd')
+        hairFront.addColorStop(0.42, '#56b8ff')
+        hairFront.addColorStop(1, '#0ea5e9')
+        g.fillStyle = hairFront
+        // 左侧耳边垂发
+        g.beginPath()
+        g.moveTo(-25, -424)
+        g.bezierCurveTo(-34, -400, -31, -372, -19, -356)
+        g.quadraticCurveTo(-22, -378, -17, -406)
+        g.closePath()
+        g.fill()
+        // 标志性斜刘海：从左额斜扫向右眼与右颊
+        g.beginPath()
+        g.moveTo(-23, -428)
+        g.bezierCurveTo(-6, -446, 24, -442, 31, -412)
+        g.bezierCurveTo(34, -386, 30, -366, 20, -355)
+        g.bezierCurveTo(21, -372, 16, -386, 4, -378)   // 斜刘海盖住右眼
+        g.bezierCurveTo(0, -390, -2, -400, -9, -404)
+        g.quadraticCurveTo(-16, -408, -23, -400)
+        g.closePath()
+        g.fill()
+        // 水蓝发丝天使环高光弧
+        g.strokeStyle = 'rgba(255, 255, 255, 0.58)'
+        g.lineWidth = 2.4
+        g.lineCap = 'round'
+        g.beginPath()
+        g.arc(0, -412, 21, -Math.PI * 0.78, -Math.PI * 0.24)
+        g.stroke()
+
+        // 头顶白色波浪蕾丝女仆发箍
+        g.strokeStyle = '#ffffff'
+        g.lineWidth = 4.2
+        g.beginPath()
+        g.arc(0, -406, 30, -Math.PI * 0.84, -Math.PI * 0.16)
+        g.stroke()
+        g.fillStyle = '#ffffff'
+        for (let s = 0; s < 9; s++) {
+          const ang = -Math.PI * 0.82 + (Math.PI * 0.64 * s) / 8
+          g.beginPath()
+          g.arc(Math.cos(ang) * 32.5, -406 + Math.sin(ang) * 32.5, 3.2, 0, Math.PI * 2)
+          g.fill()
+        }
+        // 标志性左侧粉红玫瑰发饰 + 粉色 X 发卡
+        g.fillStyle = '#f472b6'
+        g.beginPath()
+        g.arc(-23, -424, 5.2, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = '#fbcfe8'
+        g.beginPath()
+        g.arc(-23.6, -424.6, 2.2, 0, Math.PI * 2)
+        g.fill()
+        // 粉色 X 形发卡
+        g.strokeStyle = '#fb7185'
+        g.lineWidth = 2.0
+        g.beginPath()
+        g.moveTo(-25, -410)
+        g.lineTo(-17, -403)
+        g.moveTo(-17, -410)
+        g.lineTo(-25, -403)
+        g.stroke()
+
+        // 人物周边漂浮的微光冰晶星芒
+        const starPts = [[-64, -368, 7], [58, -396, 8], [-58, -144, 6], [66, -242, 6.5], [-46, -440, 5]]
+        for (const [sx, sy, sr] of starPts) {
+          g.fillStyle = sx < 0 ? 'rgba(186, 230, 253, 0.78)' : 'rgba(251, 207, 232, 0.76)'
+          g.beginPath()
+          g.moveTo(sx, sy - sr)
+          g.quadraticCurveTo(sx, sy, sx + sr, sy)
+          g.quadraticCurveTo(sx, sy, sx, sy + sr)
+          g.quadraticCurveTo(sx, sy, sx - sr, sy)
+          g.quadraticCurveTo(sx, sy, sx, sy - sr)
+          g.closePath()
+          g.fill()
+        }
+
+        g.restore()
       }
       g.restore()
     }
@@ -7537,6 +8126,10 @@ const PLUGIN_VERSION = '2.23.4'
         dark: ['203, 213, 225', '148, 163, 184', '100, 116, 139', '226, 232, 240', '180, 192, 206'],
         light: ['51, 65, 85', '71, 85, 105', '100, 116, 139', '30, 41, 59', '120, 132, 148'],
       },
+      rem: {
+        dark: ['125, 211, 252', '86, 184, 255', '244, 114, 182', '224, 242, 254', '186, 230, 253'],
+        light: ['2, 132, 199', '14, 165, 233', '219, 39, 119', '56, 189, 248', '244, 114, 182'],
+      },
     }
 
     // ── 热路径工具：每帧只解析一次的东西 ────────────────────────────────
@@ -8183,6 +8776,19 @@ const PLUGIN_VERSION = '2.23.4'
           drawGlowAt(g, getGlowSprite(rgb, f.r * 0.95), f.x, f.y, a * 0.55, base)
         }
       },
+      rem(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.colorIdx % pal.length]
+        if (f.k === 'crystal') {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1 + f.phase * 2.2))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, rgb, a * tw * 0.9, base)
+        } else if (f.k === 'orb') {
+          const tw = 0.55 + 0.45 * Math.sin(t * 1.4 + f.phase * 2)
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.35), f.x, f.y, a * tw * 0.72, base)
+        } else {
+          const flip = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.5 + f.phase * 2.1))
+          drawShapeAt(g, 'petal', f.x, f.y, f.r * 1.35, f.rot, flip, rgb, a * 0.86, base)
+        }
+      },
     }
 
     // ── 突发特效（雪崩 / 花瓣暴风 / 骤雨 …） ────────────────────────────────
@@ -8223,6 +8829,7 @@ const PLUGIN_VERSION = '2.23.4'
       catppuccin: { kind: 'spark', dir: -1, gain: 0.45, rgb: '203, 166, 247', shake: 0.08 },
       oled: { kind: 'spark', dir: -1, gain: 0.35, rgb: '56, 189, 248', shake: 0.05 },
       inkwash: { kind: 'mist', dir: 1, gain: 0.5, rgb: '148, 163, 184', shake: 0.08 },
+      rem: { kind: 'petal', dir: 1, gain: 0.82, rgb: '125, 211, 252', shake: 0.18 },
     }
 
     function createSurgeState() {
@@ -10402,6 +11009,7 @@ ${typoCss}
           }
           const tabs = [
             { id: '收藏', label: `⭐ 收藏${favs.length ? ` (${favs.length})` : ''}` },
+            { id: '二次元', label: '🎀 二次元' },
             { id: '护眼编程', label: '护眼编程' },
             { id: '四季', label: '四季' },
             { id: '节日', label: '东亚节日' },
