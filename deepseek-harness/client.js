@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.24.0'
+const PLUGIN_VERSION = '2.25.0'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -66,6 +66,13 @@ const PLUGIN_VERSION = '2.24.0'
       { id: 'inkwash', icon: '🏔️', name: '墨韵水墨', desc: '宣纸淡墨云气、三层水墨远山与竹枝朱印角饰', accent: '#94a3b8', group: '护眼编程' },
       // 二次元
       { id: 'rem', icon: '💙', name: '雷姆女仆', desc: '水蓝短发与大长腿女仆全身立绘、白丝蕾丝、冰晶花瓣与流星锤角饰', accent: '#56b8ff', group: '二次元' },
+      { id: 'ram', icon: '❤️', name: '拉姆女仆', desc: '樱粉短发与大长腿女仆立绘、白丝蕾丝、青风樱瓣与晚霞拱窗', accent: '#fb7185', group: '二次元' },
+      { id: 'remram', icon: '💖', name: '雷姆 & 拉姆', desc: '双子左右对称守望大长腿全身立绘、冰蓝樱粉双色花雨与双星角饰', accent: '#a78bfa', group: '二次元' },
+      { id: 'miku', icon: '💚', name: '初音未来', desc: '葱绿超长双马尾、过膝发光黑丝大长腿、赛博声波舞台与音符粒子', accent: '#2dd4bf', group: '二次元' },
+      { id: 'raiden', icon: '⚡', name: '雷电将军', desc: '紫发麻花辫、紫金和风过膝丝袜大长腿、雷光太刀与稻妻神樱鸟居', accent: '#a855f7', group: '二次元' },
+      { id: 'frieren', icon: '❄️', name: '芙莉莲', desc: '银白双马尾、镶金白法袍黑丝大长腿、赤红法杖与苍月草星夜花海', accent: '#93c5fd', group: '二次元' },
+      { id: 'nier2b', icon: '🖤', name: '2B · 尼尔', desc: '银发黑眼罩、哥特开叉裙黑丝长靴大长腿、悬浮白刀与月之泪废墟', accent: '#cbd5e1', group: '二次元' },
+      { id: 'elysia', icon: '🌸', name: '爱莉希雅', desc: '粉白长发精灵耳、水晶轻纱礼服白丝大长腿、水晶长弓与浪漫花瓣雨', accent: '#f472b6', group: '二次元' },
     ]
     const THEME_GROUPS = ['智能', '二次元', '护眼编程', '四季', '节日', '西方节日', '氛围']
     const DAY_MS = 24 * 3600 * 1000
@@ -506,6 +513,34 @@ const PLUGIN_VERSION = '2.24.0'
       rem: {
         dark:  { bgBase: '#0b1120', bgSurface: '#101a30', bgElevated: '#162442', bgHover: '#1d2f54', border: 'rgba(86,184,255,0.20)', borderStrong: 'rgba(125,211,252,0.38)', fg: '#eef6ff', fg2: '#9bc4e8', accent: '#56b8ff', accentHover: '#93d5ff', accentSoft: 0.19, glassSurface: 0.78, glassElevated: 0.84 },
         light: { bgBase: '#f0f7ff', bgSurface: '#e3f0fd', bgElevated: '#ffffff', bgHover: '#d3e7fb', border: 'rgba(2,132,199,0.16)', borderStrong: 'rgba(2,132,199,0.30)', fg: '#0f233a', fg2: '#466789', accent: '#0284c7', accentHover: '#0369a1', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
+      },
+      ram: {
+        dark:  { bgBase: '#1b0d15', bgSurface: '#26121d', bgElevated: '#331928', bgHover: '#422234', border: 'rgba(251,113,133,0.20)', borderStrong: 'rgba(253,164,175,0.38)', fg: '#fff1f5', fg2: '#e8a8b8', accent: '#fb7185', accentHover: '#fda4af', accentSoft: 0.19, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#fff1f5', bgSurface: '#ffe4ec', bgElevated: '#ffffff', bgHover: '#fecdd8', border: 'rgba(225,29,72,0.16)', borderStrong: 'rgba(225,29,72,0.30)', fg: '#3b0f1e', fg2: '#884359', accent: '#e11d48', accentHover: '#be123c', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
+      },
+      remram: {
+        dark:  { bgBase: '#121022', bgSurface: '#191730', bgElevated: '#232042', bgHover: '#2e2a54', border: 'rgba(167,139,250,0.22)', borderStrong: 'rgba(196,181,253,0.40)', fg: '#f4f2ff', fg2: '#b8b2e2', accent: '#a78bfa', accentHover: '#c4b5fd', accentSoft: 0.19, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#f5f3ff', bgSurface: '#ede9fe', bgElevated: '#ffffff', bgHover: '#ddd6fe', border: 'rgba(124,58,237,0.16)', borderStrong: 'rgba(124,58,237,0.30)', fg: '#1e163b', fg2: '#5c4f8a', accent: '#7c3aed', accentHover: '#6d28d9', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
+      },
+      miku: {
+        dark:  { bgBase: '#071418', bgSurface: '#0c1f24', bgElevated: '#122c33', bgHover: '#193b44', border: 'rgba(45,212,191,0.22)', borderStrong: 'rgba(94,234,212,0.40)', fg: '#ecfeff', fg2: '#8ad4cf', accent: '#2dd4bf', accentHover: '#5eead4', accentSoft: 0.19, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#ecfeff', bgSurface: '#dafaf7', bgElevated: '#ffffff', bgHover: '#c2f4ef', border: 'rgba(13,148,136,0.16)', borderStrong: 'rgba(13,148,136,0.30)', fg: '#0d2b2e', fg2: '#3c6e71', accent: '#0d9488', accentHover: '#0f766e', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
+      },
+      raiden: {
+        dark:  { bgBase: '#120a21', bgSurface: '#1b0f30', bgElevated: '#261742', bgHover: '#332056', border: 'rgba(168,85,247,0.22)', borderStrong: 'rgba(216,180,254,0.40)', fg: '#f8f2ff', fg2: '#c4a8e8', accent: '#a855f7', accentHover: '#c084fc', accentSoft: 0.20, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#faf5ff', bgSurface: '#f3e8ff', bgElevated: '#ffffff', bgHover: '#e9d5ff', border: 'rgba(147,51,234,0.16)', borderStrong: 'rgba(147,51,234,0.30)', fg: '#2b1245', fg2: '#6b4894', accent: '#9333ea', accentHover: '#7e22ce', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
+      },
+      frieren: {
+        dark:  { bgBase: '#0c1322', bgSurface: '#131d32', bgElevated: '#1b2844', bgHover: '#243558', border: 'rgba(147,197,253,0.20)', borderStrong: 'rgba(253,224,71,0.34)', fg: '#f1f5ff', fg2: '#a8bbd8', accent: '#93c5fd', accentHover: '#bfdbfe', accentSoft: 0.18, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#f4f8ff', bgSurface: '#e8f0fe', bgElevated: '#ffffff', bgHover: '#dbe7fc', border: 'rgba(37,99,235,0.15)', borderStrong: 'rgba(202,138,4,0.28)', fg: '#16233d', fg2: '#506488', accent: '#2563eb', accentHover: '#1d4ed8', accentSoft: 0.12, glassSurface: 0.82, glassElevated: 0.88 },
+      },
+      nier2b: {
+        dark:  { bgBase: '#0b0c0f', bgSurface: '#13151a', bgElevated: '#1c1f26', bgHover: '#272b34', border: 'rgba(203,213,225,0.16)', borderStrong: 'rgba(226,232,240,0.32)', fg: '#f1f5f9', fg2: '#94a3b8', accent: '#cbd5e1', accentHover: '#f8fafc', accentSoft: 0.15, glassSurface: 0.82, glassElevated: 0.86 },
+        light: { bgBase: '#f4f5f7', bgSurface: '#e8eaee', bgElevated: '#ffffff', bgHover: '#dce0e6', border: 'rgba(30,41,59,0.14)', borderStrong: 'rgba(30,41,59,0.28)', fg: '#111827', fg2: '#4b5563', accent: '#334155', accentHover: '#1e293b', accentSoft: 0.12, glassSurface: 0.84, glassElevated: 0.90 },
+      },
+      elysia: {
+        dark:  { bgBase: '#1c0f1b', bgSurface: '#271526', bgElevated: '#351e34', bgHover: '#452844', border: 'rgba(244,114,182,0.22)', borderStrong: 'rgba(249,168,212,0.40)', fg: '#fff2fa', fg2: '#e6b2d2', accent: '#f472b6', accentHover: '#f9a8d4', accentSoft: 0.20, glassSurface: 0.78, glassElevated: 0.84 },
+        light: { bgBase: '#fff4fb', bgSurface: '#fce7f5', bgElevated: '#ffffff', bgHover: '#fad2ec', border: 'rgba(219,39,119,0.15)', borderStrong: 'rgba(219,39,119,0.28)', fg: '#3b122b', fg2: '#85466d', accent: '#db2777', accentHover: '#be185d', accentSoft: 0.13, glassSurface: 0.80, glassElevated: 0.88 },
       },
     }
 
@@ -1314,6 +1349,13 @@ const PLUGIN_VERSION = '2.24.0'
         oled: { mist: dark ? '56, 189, 248' : '2, 132, 199', rim: dark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(2, 132, 199, 0.18)' },
         inkwash: { mist: dark ? '148, 163, 184' : '100, 116, 139', rim: dark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(71, 85, 105, 0.20)' },
         rem: { mist: dark ? '86, 184, 255' : '14, 165, 233', rim: dark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(2, 132, 199, 0.28)' },
+        ram: { mist: dark ? '251, 113, 133' : '225, 29, 72', rim: dark ? 'rgba(253, 164, 175, 0.34)' : 'rgba(225, 29, 72, 0.28)' },
+        remram: { mist: dark ? '167, 139, 250' : '124, 58, 237', rim: dark ? 'rgba(196, 181, 253, 0.34)' : 'rgba(124, 58, 237, 0.28)' },
+        miku: { mist: dark ? '45, 212, 191' : '13, 148, 136', rim: dark ? 'rgba(94, 234, 212, 0.36)' : 'rgba(13, 148, 136, 0.28)' },
+        raiden: { mist: dark ? '168, 85, 247' : '147, 51, 234', rim: dark ? 'rgba(216, 180, 254, 0.36)' : 'rgba(147, 51, 234, 0.28)' },
+        frieren: { mist: dark ? '147, 197, 253' : '37, 99, 235', rim: dark ? 'rgba(253, 224, 71, 0.30)' : 'rgba(37, 99, 235, 0.24)' },
+        nier2b: { mist: dark ? '203, 213, 225' : '71, 85, 105', rim: dark ? 'rgba(226, 232, 240, 0.26)' : 'rgba(51, 65, 85, 0.22)' },
+        elysia: { mist: dark ? '244, 114, 182' : '219, 39, 119', rim: dark ? 'rgba(249, 168, 212, 0.36)' : 'rgba(219, 39, 119, 0.28)' },
       }
       const pal = palettes[themeId] || palettes.winter
 
@@ -2786,6 +2828,139 @@ const PLUGIN_VERSION = '2.24.0'
         ctx.beginPath()
         ctx.arc(lx + 19, ly - 1, 1.6, 0, Math.PI * 2)
         ctx.fill()
+      } else if (themeId === 'ram') {
+        // 拉姆女仆：右上青翠风魔法旋涡，左下白蕾丝发箍 + 水蓝玫瑰与 X 发卡
+        const pink = dark ? 'rgba(251, 113, 133, 0.65)' : 'rgba(225, 29, 72, 0.54)'
+        const blue = dark ? 'rgba(125, 211, 252, 0.70)' : 'rgba(2, 132, 199, 0.58)'
+        const wind = dark ? 'rgba(110, 231, 183, 0.58)' : 'rgba(16, 185, 129, 0.50)'
+        ctx.strokeStyle = wind
+        ctx.lineWidth = 1.4
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.arc(width - 17, padTop + 16, 8, 0.3, Math.PI * 1.55)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(width - 17, padTop + 16, 4.2, -0.5, Math.PI * 1.1)
+        ctx.stroke()
+        const lx = 13, ly = padTop + height - 11
+        ctx.fillStyle = blue
+        ctx.beginPath()
+        ctx.arc(lx + 2, ly - 2, 2.8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = blue
+        ctx.lineWidth = 1.35
+        ctx.beginPath()
+        ctx.moveTo(lx + 8, ly - 5); ctx.lineTo(lx + 14, ly + 1)
+        ctx.moveTo(lx + 14, ly - 5); ctx.lineTo(lx + 8, ly + 1)
+        ctx.stroke()
+        ctx.fillStyle = pink
+        ctx.beginPath()
+        ctx.arc(lx + 19, ly - 1, 1.7, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (themeId === 'remram') {
+        // 雷姆 & 拉姆双子：右上冰蓝×樱粉双星，左下双色蝴蝶结
+        const blue = dark ? 'rgba(125, 211, 252, 0.72)' : 'rgba(2, 132, 199, 0.62)'
+        const pink = dark ? 'rgba(251, 113, 133, 0.72)' : 'rgba(225, 29, 72, 0.62)'
+        for (const [sx, sy, sr, col] of [[width - 14, padTop + 13, 5.5, blue], [width - 25, padTop + 21, 4.6, pink]]) {
+          ctx.fillStyle = col
+          ctx.beginPath()
+          ctx.moveTo(sx, sy - sr); ctx.quadraticCurveTo(sx, sy, sx + sr, sy)
+          ctx.quadraticCurveTo(sx, sy, sx, sy + sr); ctx.quadraticCurveTo(sx, sy, sx - sr, sy)
+          ctx.quadraticCurveTo(sx, sy, sx, sy - sr); ctx.fill()
+        }
+        const lx = 15, ly = padTop + height - 12
+        ctx.fillStyle = pink
+        ctx.beginPath(); ctx.ellipse(lx - 4, ly, 4.5, 2.5, -0.3, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = blue
+        ctx.beginPath(); ctx.ellipse(lx + 4, ly, 4.5, 2.5, 0.3, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath(); ctx.arc(lx, ly, 1.8, 0, Math.PI * 2); ctx.fill()
+      } else if (themeId === 'miku') {
+        // 初音未来：右上葱绿八分音符与声波条，左下 01 荧光方块与红黑发圈
+        const teal = dark ? 'rgba(45, 212, 191, 0.72)' : 'rgba(13, 148, 136, 0.62)'
+        const magenta = dark ? 'rgba(244, 63, 94, 0.68)' : 'rgba(225, 29, 72, 0.56)'
+        ctx.fillStyle = teal
+        ctx.strokeStyle = teal
+        ctx.lineWidth = 1.5
+        ctx.beginPath(); ctx.ellipse(width - 20, padTop + 22, 3.2, 2.3, -0.35, 0, Math.PI * 2); ctx.fill()
+        ctx.beginPath(); ctx.moveTo(width - 17.4, padTop + 21); ctx.lineTo(width - 17.4, padTop + 9); ctx.lineTo(width - 10, padTop + 12); ctx.stroke()
+        // 左下红黑发圈方块 + 迷你声波
+        ctx.strokeStyle = magenta
+        ctx.lineWidth = 1.4
+        ctx.strokeRect(10, padTop + height - 18, 8, 8)
+        ctx.fillStyle = teal
+        for (let b = 0; b < 4; b++) {
+          const bh = [4, 8, 6, 3][b]
+          ctx.fillRect(22 + b * 3.5, padTop + height - 10 - bh, 2, bh)
+        }
+      } else if (themeId === 'raiden') {
+        // 雷电将军：右上诸愿百眼之轮迷你雷环，左下紫色闪电弧
+        const purp = dark ? 'rgba(192, 132, 252, 0.72)' : 'rgba(147, 51, 234, 0.60)'
+        const gold = dark ? 'rgba(250, 204, 21, 0.56)' : 'rgba(180, 130, 16, 0.50)'
+        ctx.strokeStyle = purp
+        ctx.lineWidth = 1.4
+        ctx.beginPath(); ctx.arc(width - 17, padTop + 16, 7.5, 0, Math.PI * 2); ctx.stroke()
+        ctx.fillStyle = gold
+        for (let k = 0; k < 3; k++) {
+          const ang = k * (Math.PI * 2 / 3) - Math.PI / 2
+          ctx.beginPath(); ctx.arc(width - 17 + Math.cos(ang) * 7.5, padTop + 16 + Math.sin(ang) * 7.5, 1.5, 0, Math.PI * 2); ctx.fill()
+        }
+        ctx.strokeStyle = purp
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.moveTo(11, padTop + height - 8)
+        ctx.lineTo(17, padTop + height - 15)
+        ctx.lineTo(15, padTop + height - 15)
+        ctx.lineTo(22, padTop + height - 22)
+        ctx.stroke()
+      } else if (themeId === 'frieren') {
+        // 芙莉莲：右上赤红宝石法杖端，左下荧光蓝白苍月草花
+        const gold = dark ? 'rgba(253, 224, 71, 0.65)' : 'rgba(180, 130, 16, 0.55)'
+        const ruby = dark ? 'rgba(248, 113, 113, 0.76)' : 'rgba(220, 38, 38, 0.66)'
+        const blue = dark ? 'rgba(147, 197, 253, 0.72)' : 'rgba(37, 99, 235, 0.60)'
+        ctx.strokeStyle = gold
+        ctx.lineWidth = 1.4
+        ctx.beginPath(); ctx.arc(width - 16, padTop + 14, 6.2, -Math.PI * 0.2, Math.PI * 1.25); ctx.stroke()
+        ctx.fillStyle = ruby
+        ctx.beginPath(); ctx.arc(width - 16, padTop + 14, 2.7, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = blue
+        for (let p = 0; p < 5; p++) {
+          const ang = p * (Math.PI * 2 / 5)
+          ctx.beginPath()
+          ctx.ellipse(16 + Math.cos(ang) * 3.8, padTop + height - 13 + Math.sin(ang) * 3.8, 2.8, 1.4, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      } else if (themeId === 'nier2b') {
+        // 2B：右上纯白契约斜剑锋，左下月之泪极简六瓣白花
+        const silver = dark ? 'rgba(226, 232, 240, 0.62)' : 'rgba(51, 65, 85, 0.56)'
+        ctx.strokeStyle = silver
+        ctx.lineWidth = 1.4
+        ctx.beginPath(); ctx.moveTo(width - 26, padTop + 25); ctx.lineTo(width - 9, padTop + 8); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(width - 24, padTop + 19); ctx.lineTo(width - 19, padTop + 24); ctx.stroke()
+        ctx.fillStyle = silver
+        for (let p = 0; p < 6; p++) {
+          const ang = p * (Math.PI / 3)
+          ctx.beginPath()
+          ctx.ellipse(16 + Math.cos(ang) * 3.5, padTop + height - 13 + Math.sin(ang) * 3.5, 2.6, 1.1, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      } else if (themeId === 'elysia') {
+        // 爱莉希雅：右上粉晶菱钻，左下水晶花瓣弧
+        const pink = dark ? 'rgba(249, 168, 212, 0.76)' : 'rgba(219, 39, 119, 0.62)'
+        const ice = dark ? 'rgba(240, 249, 255, 0.68)' : 'rgba(244, 114, 182, 0.45)'
+        const mx = width - 16, my = padTop + 15
+        ctx.fillStyle = pink
+        ctx.beginPath(); ctx.moveTo(mx, my - 7); ctx.lineTo(mx + 5, my); ctx.lineTo(mx, my + 7); ctx.lineTo(mx - 5, my); ctx.closePath(); ctx.fill()
+        ctx.strokeStyle = ice
+        ctx.lineWidth = 1.1
+        ctx.stroke()
+        ctx.fillStyle = pink
+        for (let p = 0; p < 4; p++) {
+          const ang = p * (Math.PI / 2) + 0.4
+          ctx.beginPath()
+          ctx.ellipse(16 + Math.cos(ang) * 3.6, padTop + height - 13 + Math.sin(ang) * 3.6, 3.0, 1.5, ang, 0, Math.PI * 2)
+          ctx.fill()
+        }
       }
 
       ctx.restore()
@@ -3700,6 +3875,53 @@ const PLUGIN_VERSION = '2.24.0'
         base.vx = base.k === 'petal' ? (6 + Math.random() * 10) : ((Math.random() - 0.5) * 6)
         base.swayAmp = base.k === 'petal' ? (10 + Math.random() * 12) : (4 + Math.random() * 5)
         base.alpha = base.k === 'orb' ? (0.18 + Math.random() * 0.18) : (0.28 + Math.random() * 0.24)
+      } else if (themeId === 'ram' || themeId === 'remram') {
+        base.k = i % 5 === 0 ? 'crystal' : i % 3 === 0 ? 'orb' : 'petal'
+        base.r = base.k === 'petal' ? (2.6 + Math.random() * 2.2) : base.k === 'crystal' ? (2.4 + Math.random() * 2.0) : (1.4 + Math.random() * 1.4)
+        base.vy = base.k === 'orb' ? -(4 + Math.random() * 7) : (11 + Math.random() * 12)
+        base.vx = base.k === 'petal' ? (themeId === 'ram' ? -(7 + Math.random() * 11) : (Math.random() - 0.5) * 14) : ((Math.random() - 0.5) * 6)
+        base.swayAmp = base.k === 'petal' ? (10 + Math.random() * 12) : (4 + Math.random() * 5)
+        base.alpha = base.k === 'orb' ? (0.18 + Math.random() * 0.18) : (0.28 + Math.random() * 0.24)
+      } else if (themeId === 'miku') {
+        // 初音未来：上升霓虹音符光尘 + 赛博星芒
+        base.k = i % 4 === 0 ? 'note' : i % 3 === 0 ? 'spark' : 'orb'
+        base.r = base.k === 'note' ? (2.8 + Math.random() * 1.8) : (1.5 + Math.random() * 1.8)
+        base.vy = -(9 + Math.random() * 13)
+        base.vx = (Math.random() - 0.5) * 8
+        base.swayAmp = 6 + Math.random() * 8
+        base.alpha = 0.26 + Math.random() * 0.26
+      } else if (themeId === 'raiden') {
+        // 雷电将军：稻妻雷樱落瓣 + 淡紫电光微尘
+        base.k = i % 5 === 0 ? 'spark' : i % 3 === 0 ? 'orb' : 'petal'
+        base.r = base.k === 'petal' ? (2.8 + Math.random() * 2.2) : (1.6 + Math.random() * 1.8)
+        base.vy = base.k === 'orb' ? -(5 + Math.random() * 8) : (12 + Math.random() * 13)
+        base.vx = base.k === 'petal' ? -(8 + Math.random() * 11) : ((Math.random() - 0.5) * 6)
+        base.swayAmp = 10 + Math.random() * 10
+        base.alpha = 0.26 + Math.random() * 0.26
+      } else if (themeId === 'frieren') {
+        // 芙莉莲：苍月草荧光花瓣缓缓上升 + 金白魔法星尘
+        base.k = i % 4 === 0 ? 'spark' : i % 2 === 0 ? 'petal' : 'orb'
+        base.r = base.k === 'petal' ? (2.4 + Math.random() * 2.0) : (1.4 + Math.random() * 1.6)
+        base.vy = base.k === 'petal' ? -(6 + Math.random() * 9) : -(3 + Math.random() * 6)
+        base.vx = (Math.random() - 0.5) * 6
+        base.swayAmp = 8 + Math.random() * 9
+        base.alpha = 0.24 + Math.random() * 0.24
+      } else if (themeId === 'nier2b') {
+        // 2B：极简缓慢飘落的白羽花瓣与废墟银尘
+        base.k = i % 4 === 0 ? 'petal' : 'dust'
+        base.r = base.k === 'petal' ? (2.6 + Math.random() * 2.0) : (1.0 + Math.random() * 1.2)
+        base.vy = 6 + Math.random() * 9
+        base.vx = 3 + Math.random() * 6
+        base.swayAmp = 6 + Math.random() * 8
+        base.alpha = base.k === 'petal' ? (0.24 + Math.random() * 0.20) : (0.14 + Math.random() * 0.14)
+      } else if (themeId === 'elysia') {
+        // 爱莉希雅：浪漫粉白花瓣雨 + 闪烁水晶碎光
+        base.k = i % 4 === 0 ? 'crystal' : i % 3 === 0 ? 'orb' : 'petal'
+        base.r = base.k === 'petal' ? (2.8 + Math.random() * 2.4) : (1.8 + Math.random() * 1.8)
+        base.vy = base.k === 'orb' ? -(5 + Math.random() * 7) : (10 + Math.random() * 11)
+        base.vx = base.k === 'petal' ? (7 + Math.random() * 10) : ((Math.random() - 0.5) * 6)
+        base.swayAmp = 11 + Math.random() * 12
+        base.alpha = 0.28 + Math.random() * 0.24
       }
       return base
     }
@@ -4883,6 +5105,13 @@ const PLUGIN_VERSION = '2.24.0'
       oled: { top: '56, 189, 248', topA: 0.045, bot: '14, 165, 233', botA: 0.035, bokeh: ['56, 189, 248', '125, 211, 252'], bokehA: 0.025, bokehN: 3, moon: 0, clouds: 0, rays: 0, fire: 0, bolt: 0 },
       inkwash: { top: '148, 163, 184', topA: 0.085, bot: '100, 116, 139', botA: 0.075, bokeh: ['203, 213, 225', '148, 163, 184'], bokehA: 0.038, bokehN: 4, moon: 0, clouds: 0.45, rays: 0, fire: 0, bolt: 0 },
       rem: { top: '86, 184, 255', topA: 0.15, bot: '30, 58, 122', botA: 0.13, bokeh: ['125, 211, 252', '244, 114, 182', '224, 242, 254'], bokehA: 0.068, bokehN: 8, moon: 0.72, clouds: 0.28, rays: 0, fire: 0, bolt: 0 },
+      ram: { top: '251, 113, 133', topA: 0.15, bot: '96, 26, 54', botA: 0.13, bokeh: ['253, 164, 175', '110, 231, 183', '255, 228, 236'], bokehA: 0.068, bokehN: 8, moon: 0.65, clouds: 0.30, rays: 0, fire: 0, bolt: 0 },
+      remram: { top: '167, 139, 250', topA: 0.15, bot: '48, 36, 108', botA: 0.13, bokeh: ['125, 211, 252', '251, 113, 133', '196, 181, 253'], bokehA: 0.072, bokehN: 9, moon: 0.75, clouds: 0.26, rays: 0, fire: 0, bolt: 0 },
+      miku: { top: '45, 212, 191', topA: 0.15, bot: '14, 68, 86', botA: 0.14, bokeh: ['45, 212, 191', '94, 234, 212', '244, 63, 94'], bokehA: 0.070, bokehN: 8, moon: 0, clouds: 0.15, rays: 0.5, fire: 0, bolt: 0 },
+      raiden: { top: '168, 85, 247', topA: 0.16, bot: '56, 20, 96', botA: 0.14, bokeh: ['192, 132, 252', '244, 114, 182', '250, 204, 21'], bokehA: 0.068, bokehN: 8, moon: 0.70, clouds: 0.45, rays: 0, fire: 0, bolt: 0.65 },
+      frieren: { top: '147, 197, 253', topA: 0.14, bot: '24, 48, 96', botA: 0.13, bokeh: ['147, 197, 253', '253, 224, 71', '224, 242, 254'], bokehA: 0.066, bokehN: 8, moon: 0.80, clouds: 0.22, rays: 0, fire: 0, bolt: 0 },
+      nier2b: { top: '203, 213, 225', topA: 0.09, bot: '30, 36, 48', botA: 0.10, bokeh: ['226, 232, 240', '148, 163, 184'], bokehA: 0.042, bokehN: 5, moon: 0.68, clouds: 0.35, rays: 0, fire: 0, bolt: 0 },
+      elysia: { top: '244, 114, 182', topA: 0.16, bot: '92, 32, 82', botA: 0.13, bokeh: ['249, 168, 212', '224, 242, 254', '192, 132, 252'], bokehA: 0.075, bokehN: 9, moon: 0.55, clouds: 0.25, rays: 0.4, fire: 0, bolt: 0 },
     }
 
     // 烟花配色：新春暖金红、跨年金蓝紫、独立日红白蓝、狂欢节金紫绿
@@ -7422,6 +7651,593 @@ const PLUGIN_VERSION = '2.24.0'
         }
 
         g.restore()
+      } else if (themeId === 'ram' || themeId === 'remram') {
+        // 拉姆女仆 & 雷姆拉姆双子同框：复用九头身大长腿女仆结构，镜像对称 + 专属发色/发饰/风刃或流星锤
+        const drawMaidTwin = (cxPos, scaleH, opts) => {
+          const u = scaleH / 460
+          const by = h * 0.992
+          const figA = dark ? 0.60 * a : 0.46 * a
+          const halo = g.createRadialGradient(cxPos, by - scaleH * 0.56, scaleH * 0.04, cxPos, by - scaleH * 0.52, scaleH * 0.54)
+          halo.addColorStop(0, dark ? `rgba(${opts.haloRgb}, ${0.21 * a})` : `rgba(${opts.haloRgb}, ${0.13 * a})`)
+          halo.addColorStop(1, `rgba(${opts.haloRgb}, 0)`)
+          g.fillStyle = halo
+          g.fillRect(cxPos - scaleH * 0.58, by - scaleH * 1.06, scaleH * 1.16, scaleH * 1.10)
+
+          g.save()
+          g.translate(cxPos, by)
+          g.scale(opts.mirror ? -u : u, u)
+          g.globalAlpha = clamp01(figA)
+
+          // 脚底柔影
+          g.fillStyle = dark ? 'rgba(10, 8, 22, 0.52)' : 'rgba(30, 20, 50, 0.18)'
+          g.beginPath(); g.ellipse(4, -1, 56, 7.5, 0, 0, Math.PI * 2); g.fill()
+
+          // 背后大白蝴蝶结双飘带
+          const ribG = g.createLinearGradient(-46, -260, 58, -150)
+          ribG.addColorStop(0, '#fff7fa'); ribG.addColorStop(1, opts.ribEnd)
+          g.fillStyle = ribG
+          g.beginPath(); g.moveTo(-18, -266); g.bezierCurveTo(-56, -250, -68, -212, -52, -162); g.lineTo(-34, -172); g.bezierCurveTo(-44, -208, -36, -238, -10, -254); g.closePath(); g.fill()
+          g.beginPath(); g.moveTo(18, -264); g.bezierCurveTo(60, -242, 74, -198, 58, -148); g.lineTo(40, -158); g.bezierCurveTo(50, -196, 40, -230, 12, -250); g.closePath(); g.fill()
+
+          // 九头身修长大长腿
+          const trL = () => {
+            g.beginPath()
+            g.moveTo(-28, -216); g.bezierCurveTo(-31, -182, -26, -146, -22, -114)
+            g.bezierCurveTo(-24, -84, -22, -46, -17, -14); g.lineTo(-9, -14)
+            g.bezierCurveTo(-9, -46, -8, -82, -10, -114); g.bezierCurveTo(-5, -148, -3, -184, -3, -216); g.closePath()
+          }
+          const trR = () => {
+            g.beginPath()
+            g.moveTo(2, -216); g.bezierCurveTo(3, -182, 4, -146, 3, -116)
+            g.bezierCurveTo(5, -84, 10, -48, 16, -16); g.lineTo(24, -16)
+            g.bezierCurveTo(24, -48, 22, -84, 17, -118); g.bezierCurveTo(22, -150, 26, -184, 24, -216); g.closePath()
+          }
+          const skG = g.createLinearGradient(-32, -216, 28, -150)
+          skG.addColorStop(0, '#f7d8ce'); skG.addColorStop(0.45, '#ffece5'); skG.addColorStop(1, '#f0c7bc')
+          g.fillStyle = skG; trL(); g.fill(); trR(); g.fill()
+          g.fillStyle = 'rgba(130, 92, 118, 0.22)'; g.fillRect(-30, -218, 56, 13)
+
+          // 白色过膝长筒袜
+          for (const [trFn, hlX] of [[trL, -16], [trR, 13]]) {
+            g.save(); trFn(); g.clip()
+            const sG = g.createLinearGradient(hlX - 14, -170, hlX + 14, -16)
+            sG.addColorStop(0, opts.sockShade); sG.addColorStop(0.4, '#fbfdff'); sG.addColorStop(0.65, '#ffffff'); sG.addColorStop(1, opts.sockShade)
+            g.fillStyle = sG; g.fillRect(-40, -168, 84, 160)
+            g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 3.2
+            g.beginPath(); g.moveTo(hlX, -164); g.quadraticCurveTo(hlX + 1.5, -96, hlX + 1, -20); g.stroke()
+            g.restore()
+          }
+          // 袜口白蕾丝 + 丝带滚边 + 蝴蝶结
+          for (const [x1, x2, side] of [[-28.5, -3.5, -1], [3.5, 24.5, 1]]) {
+            g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.beginPath()
+            for (let s = 0; s < 5; s++) {
+              const sx = x1 + ((x2 - x1) * s) / 5, ex = x1 + ((x2 - x1) * (s + 1)) / 5
+              g.moveTo(sx, -168); g.quadraticCurveTo((sx + ex) * 0.5, -171.6, ex, -168)
+            }
+            g.stroke()
+            g.strokeStyle = opts.trim; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x1, -166.6); g.lineTo(x2, -166.6); g.stroke()
+            const bx = side < 0 ? x1 + 1.5 : x2 - 1.5
+            g.fillStyle = opts.bow; g.beginPath()
+            g.ellipse(bx - 2.6, -167, 2.8, 1.5, -0.3, 0, Math.PI * 2); g.ellipse(bx + 2.6, -167, 2.8, 1.5, 0.3, 0, Math.PI * 2); g.fill()
+          }
+          // 玛丽珍女仆鞋
+          g.fillStyle = '#141826'
+          g.beginPath(); g.moveTo(-18, -15); g.lineTo(-9, -15); g.quadraticCurveTo(-7, -6, -9, -1); g.lineTo(-26, -1); g.quadraticCurveTo(-29, -5, -23, -10); g.closePath(); g.fill()
+          g.beginPath(); g.moveTo(15, -16); g.lineTo(24, -16); g.quadraticCurveTo(30, -8, 33, -2); g.quadraticCurveTo(28, 0, 17, -2); g.quadraticCurveTo(14, -8, 15, -16); g.closePath(); g.fill()
+          g.strokeStyle = '#f1f5f9'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-19, -11); g.lineTo(-9, -11); g.moveTo(15.5, -12); g.lineTo(25.5, -10.5); g.stroke()
+
+          // 专属手持道具：拉姆青翠风魔法旋涡 / 雷姆流星锤链条
+          if (opts.prop === 'wind') {
+            g.strokeStyle = 'rgba(110, 231, 183, 0.78)'; g.lineWidth = 2.2; g.lineCap = 'round'
+            g.beginPath(); g.arc(46, -240, 24, 0.2, Math.PI * 1.45); g.stroke()
+            g.strokeStyle = 'rgba(167, 243, 208, 0.62)'; g.lineWidth = 1.5
+            g.beginPath(); g.arc(46, -240, 14, -0.6, Math.PI * 1.15); g.stroke()
+          } else {
+            g.strokeStyle = 'rgba(203, 224, 246, 0.72)'; g.lineWidth = 1.3
+            for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(38 + k * 2.1, -252 + k * 14.5, 2.2, 3.6, 0.25, 0, Math.PI * 2); g.stroke() }
+            g.fillStyle = '#94a3b8'; g.beginPath(); g.arc(59, -114, 8.5, 0, Math.PI * 2); g.fill()
+          }
+
+          // 蓬松黑白蕾丝女仆短裙
+          g.fillStyle = '#f8fbff'; g.beginPath(); g.moveTo(-61, -210)
+          for (let i = 0; i < 12; i++) { const sx = -61 + (122 * i) / 12, ex = -61 + (122 * (i + 1)) / 12; g.quadraticCurveTo((sx + ex) * 0.5, -198, ex, -210) }
+          g.lineTo(48, -230); g.lineTo(-48, -230); g.closePath(); g.fill()
+          const sGrad = g.createLinearGradient(-56, -278, 56, -208)
+          sGrad.addColorStop(0, '#141320'); sGrad.addColorStop(0.5, '#251e34'); sGrad.addColorStop(1, '#100e1a')
+          g.fillStyle = sGrad
+          g.beginPath(); g.moveTo(-17, -278); g.bezierCurveTo(-36, -264, -54, -238, -60, -210); g.quadraticCurveTo(0, -200, 60, -210); g.bezierCurveTo(54, -238, 36, -264, 17, -278); g.closePath(); g.fill()
+          g.fillStyle = '#ffffff'
+          g.beginPath(); g.moveTo(-16, -276); g.bezierCurveTo(-28, -256, -34, -232, -32, -214); g.quadraticCurveTo(0, -205, 32, -214); g.bezierCurveTo(34, -232, 28, -256, 16, -276); g.closePath(); g.fill()
+
+          // 双臂 + 上衣 + 灯笼袖
+          g.strokeStyle = '#fce5dc'; g.lineWidth = 8.5; g.lineCap = 'round'
+          g.beginPath(); g.moveTo(-24, -334); g.quadraticCurveTo(-40, -304, -33, -270); g.stroke()
+          g.beginPath(); g.moveTo(24, -334); g.quadraticCurveTo(40, -298, 37, -256); g.stroke()
+          g.fillStyle = sGrad
+          g.beginPath(); g.moveTo(-21, -344); g.bezierCurveTo(-24, -322, -20, -298, -16, -276); g.lineTo(16, -276); g.bezierCurveTo(20, -298, 24, -322, 21, -344); g.quadraticCurveTo(0, -352, -21, -344); g.closePath(); g.fill()
+          g.fillStyle = '#ffffff'
+          g.beginPath(); g.moveTo(-14, -344); g.lineTo(-10, -276); g.lineTo(10, -276); g.lineTo(14, -344); g.quadraticCurveTo(0, -334, -14, -344); g.closePath(); g.fill()
+          g.beginPath(); g.ellipse(-25, -335, 11, 13, 0.3, 0, Math.PI * 2); g.ellipse(25, -335, 11, 13, -0.3, 0, Math.PI * 2); g.fill()
+          g.fillRect(-17, -281, 34, 6)
+          g.fillStyle = opts.bow
+          g.beginPath(); g.ellipse(-5.5, -336, 6, 3.5, -0.25, 0, Math.PI * 2); g.ellipse(5.5, -336, 6, 3.5, 0.25, 0, Math.PI * 2); g.fill()
+
+          // 脖颈、脸、眼睛、发色与发饰
+          g.fillStyle = '#fbe4db'; g.fillRect(-5.5, -365, 11, 22)
+          g.fillStyle = '#141826'; g.fillRect(-6.5, -355, 13, 4.2)
+          const hBack = g.createLinearGradient(0, -446, 0, -352)
+          hBack.addColorStop(0, opts.hair0); hBack.addColorStop(0.55, opts.hair1); hBack.addColorStop(1, opts.hair2)
+          g.fillStyle = hBack
+          g.beginPath(); g.moveTo(-29, -412); g.bezierCurveTo(-36, -384, -33, -362, -20, -354); g.lineTo(22, -354); g.bezierCurveTo(35, -364, 37, -386, 30, -414); g.bezierCurveTo(26, -442, -26, -442, -29, -412); g.closePath(); g.fill()
+          g.fillStyle = '#fff0ea'
+          g.beginPath(); g.moveTo(-20, -408); g.bezierCurveTo(-21, -384, -15, -368, 0, -364); g.bezierCurveTo(15, -368, 21, -384, 20, -408); g.bezierCurveTo(18, -428, -18, -428, -20, -408); g.closePath(); g.fill()
+          // 露出的一侧大眼
+          g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(-8.5, -391, 5.2, 5.8, 0, 0, Math.PI * 2); g.fill()
+          const eG = g.createLinearGradient(-8.5, -396, -8.5, -386)
+          eG.addColorStop(0, opts.eye0); eG.addColorStop(0.55, opts.eye1); eG.addColorStop(1, opts.eye2)
+          g.fillStyle = eG; g.beginPath(); g.ellipse(-8.5, -390.5, 4.1, 4.8, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#1b1128'; g.beginPath(); g.ellipse(-8.5, -391, 1.8, 2.2, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-10.1, -393.2, 1.5, 0, Math.PI * 2); g.arc(-6.8, -388.4, 0.85, 0, Math.PI * 2); g.fill()
+          g.strokeStyle = '#241432'; g.lineWidth = 1.9; g.beginPath(); g.moveTo(-14.2, -393.5); g.quadraticCurveTo(-8.5, -398.2, -3.2, -393.5); g.stroke()
+          g.fillStyle = 'rgba(244, 114, 182, 0.24)'; g.beginPath(); g.ellipse(-12, -382, 4.2, 2.0, 0, 0, Math.PI * 2); g.fill()
+          g.strokeStyle = 'rgba(196, 108, 118, 0.78)'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, -375.5, 3.0, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke()
+
+          // 前发与经典斜刘海
+          const hFront = g.createLinearGradient(-26, -446, 26, -356)
+          hFront.addColorStop(0, opts.hair0); hFront.addColorStop(0.45, opts.hair1); hFront.addColorStop(1, opts.hair2)
+          g.fillStyle = hFront
+          g.beginPath(); g.moveTo(-25, -424); g.bezierCurveTo(-34, -400, -31, -372, -19, -356); g.quadraticCurveTo(-22, -378, -17, -406); g.closePath(); g.fill()
+          g.beginPath(); g.moveTo(-23, -428); g.bezierCurveTo(-6, -446, 24, -442, 31, -412); g.bezierCurveTo(34, -386, 30, -366, 20, -355); g.bezierCurveTo(21, -372, 16, -386, 4, -378); g.bezierCurveTo(0, -390, -2, -400, -9, -404); g.quadraticCurveTo(-16, -408, -23, -400); g.closePath(); g.fill()
+          g.strokeStyle = 'rgba(255,255,255,0.56)'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.arc(0, -412, 21, -Math.PI * 0.78, -Math.PI * 0.24); g.stroke()
+
+          // 女仆发箍 + 玫瑰 + X 发卡
+          g.strokeStyle = '#ffffff'; g.lineWidth = 4.2; g.beginPath(); g.arc(0, -406, 30, -Math.PI * 0.84, -Math.PI * 0.16); g.stroke()
+          g.fillStyle = '#ffffff'
+          for (let s = 0; s < 9; s++) { const ang = -Math.PI * 0.82 + (Math.PI * 0.64 * s) / 8; g.beginPath(); g.arc(Math.cos(ang) * 32.5, -406 + Math.sin(ang) * 32.5, 3.2, 0, Math.PI * 2); g.fill() }
+          g.fillStyle = opts.flower; g.beginPath(); g.arc(-23, -424, 5.2, 0, Math.PI * 2); g.fill()
+          g.strokeStyle = opts.flower; g.lineWidth = 2.0; g.beginPath(); g.moveTo(-25, -410); g.lineTo(-17, -403); g.moveTo(-17, -410); g.lineTo(-25, -403); g.stroke()
+          g.restore()
+        }
+
+        const ramOpts = { mirror: true, haloRgb: '251, 113, 133', ribEnd: '#fecdd3', sockShade: '#f5d0dc', trim: '#fb7185', bow: '#56b8ff', prop: 'wind', hair0: '#fecdd3', hair1: '#fb7185', hair2: '#e11d48', eye0: '#9f1239', eye1: '#fb7185', eye2: '#ffe4e6', flower: '#56b8ff' }
+        const remOpts = { mirror: false, haloRgb: '86, 184, 255', ribEnd: '#bae6fd', sockShade: '#c8e3f9', trim: '#56b8ff', bow: '#f472b6', prop: 'flail', hair0: '#bae6fd', hair1: '#56b8ff', hair2: '#0284c7', eye0: '#0369a1', eye1: '#38bdf8', eye2: '#bae6fd', flower: '#f472b6' }
+
+        if (themeId === 'ram') {
+          // 右侧晚霞哥特拱窗 + 左侧/右侧拉姆（放在右侧保持和雷姆一致的阅读舒适构图，镜像露出右眼）
+          const wx = w * 0.11, wy = h * 0.14, ww = Math.min(130, w * 0.14), wh = Math.min(h * 0.62, 380)
+          const beam = g.createLinearGradient(wx, wy, wx + ww * 2.4, wy + wh * 1.15)
+          beam.addColorStop(0, dark ? `rgba(251, 113, 133, ${0.11 * a})` : `rgba(225, 29, 72, ${0.07 * a})`)
+          beam.addColorStop(1, 'rgba(251, 113, 133, 0)')
+          g.fillStyle = beam
+          g.beginPath(); g.moveTo(wx, wy + wh * 0.18); g.lineTo(wx + ww, wy + wh * 0.18); g.lineTo(wx + ww * 2.7, h); g.lineTo(wx + ww * 0.55, h); g.closePath(); g.fill()
+          g.strokeStyle = dark ? `rgba(253, 164, 175, ${0.18 * a})` : `rgba(225, 29, 72, ${0.14 * a})`; g.lineWidth = 1.4
+          g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + wh * 0.28); g.quadraticCurveTo(wx, wy + wh * 0.06, wx + ww * 0.5, wy); g.quadraticCurveTo(wx + ww, wy + wh * 0.06, wx + ww, wy + wh * 0.28); g.lineTo(wx + ww, wy + wh); g.stroke()
+          drawMaidTwin(w * 0.84, Math.min(h * 0.84, w * 0.54), ramOpts)
+        } else {
+          // 双子同框：左拉姆 + 右雷姆，对称守望中央对话框！
+          const twinH = Math.min(h * 0.78, w * 0.42)
+          drawMaidTwin(w * 0.14, twinH, ramOpts)
+          drawMaidTwin(w * 0.86, twinH, remOpts)
+        }
+      } else if (themeId === 'miku') {
+        // 初音未来：赛博舞台声波环 + 右侧超长葱绿双马尾、过膝发光黑丝大长腿全身立绘
+        const H = Math.min(h * 0.84, w * 0.54), u = H / 460, cx = w * 0.84, by = h * 0.992
+        // 左侧赛博光束与声波圆环
+        for (let k = 0; k < 3; k++) {
+          g.strokeStyle = dark ? `rgba(45, 212, 191, ${(0.16 - k * 0.04) * a})` : `rgba(13, 148, 136, ${(0.12 - k * 0.03) * a})`
+          g.lineWidth = 1.4
+          g.beginPath(); g.arc(w * 0.14, h * 0.46, 52 + k * 34, 0, Math.PI * 2); g.stroke()
+        }
+        // 底部迷你赛博均衡器律动条
+        g.fillStyle = dark ? `rgba(45, 212, 191, ${0.14 * a})` : `rgba(13, 148, 136, ${0.10 * a})`
+        for (let b = 0; b < 18; b++) {
+          const bh = (12 + ((b * 29) % 38)) * (h / 800)
+          g.fillRect(w * 0.04 + b * 11, h - bh, 6, bh)
+        }
+        const halo = g.createRadialGradient(cx, by - H * 0.55, H * 0.04, cx, by - H * 0.52, H * 0.58)
+        halo.addColorStop(0, dark ? `rgba(45, 212, 191, ${0.24 * a})` : `rgba(13, 148, 136, ${0.14 * a})`)
+        halo.addColorStop(1, 'rgba(45, 212, 191, 0)')
+        g.fillStyle = halo; g.fillRect(cx - H * 0.65, by - H * 1.08, H * 1.3, H * 1.12)
+
+        g.save(); g.translate(cx, by); g.scale(u, u); g.globalAlpha = clamp01(dark ? 0.64 * a : 0.50 * a)
+        // 标志性超长飘逸葱绿双马尾（一直垂到小腿位置！）
+        const twinG = g.createLinearGradient(-95, -420, 95, -50)
+        twinG.addColorStop(0, '#5eead4'); twinG.addColorStop(0.5, '#2dd4bf'); twinG.addColorStop(1, '#0d9488')
+        g.fillStyle = twinG
+        g.beginPath(); g.moveTo(-26, -412); g.bezierCurveTo(-86, -388, -108, -260, -82, -74); g.bezierCurveTo(-72, -138, -62, -238, -32, -386); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(26, -412); g.bezierCurveTo(88, -386, 114, -252, 86, -68); g.bezierCurveTo(74, -136, 64, -236, 32, -386); g.closePath(); g.fill()
+
+        // 脚底赛博光环
+        g.strokeStyle = 'rgba(45, 212, 191, 0.55)'; g.lineWidth = 2.0
+        g.beginPath(); g.ellipse(4, -2, 60, 8, 0, 0, Math.PI * 2); g.stroke()
+
+        // 大长腿（过膝黑色赛博发光长筒袜）
+        const trL = () => {
+          g.beginPath(); g.moveTo(-26, -214); g.bezierCurveTo(-29, -180, -25, -146, -21, -114)
+          g.bezierCurveTo(-23, -82, -21, -46, -16, -12); g.lineTo(-8, -12)
+          g.bezierCurveTo(-8, -46, -7, -82, -9, -114); g.bezierCurveTo(-5, -148, -3, -184, -3, -214); g.closePath()
+        }
+        const trR = () => {
+          g.beginPath(); g.moveTo(3, -214); g.bezierCurveTo(4, -180, 5, -146, 5, -116)
+          g.bezierCurveTo(8, -84, 14, -48, 22, -14); g.lineTo(30, -14)
+          g.bezierCurveTo(28, -48, 24, -84, 19, -118); g.bezierCurveTo(23, -150, 26, -184, 24, -214); g.closePath()
+        }
+        g.fillStyle = '#ffe9e0'; trL(); g.fill(); trR(); g.fill()
+        // 过膝黑色赛博高光长筒袜 + 葱绿霓虹袜口环
+        for (const [trFn, hlX] of [[trL, -15], [trR, 16]]) {
+          g.save(); trFn(); g.clip()
+          const bG = g.createLinearGradient(hlX - 12, -165, hlX + 12, -12)
+          bG.addColorStop(0, '#090e14'); bG.addColorStop(0.45, '#1e293b'); bG.addColorStop(0.6, '#334155'); bG.addColorStop(1, '#090e14')
+          g.fillStyle = bG; g.fillRect(-38, -162, 82, 156)
+          g.strokeStyle = 'rgba(94, 234, 212, 0.35)'; g.lineWidth = 2.4
+          g.beginPath(); g.moveTo(hlX, -158); g.lineTo(hlX + 2, -16); g.stroke()
+          g.restore()
+        }
+        g.strokeStyle = '#2dd4bf'; g.lineWidth = 2.4
+        g.beginPath(); g.moveTo(-27.5, -162); g.lineTo(-3.5, -162); g.moveTo(4, -162); g.lineTo(24.5, -162); g.stroke()
+        // 赛博黑靴
+        g.fillStyle = '#0f172a'
+        g.beginPath(); g.moveTo(-17, -13); g.lineTo(-8, -13); g.lineTo(-7, -1); g.lineTo(-25, -1); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(21, -14); g.lineTo(30, -14); g.lineTo(36, -2); g.lineTo(20, -2); g.closePath(); g.fill()
+
+        // 黑色迷你百褶裙（带葱绿发光裙边）
+        g.fillStyle = '#131b26'
+        g.beginPath(); g.moveTo(-17, -274); g.lineTo(-50, -208); g.quadraticCurveTo(0, -199, 50, -208); g.lineTo(17, -274); g.closePath(); g.fill()
+        g.strokeStyle = '#2dd4bf'; g.lineWidth = 2.2
+        g.beginPath(); g.moveTo(-50, -208); g.quadraticCurveTo(0, -199, 50, -208); g.stroke()
+
+        // 银灰无袖学院上衣 + 标志性葱绿长领带 + 黑色赛博护袖
+        g.strokeStyle = '#ffe9e0'; g.lineWidth = 8; g.lineCap = 'round'
+        g.beginPath(); g.moveTo(-22, -338); g.quadraticCurveTo(-40, -304, -34, -264); g.stroke()
+        g.beginPath(); g.moveTo(22, -338); g.quadraticCurveTo(44, -306, 52, -336); g.stroke() // 俏皮举手
+        // 黑色长袖套带葱绿发光边
+        g.strokeStyle = '#111827'; g.lineWidth = 10.5
+        g.beginPath(); g.moveTo(-36, -296); g.lineTo(-34, -262); g.stroke()
+        g.beginPath(); g.moveTo(41, -312); g.lineTo(52, -336); g.stroke()
+        g.fillStyle = '#cbd5e1'
+        g.beginPath(); g.moveTo(-20, -344); g.lineTo(-16, -274); g.lineTo(16, -274); g.lineTo(20, -344); g.closePath(); g.fill()
+        // 标志性葱绿领带
+        g.fillStyle = '#2dd4bf'
+        g.beginPath(); g.moveTo(-4, -342); g.lineTo(4, -342); g.lineTo(7, -280); g.lineTo(0, -272); g.lineTo(-7, -280); g.closePath(); g.fill()
+
+        // 头部 + 葱绿刘海 + 红黑方形发圈 + 耳机
+        g.fillStyle = '#ffe9e0'; g.fillRect(-5, -365, 10, 22)
+        g.beginPath(); g.moveTo(-19, -408); g.bezierCurveTo(-20, -384, -14, -368, 0, -364); g.bezierCurveTo(14, -368, 20, -384, 19, -408); g.bezierCurveTo(17, -428, -17, -428, -19, -408); g.closePath(); g.fill()
+        // 双葱绿大眼
+        for (const ex of [-8, 8]) {
+          g.fillStyle = '#0d9488'; g.beginPath(); g.ellipse(ex, -390, 3.8, 4.5, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 1.2, -392, 1.4, 0, Math.PI * 2); g.fill()
+        }
+        // 葱绿前刘海
+        g.fillStyle = twinG
+        g.beginPath(); g.moveTo(-25, -412); g.bezierCurveTo(-22, -444, 22, -444, 25, -412); g.lineTo(21, -386); g.lineTo(13, -402); g.lineTo(4, -388); g.lineTo(-4, -402); g.lineTo(-14, -388); g.lineTo(-21, -402); g.closePath(); g.fill()
+        // 标志性黑红方形发圈
+        g.strokeStyle = '#f43f5e'; g.lineWidth = 2.4
+        g.strokeRect(-35, -422, 11, 11); g.strokeRect(24, -422, 11, 11)
+        g.restore()
+      } else if (themeId === 'raiden') {
+        // 雷电将军：左侧稻妻神樱鸟居 + 右侧紫发麻花辫、紫金和风过膝丝袜大长腿 + 诸愿百眼之轮与雷光太刀
+        const H = Math.min(h * 0.84, w * 0.54), u = H / 460, cx = w * 0.84, by = h * 0.992
+        // 左侧稻妻鸟居剪影
+        const tx = w * 0.12, ty = h * 0.62, tw = Math.min(130, w * 0.14)
+        g.fillStyle = dark ? `rgba(126, 34, 206, ${0.22 * a})` : `rgba(88, 28, 135, ${0.14 * a})`
+        g.fillRect(tx - tw * 0.34, ty, 7, h - ty); g.fillRect(tx + tw * 0.34 - 7, ty, 7, h - ty)
+        g.beginPath(); g.moveTo(tx - tw * 0.58, ty + 2); g.quadraticCurveTo(tx, ty + 14, tx + tw * 0.58, ty + 2); g.lineTo(tx + tw * 0.52, ty + 15); g.quadraticCurveTo(tx, ty + 23, tx - tw * 0.52, ty + 15); g.closePath(); g.fill()
+        g.fillRect(tx - tw * 0.44, ty + 32, tw * 0.88, 7)
+
+        const halo = g.createRadialGradient(cx, by - H * 0.58, H * 0.04, cx, by - H * 0.54, H * 0.58)
+        halo.addColorStop(0, dark ? `rgba(168, 85, 247, ${0.26 * a})` : `rgba(147, 51, 234, ${0.15 * a})`)
+        halo.addColorStop(1, 'rgba(168, 85, 247, 0)')
+        g.fillStyle = halo; g.fillRect(cx - H * 0.65, by - H * 1.1, H * 1.3, H * 1.15)
+
+        g.save(); g.translate(cx, by); g.scale(u, u); g.globalAlpha = clamp01(dark ? 0.64 * a : 0.50 * a)
+        // 背后「诸愿百眼之轮」紫雷光环
+        g.strokeStyle = 'rgba(216, 180, 254, 0.72)'; g.lineWidth = 3.2
+        g.beginPath(); g.arc(0, -345, 72, 0, Math.PI * 2); g.stroke()
+        g.fillStyle = '#facc15'
+        for (let k = 0; k < 6; k++) {
+          const ang = k * (Math.PI / 3) - Math.PI / 2
+          g.beginPath(); g.arc(Math.cos(ang) * 72, -345 + Math.sin(ang) * 72, 3.6, 0, Math.PI * 2); g.fill()
+        }
+        // 悬空紫雷「梦想一心」太刀
+        const katG = g.createLinearGradient(-86, -240, 82, -410)
+        katG.addColorStop(0, '#a855f7'); katG.addColorStop(0.5, '#f5d0fe'); katG.addColorStop(1, '#c084fc')
+        g.strokeStyle = katG; g.lineWidth = 3.8; g.lineCap = 'round'
+        g.beginPath(); g.moveTo(-78, -224); g.quadraticCurveTo(0, -304, 78, -396); g.stroke()
+
+        // 背后超长紫罗兰麻花辫
+        const pHair = g.createLinearGradient(0, -445, 20, -100)
+        pHair.addColorStop(0, '#c084fc'); pHair.addColorStop(0.55, '#7e22ce'); pHair.addColorStop(1, '#3b0764')
+        g.fillStyle = pHair
+        g.beginPath(); g.moveTo(8, -380); g.bezierCurveTo(38, -310, 44, -200, 24, -104); g.bezierCurveTo(10, -170, 8, -280, -4, -370); g.closePath(); g.fill()
+
+        // 修长大长腿（紫色过膝丝袜）
+        const trL = () => {
+          g.beginPath(); g.moveTo(-25, -216); g.bezierCurveTo(-28, -180, -24, -144, -20, -112)
+          g.bezierCurveTo(-22, -80, -20, -44, -15, -12); g.lineTo(-7, -12)
+          g.bezierCurveTo(-7, -44, -6, -80, -8, -112); g.bezierCurveTo(-4, -146, -2, -184, -2, -216); g.closePath()
+        }
+        const trR = () => {
+          g.beginPath(); g.moveTo(3, -216); g.bezierCurveTo(4, -180, 5, -146, 5, -114)
+          g.bezierCurveTo(8, -82, 13, -46, 20, -14); g.lineTo(28, -14)
+          g.bezierCurveTo(26, -46, 22, -82, 18, -116); g.bezierCurveTo(22, -148, 25, -182, 23, -216); g.closePath()
+        }
+        g.fillStyle = '#fbe5df'; trL(); g.fill(); trR(); g.fill()
+        for (const [trFn, hlX] of [[trL, -14], [trR, 15]]) {
+          g.save(); trFn(); g.clip()
+          const sG = g.createLinearGradient(hlX - 12, -160, hlX + 12, -12)
+          sG.addColorStop(0, '#2e1065'); sG.addColorStop(0.45, '#581c87'); sG.addColorStop(0.65, '#7e22ce'); sG.addColorStop(1, '#1e0842')
+          g.fillStyle = sG; g.fillRect(-38, -158, 80, 152)
+          g.strokeStyle = 'rgba(233, 213, 255, 0.36)'; g.lineWidth = 2.2
+          g.beginPath(); g.moveTo(hlX, -154); g.lineTo(hlX + 1, -16); g.stroke()
+          g.restore()
+        }
+        // 金边高跟凉鞋
+        g.fillStyle = '#1e1035'
+        g.beginPath(); g.moveTo(-16, -12); g.lineTo(-7, -12); g.lineTo(-6, -1); g.lineTo(-24, -1); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(19, -14); g.lineTo(28, -14); g.lineTo(34, -2); g.lineTo(18, -2); g.closePath(); g.fill()
+
+        // 紫金和风短裙与长振袖
+        const kimG = g.createLinearGradient(-44, -344, 44, -206)
+        kimG.addColorStop(0, '#6b21a8'); kimG.addColorStop(0.5, '#9333ea'); kimG.addColorStop(1, '#3b0764')
+        g.fillStyle = kimG
+        // 长振袖（左飘逸）
+        g.beginPath(); g.moveTo(-22, -338); g.lineTo(-56, -264); g.lineTo(-32, -252); g.lineTo(-16, -310); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(22, -338); g.lineTo(54, -266); g.lineTo(32, -254); g.lineTo(16, -310); g.closePath(); g.fill()
+        // 收腰和服主身 + 高开叉短裙摆
+        g.beginPath(); g.moveTo(-20, -344); g.lineTo(-16, -276); g.lineTo(-42, -210); g.lineTo(-6, -220); g.lineTo(6, -204); g.lineTo(42, -214); g.lineTo(16, -276); g.lineTo(20, -344); g.closePath(); g.fill()
+        // 绯红金色腰封 Obi
+        g.fillStyle = '#9f1239'; g.fillRect(-17, -290, 34, 18)
+        g.strokeStyle = '#facc15'; g.lineWidth = 1.8; g.strokeRect(-17, -290, 34, 18)
+
+        // 头部与紫发齐刘海 + 樱花扇发饰
+        g.fillStyle = '#fbe5df'; g.fillRect(-5, -365, 10, 22)
+        g.beginPath(); g.moveTo(-19, -408); g.bezierCurveTo(-20, -384, -14, -368, 0, -364); g.bezierCurveTo(14, -368, 20, -384, 19, -408); g.bezierCurveTo(17, -428, -17, -428, -19, -408); g.closePath(); g.fill()
+        for (const ex of [-8, 8]) {
+          g.fillStyle = '#9333ea'; g.beginPath(); g.ellipse(ex, -390, 3.6, 4.2, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 1.1, -392, 1.3, 0, Math.PI * 2); g.fill()
+        }
+        g.fillStyle = pHair
+        g.beginPath(); g.moveTo(-26, -412); g.bezierCurveTo(-22, -445, 22, -445, 26, -412); g.lineTo(24, -356); g.lineTo(18, -396); g.lineTo(0, -398); g.lineTo(-18, -396); g.lineTo(-24, -356); g.closePath(); g.fill()
+        // 右侧樱花与金色发簪
+        g.fillStyle = '#f472b6'; g.beginPath(); g.arc(22, -420, 6.2, 0, Math.PI * 2); g.fill()
+        g.fillStyle = '#facc15'; g.beginPath(); g.arc(22, -420, 2.2, 0, Math.PI * 2); g.fill()
+        g.restore()
+      } else if (themeId === 'frieren') {
+        // 芙莉莲：底部荧光苍月草花海 + 背后金色魔法阵 + 右侧银白双马尾、白法袍黑丝大长腿与赤红法杖
+        const H = Math.min(h * 0.82, w * 0.52), u = H / 460, cx = w * 0.84, by = h * 0.992
+        // 底部荧光蓝白苍月草剪影
+        for (let i = 0; i < 16; i++) {
+          const fx = w * (0.04 + i * 0.058), fy = h - 14 - ((i * 19) % 28)
+          g.fillStyle = dark ? `rgba(147, 197, 253, ${0.34 * a})` : `rgba(37, 99, 235, ${0.22 * a})`
+          for (let p = 0; p < 5; p++) {
+            const ang = p * (Math.PI * 2 / 5)
+            g.beginPath(); g.ellipse(fx + Math.cos(ang) * 4.5, fy + Math.sin(ang) * 4.5, 3.2, 1.5, ang, 0, Math.PI * 2); g.fill()
+          }
+        }
+        const halo = g.createRadialGradient(cx, by - H * 0.56, H * 0.04, cx, by - H * 0.52, H * 0.56)
+        halo.addColorStop(0, dark ? `rgba(147, 197, 253, ${0.22 * a})` : `rgba(59, 130, 246, ${0.13 * a})`)
+        halo.addColorStop(1, 'rgba(147, 197, 253, 0)')
+        g.fillStyle = halo; g.fillRect(cx - H * 0.62, by - H * 1.08, H * 1.24, H * 1.12)
+
+        g.save(); g.translate(cx, by); g.scale(u, u); g.globalAlpha = clamp01(dark ? 0.64 * a : 0.50 * a)
+        // 背后金色星轨魔法阵
+        g.strokeStyle = 'rgba(253, 224, 71, 0.42)'; g.lineWidth = 1.6
+        g.beginPath(); g.arc(0, -320, 86, 0, Math.PI * 2); g.stroke()
+        g.beginPath(); g.arc(0, -320, 74, 0, Math.PI * 2); g.stroke()
+        for (let k = 0; k < 6; k++) {
+          const a1 = k * (Math.PI / 3), a2 = (k + 2) * (Math.PI / 3)
+          g.beginPath(); g.moveTo(Math.cos(a1) * 74, -320 + Math.sin(a1) * 74); g.lineTo(Math.cos(a2) * 74, -320 + Math.sin(a2) * 74); g.stroke()
+        }
+
+        // 银白双马尾
+        const silG = g.createLinearGradient(-70, -430, 70, -240)
+        silG.addColorStop(0, '#ffffff'); silG.addColorStop(0.55, '#e2e8f0'); silG.addColorStop(1, '#94a3b8')
+        g.fillStyle = silG
+        g.beginPath(); g.moveTo(-22, -412); g.bezierCurveTo(-64, -392, -74, -310, -54, -242); g.bezierCurveTo(-44, -296, -42, -352, -22, -396); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(22, -412); g.bezierCurveTo(66, -390, 76, -306, 56, -238); g.bezierCurveTo(46, -294, 44, -350, 22, -396); g.closePath(); g.fill()
+
+        // 修长黑丝大长腿（芙莉莲标志性修长黑色连裤袜 + 棕色短靴）
+        const trL = () => {
+          g.beginPath(); g.moveTo(-22, -214); g.bezierCurveTo(-25, -176, -22, -142, -19, -112)
+          g.bezierCurveTo(-20, -80, -18, -46, -14, -18); g.lineTo(-7, -18)
+          g.bezierCurveTo(-7, -46, -6, -80, -8, -112); g.bezierCurveTo(-4, -146, -2, -180, -2, -214); g.closePath()
+        }
+        const trR = () => {
+          g.beginPath(); g.moveTo(2, -214); g.bezierCurveTo(3, -178, 4, -144, 4, -114)
+          g.bezierCurveTo(7, -82, 12, -48, 18, -18); g.lineTo(25, -18)
+          g.bezierCurveTo(24, -48, 20, -82, 16, -116); g.bezierCurveTo(20, -148, 22, -180, 20, -214); g.closePath()
+        }
+        const bSock = g.createLinearGradient(-24, -214, 24, -18)
+        bSock.addColorStop(0, '#0f172a'); bSock.addColorStop(0.5, '#1e293b'); bSock.addColorStop(1, '#090d16')
+        g.fillStyle = bSock; trL(); g.fill(); trR(); g.fill()
+        // 丝袜细高光
+        g.strokeStyle = 'rgba(226, 232, 240, 0.24)'; g.lineWidth = 2.0
+        g.beginPath(); g.moveTo(-14, -206); g.lineTo(-11, -24); g.moveTo(13, -206); g.lineTo(20, -24); g.stroke()
+        // 棕黑短靴
+        g.fillStyle = '#3f2a1d'
+        g.beginPath(); g.moveTo(-15, -26); g.lineTo(-6, -26); g.lineTo(-5, -1); g.lineTo(-23, -1); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(17, -26); g.lineTo(26, -26); g.lineTo(32, -2); g.lineTo(16, -2); g.closePath(); g.fill()
+
+        // 标志性赤红宝石魔法杖（斜立在右侧）
+        g.strokeStyle = '#991b1b'; g.lineWidth = 4.2; g.lineCap = 'round'
+        g.beginPath(); g.moveTo(46, -2); g.lineTo(58, -424); g.stroke()
+        g.strokeStyle = '#facc15'; g.lineWidth = 3.2
+        g.beginPath(); g.arc(58, -432, 14, -Math.PI * 0.25, Math.PI * 1.25); g.stroke()
+        g.fillStyle = '#ef4444'; g.beginPath(); g.arc(58, -432, 6.2, 0, Math.PI * 2); g.fill()
+
+        // 镶金洁白魔法短袍 + 披肩
+        g.fillStyle = '#f8fafc'
+        g.beginPath(); g.moveTo(-18, -342); g.lineTo(-44, -206); g.quadraticCurveTo(0, -198, 44, -206); g.lineTo(18, -342); g.closePath(); g.fill()
+        // 金色滚边
+        g.strokeStyle = '#eab308'; g.lineWidth = 2.2
+        g.beginPath(); g.moveTo(-44, -206); g.quadraticCurveTo(0, -198, 44, -206); g.stroke()
+        // 洁白斗篷小披肩
+        g.fillStyle = '#ffffff'
+        g.beginPath(); g.moveTo(-26, -342); g.quadraticCurveTo(0, -352, 26, -342); g.lineTo(36, -300); g.quadraticCurveTo(0, -290, -36, -300); g.closePath(); g.fill()
+        g.strokeStyle = '#eab308'; g.lineWidth = 1.6
+        g.beginPath(); g.moveTo(-36, -300); g.quadraticCurveTo(0, -290, 36, -300); g.stroke()
+
+        // 头部 + 精灵尖耳 + 碧绿双眸 + 银白齐刘海
+        g.fillStyle = '#fff0ea'; g.fillRect(-5, -365, 10, 22)
+        // 标志性精灵尖耳
+        g.beginPath(); g.moveTo(-18, -396); g.lineTo(-34, -392); g.lineTo(-18, -384); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(18, -396); g.lineTo(34, -392); g.lineTo(18, -384); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(-18, -408); g.bezierCurveTo(-19, -384, -14, -368, 0, -364); g.bezierCurveTo(14, -368, 19, -384, 18, -408); g.bezierCurveTo(16, -428, -16, -428, -18, -408); g.closePath(); g.fill()
+        for (const ex of [-7.5, 7.5]) {
+          g.fillStyle = '#10b981'; g.beginPath(); g.ellipse(ex, -390, 3.5, 4.0, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 1, -391.5, 1.2, 0, Math.PI * 2); g.fill()
+        }
+        g.fillStyle = silG
+        g.beginPath(); g.moveTo(-24, -410); g.bezierCurveTo(-20, -442, 20, -442, 24, -410); g.lineTo(18, -394); g.lineTo(0, -398); g.lineTo(-18, -394); g.closePath(); g.fill()
+        g.restore()
+      } else if (themeId === 'nier2b') {
+        // 2B：冷冽月光废墟 + 右侧银发黑眼罩、哥特暗黑高开叉裙与过膝黑丝高跟长靴大长腿 + 悬浮纯白契约太刀
+        const H = Math.min(h * 0.84, w * 0.54), u = H / 460, cx = w * 0.84, by = h * 0.992
+        // 左侧远景废墟剪影与月之泪白花
+        g.fillStyle = dark ? `rgba(30, 36, 48, ${0.42 * a})` : `rgba(71, 85, 105, ${0.18 * a})`
+        g.fillRect(w * 0.05, h * 0.62, 28, h * 0.38); g.fillRect(w * 0.09, h * 0.72, 42, h * 0.28)
+        const halo = g.createRadialGradient(cx, by - H * 0.56, H * 0.04, cx, by - H * 0.52, H * 0.54)
+        halo.addColorStop(0, dark ? `rgba(226, 232, 240, ${0.18 * a})` : `rgba(100, 116, 139, ${0.12 * a})`)
+        halo.addColorStop(1, 'rgba(226, 232, 240, 0)')
+        g.fillStyle = halo; g.fillRect(cx - H * 0.6, by - H * 1.06, H * 1.2, H * 1.1)
+
+        g.save(); g.translate(cx, by); g.scale(u, u); g.globalAlpha = clamp01(dark ? 0.62 * a : 0.48 * a)
+        // 背后悬浮纯白契约武士刀
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 3.4; g.lineCap = 'round'
+        g.beginPath(); g.moveTo(-66, -210); g.lineTo(68, -408); g.stroke()
+        g.strokeStyle = '#94a3b8'; g.lineWidth = 5.5
+        g.beginPath(); g.moveTo(-54, -228); g.lineTo(-42, -246); g.stroke()
+
+        // 修长大长腿（高开叉露大腿 + 过膝黑丝高跟长靴）
+        const trL = () => {
+          g.beginPath(); g.moveTo(-25, -226); g.bezierCurveTo(-28, -186, -24, -148, -20, -114)
+          g.bezierCurveTo(-22, -80, -19, -44, -14, -12); g.lineTo(-6, -12)
+          g.bezierCurveTo(-6, -44, -6, -80, -8, -114); g.bezierCurveTo(-4, -150, -2, -186, -2, -226); g.closePath()
+        }
+        const trR = () => {
+          g.beginPath(); g.moveTo(3, -226); g.bezierCurveTo(4, -186, 5, -148, 5, -114)
+          g.bezierCurveTo(8, -82, 13, -46, 19, -14); g.lineTo(27, -14)
+          g.bezierCurveTo(25, -46, 21, -82, 18, -116); g.bezierCurveTo(22, -150, 25, -186, 23, -226); g.closePath()
+        }
+        g.fillStyle = '#f8ebe7'; trL(); g.fill(); trR(); g.fill()
+        // 过膝黑色哑光长靴（至大腿下段 y = -152）
+        for (const [trFn, hlX] of [[trL, -14], [trR, 15]]) {
+          g.save(); trFn(); g.clip()
+          const bootG = g.createLinearGradient(hlX - 12, -152, hlX + 12, -12)
+          bootG.addColorStop(0, '#090b10'); bootG.addColorStop(0.45, '#1e2430'); bootG.addColorStop(0.62, '#333d4f'); bootG.addColorStop(1, '#090b10')
+          g.fillStyle = bootG; g.fillRect(-38, -152, 80, 148)
+          g.strokeStyle = 'rgba(241, 245, 249, 0.34)'; g.lineWidth = 2.0
+          g.beginPath(); g.moveTo(hlX, -148); g.lineTo(hlX + 1, -16); g.stroke()
+          g.restore()
+        }
+        // 高跟鞋尖与细高跟
+        g.fillStyle = '#0b0e14'
+        g.beginPath(); g.moveTo(-15, -14); g.lineTo(-6, -14); g.lineTo(-5, -1); g.lineTo(-9, -1); g.lineTo(-10, -7); g.lineTo(-24, -1); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(18, -14); g.lineTo(27, -14); g.lineTo(35, -1); g.lineTo(22, -6); g.lineTo(20, -1); g.lineTo(17, -1); g.closePath(); g.fill()
+
+        // 哥特暗黑高开叉裙与白色蕾丝内衬
+        g.fillStyle = '#0e1118'
+        g.beginPath(); g.moveTo(-18, -344); g.lineTo(-15, -278); g.lineTo(-52, -172); g.lineTo(-22, -190); g.lineTo(-4, -222); g.lineTo(18, -198); g.lineTo(52, -176); g.lineTo(15, -278); g.lineTo(18, -344); g.closePath(); g.fill()
+        g.strokeStyle = 'rgba(226, 232, 240, 0.35)'; g.lineWidth = 1.4
+        g.beginPath(); g.moveTo(-52, -172); g.lineTo(-22, -190); g.moveTo(18, -198); g.lineTo(52, -176); g.stroke()
+        // 胸口镂空与白色蕾丝立领
+        g.fillStyle = '#f8ebe7'; g.beginPath(); g.ellipse(0, -330, 8.5, 5.2, 0, 0, Math.PI * 2); g.fill()
+        g.fillStyle = '#e2e8f0'; g.fillRect(-6, -352, 12, 6)
+
+        // 头部 + 银白波波短发 + 标志性黑色眼罩 + 黑色发箍
+        g.fillStyle = '#f8ebe7'; g.fillRect(-5, -365, 10, 18)
+        g.beginPath(); g.moveTo(-18, -408); g.bezierCurveTo(-19, -384, -14, -368, 0, -364); g.bezierCurveTo(14, -368, 19, -384, 18, -408); g.bezierCurveTo(16, -428, -16, -428, -18, -408); g.closePath(); g.fill()
+        // 标志性黑色眼罩
+        g.fillStyle = '#0b0d12'; g.fillRect(-20, -398, 40, 11)
+        // 嘴角小痣 + 淡红唇
+        g.fillStyle = '#334155'; g.beginPath(); g.arc(-5, -372, 1.1, 0, Math.PI * 2); g.fill()
+        // 银白波波短发
+        const h2b = g.createLinearGradient(0, -444, 0, -358)
+        h2b.addColorStop(0, '#ffffff'); h2b.addColorStop(0.55, '#cbd5e1'); h2b.addColorStop(1, '#64748b')
+        g.fillStyle = h2b
+        g.beginPath(); g.moveTo(-28, -410); g.bezierCurveTo(-32, -382, -26, -364, -16, -358); g.lineTo(-18, -398); g.lineTo(18, -398); g.lineTo(16, -358); g.bezierCurveTo(26, -364, 32, -382, 28, -410); g.bezierCurveTo(24, -444, -24, -444, -28, -410); g.closePath(); g.fill()
+        // 黑色发箍
+        g.strokeStyle = '#0f172a'; g.lineWidth = 3.5
+        g.beginPath(); g.arc(0, -406, 26, -Math.PI * 0.85, -Math.PI * 0.15); g.stroke()
+        g.restore()
+      } else if (themeId === 'elysia') {
+        // 爱莉希雅：粉白水晶穹顶 + 右侧粉白长发精灵耳、水晶轻纱礼服白丝大长腿 + 水晶长弓
+        const H = Math.min(h * 0.84, w * 0.54), u = H / 460, cx = w * 0.84, by = h * 0.992
+        // 左侧梦幻菱形水晶花穹顶
+        for (let k = 0; k < 5; k++) {
+          const dx = w * (0.06 + k * 0.045), dy = h * (0.22 + (k % 2) * 0.14), dr = 14 + (k % 3) * 7
+          g.fillStyle = dark ? `rgba(249, 168, 212, ${(0.16 - k * 0.02) * a})` : `rgba(219, 39, 119, ${(0.10 - k * 0.012) * a})`
+          g.beginPath(); g.moveTo(dx, dy - dr * 1.4); g.lineTo(dx + dr, dy); g.lineTo(dx, dy + dr * 1.4); g.lineTo(dx - dr, dy); g.closePath(); g.fill()
+        }
+        const halo = g.createRadialGradient(cx, by - H * 0.56, H * 0.04, cx, by - H * 0.52, H * 0.58)
+        halo.addColorStop(0, dark ? `rgba(249, 168, 212, ${0.26 * a})` : `rgba(244, 114, 182, ${0.15 * a})`)
+        halo.addColorStop(0.6, dark ? `rgba(224, 242, 254, ${0.10 * a})` : 'rgba(249, 168, 212, 0.06)')
+        halo.addColorStop(1, 'rgba(244, 114, 182, 0)')
+        g.fillStyle = halo; g.fillRect(cx - H * 0.65, by - H * 1.08, H * 1.3, H * 1.12)
+
+        g.save(); g.translate(cx, by); g.scale(u, u); g.globalAlpha = clamp01(dark ? 0.65 * a : 0.50 * a)
+        // 飘逸粉白长波浪卷发（后层）
+        const eHair = g.createLinearGradient(-50, -445, 50, -140)
+        eHair.addColorStop(0, '#fff1f8'); eHair.addColorStop(0.45, '#f9a8d4'); eHair.addColorStop(1, '#ec4899')
+        g.fillStyle = eHair
+        g.beginPath(); g.moveTo(-28, -412); g.bezierCurveTo(-56, -340, -64, -240, -42, -158); g.quadraticCurveTo(0, -142, 46, -154); g.bezierCurveTo(68, -236, 58, -338, 28, -412); g.closePath(); g.fill()
+
+        // 标志性水晶长弓（右侧斜弧）
+        g.strokeStyle = 'rgba(249, 168, 212, 0.82)'; g.lineWidth = 3.4
+        g.beginPath(); g.arc(24, -270, 74, -Math.PI * 0.42, Math.PI * 0.42); g.stroke()
+        g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 1.1
+        g.beginPath(); g.moveTo(42, -342); g.lineTo(42, -198); g.stroke()
+
+        // 轻盈粉白不对称轻纱后裙摆
+        const veilG = g.createLinearGradient(-70, -276, 70, -70)
+        veilG.addColorStop(0, 'rgba(255, 241, 248, 0.72)'); veilG.addColorStop(1, 'rgba(244, 114, 182, 0.28)')
+        g.fillStyle = veilG
+        g.beginPath(); g.moveTo(-18, -276); g.bezierCurveTo(-68, -220, -84, -140, -62, -62); g.quadraticCurveTo(-30, -88, -14, -172); g.lineTo(18, -172); g.quadraticCurveTo(42, -96, 68, -72); g.bezierCurveTo(80, -146, 62, -222, 18, -276); g.closePath(); g.fill()
+
+        // 九头身白丝大长腿
+        const trL = () => {
+          g.beginPath(); g.moveTo(-25, -216); g.bezierCurveTo(-28, -180, -24, -144, -20, -112)
+          g.bezierCurveTo(-22, -80, -19, -44, -14, -12); g.lineTo(-6, -12)
+          g.bezierCurveTo(-6, -44, -6, -80, -8, -112); g.bezierCurveTo(-4, -146, -2, -182, -2, -216); g.closePath()
+        }
+        const trR = () => {
+          g.beginPath(); g.moveTo(3, -216); g.bezierCurveTo(4, -180, 5, -146, 5, -114)
+          g.bezierCurveTo(8, -82, 14, -46, 21, -14); g.lineTo(29, -14)
+          g.bezierCurveTo(27, -46, 22, -82, 18, -116); g.bezierCurveTo(22, -148, 25, -182, 23, -216); g.closePath()
+        }
+        const wsG = g.createLinearGradient(-26, -216, 26, -12)
+        wsG.addColorStop(0, '#fce7f3'); wsG.addColorStop(0.45, '#ffffff'); wsG.addColorStop(1, '#fbcfe8')
+        g.fillStyle = wsG; trL(); g.fill(); trR(); g.fill()
+        // 粉白水晶高跟鞋
+        g.fillStyle = '#f472b6'
+        g.beginPath(); g.moveTo(-15, -13); g.lineTo(-6, -13); g.lineTo(-5, -1); g.lineTo(-24, -1); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(20, -14); g.lineTo(29, -14); g.lineTo(35, -2); g.lineTo(19, -2); g.closePath(); g.fill()
+
+        // 粉白妖精短礼服主身
+        const dressG = g.createLinearGradient(-34, -342, 34, -206)
+        dressG.addColorStop(0, '#ffffff'); dressG.addColorStop(0.5, '#fbcfe8'); dressG.addColorStop(1, '#f472b6')
+        g.fillStyle = dressG
+        g.beginPath(); g.moveTo(-18, -342); g.lineTo(-15, -276); g.lineTo(-42, -210); g.quadraticCurveTo(0, -198, 42, -210); g.lineTo(15, -276); g.lineTo(18, -342); g.closePath(); g.fill()
+        // 胸口水晶菱钻
+        g.fillStyle = '#e0f2fe'
+        g.beginPath(); g.moveTo(0, -338); g.lineTo(5, -330); g.lineTo(0, -322); g.lineTo(-5, -330); g.closePath(); g.fill()
+
+        // 头部 + 精灵尖耳 + 粉紫星眸 + 粉白刘海
+        g.fillStyle = '#fff0ea'; g.fillRect(-5, -365, 10, 22)
+        g.beginPath(); g.moveTo(-18, -396); g.lineTo(-32, -392); g.lineTo(-18, -384); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(18, -396); g.lineTo(32, -392); g.lineTo(18, -384); g.closePath(); g.fill()
+        g.beginPath(); g.moveTo(-19, -408); g.bezierCurveTo(-20, -384, -14, -368, 0, -364); g.bezierCurveTo(14, -368, 20, -384, 19, -408); g.bezierCurveTo(17, -428, -17, -428, -19, -408); g.closePath(); g.fill()
+        for (const ex of [-8, 8]) {
+          g.fillStyle = '#c084fc'; g.beginPath(); g.ellipse(ex, -390, 3.8, 4.5, 0, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 1.1, -392, 1.4, 0, Math.PI * 2); g.fill()
+        }
+        g.fillStyle = eHair
+        g.beginPath(); g.moveTo(-25, -412); g.bezierCurveTo(-22, -445, 22, -445, 25, -412); g.lineTo(18, -395); g.lineTo(0, -400); g.lineTo(-18, -395); g.closePath(); g.fill()
+        // 头顶粉白水晶发冠
+        g.fillStyle = '#ffffff'
+        g.beginPath(); g.moveTo(0, -448); g.lineTo(6, -434); g.lineTo(0, -426); g.lineTo(-6, -434); g.closePath(); g.fill()
+        g.restore()
       }
       g.restore()
     }
@@ -8130,6 +8946,34 @@ const PLUGIN_VERSION = '2.24.0'
         dark: ['125, 211, 252', '86, 184, 255', '244, 114, 182', '224, 242, 254', '186, 230, 253'],
         light: ['2, 132, 199', '14, 165, 233', '219, 39, 119', '56, 189, 248', '244, 114, 182'],
       },
+      ram: {
+        dark: ['253, 164, 175', '251, 113, 133', '110, 231, 183', '255, 228, 236', '125, 211, 252'],
+        light: ['225, 29, 72', '244, 63, 94', '16, 185, 129', '251, 113, 133', '2, 132, 199'],
+      },
+      remram: {
+        dark: ['125, 211, 252', '251, 113, 133', '196, 181, 253', '255, 228, 236', '186, 230, 253'],
+        light: ['2, 132, 199', '225, 29, 72', '124, 58, 237', '56, 189, 248', '244, 63, 94'],
+      },
+      miku: {
+        dark: ['45, 212, 191', '94, 234, 212', '244, 63, 94', '204, 251, 241', '56, 189, 248'],
+        light: ['13, 148, 136', '20, 184, 166', '225, 29, 72', '2, 132, 199', '15, 118, 110'],
+      },
+      raiden: {
+        dark: ['192, 132, 252', '168, 85, 247', '244, 114, 182', '250, 204, 21', '233, 213, 255'],
+        light: ['147, 51, 234', '126, 34, 206', '219, 39, 119', '180, 130, 16', '168, 85, 247'],
+      },
+      frieren: {
+        dark: ['147, 197, 253', '191, 219, 254', '253, 224, 71', '241, 245, 249', '96, 165, 250'],
+        light: ['37, 99, 235', '59, 130, 246', '202, 138, 4', '71, 85, 105', '29, 78, 216'],
+      },
+      nier2b: {
+        dark: ['241, 245, 249', '203, 213, 225', '148, 163, 184', '248, 250, 252', '180, 192, 208'],
+        light: ['51, 65, 85', '71, 85, 105', '100, 116, 139', '30, 41, 59', '120, 132, 148'],
+      },
+      elysia: {
+        dark: ['249, 168, 212', '244, 114, 182', '224, 242, 254', '216, 180, 254', '255, 241, 248'],
+        light: ['219, 39, 119', '236, 72, 153', '147, 51, 234', '244, 114, 182', '190, 24, 93'],
+      },
     }
 
     // ── 热路径工具：每帧只解析一次的东西 ────────────────────────────────
@@ -8789,6 +9633,71 @@ const PLUGIN_VERSION = '2.24.0'
           drawShapeAt(g, 'petal', f.x, f.y, f.r * 1.35, f.rot, flip, rgb, a * 0.86, base)
         }
       },
+      ram(g, f, a, near, t, pal, dark, base) {
+        PARTICLE_DRAWERS.rem(g, f, a, near, t, pal, dark, base)
+      },
+      remram(g, f, a, near, t, pal, dark, base) {
+        PARTICLE_DRAWERS.rem(g, f, a, near, t, pal, dark, base)
+      },
+      miku(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.colorIdx % pal.length]
+        if (f.k === 'note') {
+          // 轻量八分音符（极简 2 笔绘制，零渐变）
+          g.fillStyle = fillColor(rgb)
+          g.strokeStyle = strokeColor(rgb)
+          g.globalAlpha = clamp01(a * 0.85)
+          g.lineWidth = Math.max(0.8, f.r * 0.35)
+          g.beginPath()
+          g.arc(f.x, f.y, f.r * 0.62, 0, Math.PI * 2)
+          g.fill()
+          g.beginPath()
+          g.moveTo(f.x + f.r * 0.5, f.y)
+          g.lineTo(f.x + f.r * 0.5, f.y - f.r * 2.4)
+          g.lineTo(f.x + f.r * 1.8, f.y - f.r * 1.9)
+          g.stroke()
+        } else if (f.k === 'spark') {
+          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4 + f.phase * 2.5))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.5), 0, 1, rgb, a * tw * 0.9, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.25), f.x, f.y, a * 0.72, base)
+        }
+      },
+      raiden(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.colorIdx % pal.length]
+        if (f.k === 'spark') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 3.0 + f.phase * 2.8))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.75 + tw * 0.55), 0, 1, rgb, a * tw * 0.92, base)
+        } else if (f.k === 'orb') {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.3), f.x, f.y, a * 0.68, base)
+        } else {
+          const flip = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + f.phase * 2.0))
+          drawShapeAt(g, 'petal', f.x, f.y, f.r * 1.35, f.rot, flip, rgb, a * 0.85, base)
+        }
+      },
+      frieren(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.colorIdx % pal.length]
+        if (f.k === 'spark') {
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.8 + f.phase * 2.1))
+          drawShapeAt(g, 'sparkle', f.x, f.y, f.r * (0.7 + tw * 0.5), 0, 1, rgb, a * tw * 0.88, base)
+        } else if (f.k === 'petal') {
+          const flip = 0.5 + 0.5 * Math.abs(Math.sin(t * 1.2 + f.phase * 1.8))
+          drawShapeAt(g, 'petal', f.x, f.y, f.r * 1.25, f.rot, flip, rgb, a * 0.80, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.3), f.x, f.y, a * 0.68, base)
+        }
+      },
+      nier2b(g, f, a, near, t, pal, dark, base) {
+        const rgb = pal[f.colorIdx % pal.length]
+        if (f.k === 'petal') {
+          const flip = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.1 + f.phase * 1.7))
+          drawShapeAt(g, 'petal', f.x, f.y, f.r * 1.3, f.rot, flip, rgb, a * 0.72, base)
+        } else {
+          drawGlowAt(g, getGlowSprite(rgb, f.r * 1.0), f.x, f.y, a * 0.55, base)
+        }
+      },
+      elysia(g, f, a, near, t, pal, dark, base) {
+        PARTICLE_DRAWERS.rem(g, f, a, near, t, pal, dark, base)
+      },
     }
 
     // ── 突发特效（雪崩 / 花瓣暴风 / 骤雨 …） ────────────────────────────────
@@ -8830,6 +9739,13 @@ const PLUGIN_VERSION = '2.24.0'
       oled: { kind: 'spark', dir: -1, gain: 0.35, rgb: '56, 189, 248', shake: 0.05 },
       inkwash: { kind: 'mist', dir: 1, gain: 0.5, rgb: '148, 163, 184', shake: 0.08 },
       rem: { kind: 'petal', dir: 1, gain: 0.82, rgb: '125, 211, 252', shake: 0.18 },
+      ram: { kind: 'petal', dir: 1, gain: 0.82, rgb: '253, 164, 175', shake: 0.18 },
+      remram: { kind: 'petal', dir: 1, gain: 0.85, rgb: '196, 181, 253', shake: 0.20 },
+      miku: { kind: 'spark', dir: -1, gain: 0.85, rgb: '45, 212, 191', shake: 0.22 },
+      raiden: { kind: 'petal', dir: 1, gain: 0.88, rgb: '192, 132, 252', shake: 0.28 },
+      frieren: { kind: 'spark', dir: -1, gain: 0.72, rgb: '147, 197, 253', shake: 0.12 },
+      nier2b: { kind: 'mist', dir: 1, gain: 0.55, rgb: '226, 232, 240', shake: 0.10 },
+      elysia: { kind: 'petal', dir: 1, gain: 0.88, rgb: '249, 168, 212', shake: 0.18 },
     }
 
     function createSurgeState() {
