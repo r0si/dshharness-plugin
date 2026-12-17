@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $pkgName = "dsh-beautify"
 # 旧包名：安装时一并清理，避免新旧两份插件同时生效
@@ -17,6 +17,12 @@ foreach ($f in @("package.json", "cordis.patch.yml", "index.js", "client.js", "u
     if (Test-Path $src) {
         Copy-Item $src (Join-Path $pluginDst $f) -Force
     }
+}
+$assetsSrc = Join-Path $PSScriptRoot "assets"
+if (Test-Path $assetsSrc) {
+    $assetsDst = Join-Path $pluginDst "assets"
+    New-Item -ItemType Directory -Force -Path $assetsDst | Out-Null
+    Copy-Item (Join-Path $assetsSrc "*") $assetsDst -Recurse -Force
 }
 
 $json = Get-Content $pkgJsonPath -Raw | ConvertFrom-Json

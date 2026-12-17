@@ -18,8 +18,12 @@
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const name = 'beautify'
+
+const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
+const WALLPAPER_DIR = join(PLUGIN_DIR, 'assets', 'wallpapers')
 
 const SUGGEST_SYSTEM = [
   '你是对话输入框的幽灵补全助手。根据最近几轮对话的实际内容，预测用户下一步最可能直接发送的 1 到 3 条简短指令。',
@@ -800,6 +804,34 @@ export function apply(ctx) {
         },
       })
     }, 'beautify: read-only UI plugin diagnostics')
+
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/wallpaper',
+        methods: ['GET'],
+        async fetch(request) {
+          try {
+            const url = new URL(request.url, 'http://localhost')
+            const id = String(url.searchParams.get('id') || '').trim()
+            if (!/^[a-z0-9_-]{1,24}$/i.test(id)) {
+              return new Response('invalid wallpaper id', { status: 400 })
+            }
+            const filePath = join(WALLPAPER_DIR, `${id}.jpg`)
+            const bytes = await readFile(filePath)
+            return new Response(bytes, {
+              status: 200,
+              headers: {
+                'content-type': 'image/jpeg',
+                'cache-control': 'public, max-age=86400',
+              },
+            })
+          } catch {
+            return new Response('wallpaper not found', { status: 404 })
+          }
+        },
+      })
+    }, 'beautify: bundled anime theme wallpapers')
   })
 
   // 独立可选注入 agents / tokenMeter / compaction，避免任一服务加载顺序导致三条路由 404
