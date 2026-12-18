@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.27.2'
+const PLUGIN_VERSION = '2.28.0'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -1292,6 +1292,48 @@ const PLUGIN_VERSION = '2.27.2'
       ctx.restore()
     }
 
+    const COMPOSER_ICON_PAIRS = {
+      christmas: ['santa', 'christmas-tree'],
+      winter: ['snowflake', 'snowman'],
+      sakura: ['sakura', 'torii'],
+      summer: ['sunflower', 'star'],
+      autumn: ['maple-leaf', 'maple-leaf'],
+      lunar: ['lantern', 'firecracker'],
+      lanternfest: ['lantern', 'lantern'],
+      qingming: ['umbrella', 'clover'],
+      dragonboat: ['dragon', 'dragon'],
+      qixi: ['star', 'moon'],
+      ghostfest: ['lantern', 'ghost'],
+      midautumn: ['moon', 'rabbit'],
+      chongyang: ['sunflower', 'maple-leaf'],
+      dongzhi: ['dumpling', 'snowflake'],
+      newyear: ['fireworks', 'star'],
+      valentine: ['heart', 'heart'],
+      superbowl: ['football', 'star'],
+      carnival: ['mask', 'star'],
+      easter: ['easter-chick', 'tulip'],
+      aprilfools: ['mask', 'bell'],
+      stpatricks: ['clover', 'clover'],
+      mothersday: ['tulip', 'heart'],
+      fathersday: ['necktie', 'star'],
+      graduation: ['grad-cap', 'star'],
+      independence: ['fireworks', 'star'],
+      oktoberfest: ['beer', 'beer'],
+      halloween: ['pumpkin', 'ghost'],
+      dayofdead: ['skull', 'sunflower'],
+      thanksgiving: ['turkey', 'pumpkin'],
+      aurora: ['star', 'reindeer'],
+      plumrain: ['umbrella', 'umbrella'],
+      rem: ['snowflake', 'star'],
+      ram: ['sakura', 'star'],
+      remram: ['snowflake', 'sakura'],
+      miku: ['star', 'star'],
+      raiden: ['sakura', 'torii'],
+      frieren: ['snowflake', 'star'],
+      nier2b: ['moon', 'star'],
+      elysia: ['sakura', 'heart'],
+    }
+
     function renderCornerOverlay(canvas, width, height, radii, dark, themeId) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const padTop = 14
@@ -1306,105 +1348,21 @@ const PLUGIN_VERSION = '2.27.2'
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height + padTop)
 
-      const rArr = Array.isArray(radii) ? radii : [radii, radii, radii, radii]
-      // 尺寸变化时重新预渲染背景光晕，避免每次扫描输入框都重画径向渐变
-      const bgKey = `${cw}x${ch}:${rArr.map(n => Math.round(n)).join(',')}:${dark}:${themeId}`
-      if (canvas._bgKey === bgKey && canvas._bgData) {
-        ctx.putImageData(canvas._bgData, 0, 0)
-      } else {
-        canvas._bgKey = bgKey
-        drawCornerBackground(ctx, width, height, rArr, dark, themeId, padTop)
-        try {
-          canvas._bgData = ctx.getImageData(0, 0, cw, ch)
-        } catch {
-          canvas._bgData = null
-        }
+      // 输入框无内晕/虚化雾层，仅在顶部左右角贴装清爽的 3D 节日图标
+      const pair = COMPOSER_ICON_PAIRS[themeId]
+      if (pair && width >= 160) {
+        const sz = 24
+        const yBot = padTop + 11
+        drawThemeSprite(ctx, pair[0], 18, yBot, sz, { rot: -0.06 })
+        drawThemeSprite(ctx, pair[1], width - 18, yBot, sz, { rot: 0.06 })
+        return
       }
+      const rArr = Array.isArray(radii) ? radii : [radii, radii, radii, radii]
       drawCornerArtwork(ctx, width, height, rArr, dark, themeId, padTop)
     }
 
-    function drawCornerBackground(ctx, width, height, radii, dark, themeId, padTop) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(0, padTop, width, height, radii)
-      ctx.clip()
-
-      const palettes = {
-        winter: { mist: dark ? '148, 206, 255' : '120, 178, 236', rim: dark ? 'rgba(160, 212, 255, 0.28)' : 'rgba(116, 174, 232, 0.36)' },
-        christmas: { mist: dark ? '250, 204, 120' : '220, 165, 95', rim: dark ? 'rgba(248, 196, 112, 0.30)' : 'rgba(202, 138, 60, 0.36)' },
-        halloween: { mist: dark ? '192, 112, 255' : '168, 85, 247', rim: dark ? 'rgba(245, 158, 11, 0.32)' : 'rgba(217, 119, 6, 0.36)' },
-        sakura: { mist: dark ? '249, 168, 212' : '244, 143, 177', rim: dark ? 'rgba(249, 168, 212, 0.28)' : 'rgba(236, 120, 164, 0.36)' },
-        summer: { mist: dark ? '134, 239, 172' : '74, 222, 128', rim: dark ? 'rgba(134, 239, 172, 0.26)' : 'rgba(34, 197, 94, 0.32)' },
-        autumn: { mist: dark ? '251, 146, 60' : '234, 118, 42', rim: dark ? 'rgba(251, 146, 60, 0.28)' : 'rgba(217, 119, 6, 0.34)' },
-        lunar: { mist: dark ? '248, 113, 113' : '239, 68, 68', rim: dark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(217, 119, 6, 0.38)' },
-        newyear: { mist: dark ? '251, 191, 36' : '234, 160, 20', rim: dark ? 'rgba(253, 224, 71, 0.32)' : 'rgba(202, 138, 4, 0.36)' },
-        valentine: { mist: dark ? '244, 114, 182' : '236, 72, 153', rim: dark ? 'rgba(249, 168, 212, 0.32)' : 'rgba(219, 39, 119, 0.34)' },
-        midautumn: { mist: dark ? '253, 224, 71' : '234, 179, 8', rim: dark ? 'rgba(254, 240, 138, 0.32)' : 'rgba(202, 138, 4, 0.36)' },
-        qixi: { mist: dark ? '192, 132, 252' : '147, 51, 234', rim: dark ? 'rgba(232, 121, 249, 0.32)' : 'rgba(168, 85, 247, 0.34)' },
-        aurora: { mist: dark ? '52, 211, 153' : '16, 185, 129', rim: dark ? 'rgba(103, 232, 249, 0.30)' : 'rgba(6, 182, 212, 0.32)' },
-        plumrain: { mist: dark ? '125, 211, 252' : '56, 189, 248', rim: dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(71, 85, 105, 0.30)' },
-        carnival: { mist: dark ? '236, 140, 250' : '200, 80, 224', rim: dark ? 'rgba(232, 121, 249, 0.30)' : 'rgba(162, 28, 175, 0.32)' },
-        easter: { mist: dark ? '214, 180, 246' : '176, 132, 240', rim: dark ? 'rgba(196, 164, 240, 0.30)' : 'rgba(139, 92, 246, 0.34)' },
-        stpatricks: { mist: dark ? '80, 220, 150' : '34, 164, 108', rim: dark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(22, 163, 74, 0.32)' },
-        independence: { mist: dark ? '120, 164, 240' : '80, 120, 220', rim: dark ? 'rgba(239, 68, 68, 0.34)' : 'rgba(185, 28, 28, 0.32)' },
-        oktoberfest: { mist: dark ? '232, 190, 120' : '196, 144, 72', rim: dark ? 'rgba(226, 180, 90, 0.30)' : 'rgba(29, 78, 216, 0.28)' },
-        thanksgiving: { mist: dark ? '232, 168, 96' : '200, 124, 52', rim: dark ? 'rgba(230, 161, 92, 0.30)' : 'rgba(180, 83, 9, 0.34)' },
-        superbowl: { mist: dark ? '96, 224, 156' : '34, 164, 96', rim: dark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(21, 128, 61, 0.32)' },
-        aprilfools: { mist: dark ? '255, 148, 172' : '214, 62, 96', rim: dark ? 'rgba(244, 63, 94, 0.32)' : 'rgba(190, 18, 60, 0.34)' },
-        mothersday: { mist: dark ? '255, 186, 202' : '226, 122, 158', rim: dark ? 'rgba(255, 179, 193, 0.30)' : 'rgba(194, 24, 91, 0.32)' },
-        fathersday: { mist: dark ? '132, 168, 214' : '88, 118, 158', rim: dark ? 'rgba(95, 127, 168, 0.32)' : 'rgba(47, 75, 110, 0.32)' },
-        graduation: { mist: dark ? '130, 204, 250' : '62, 152, 208', rim: dark ? 'rgba(250, 204, 21, 0.30)' : 'rgba(202, 138, 4, 0.32)' },
-        dayofdead: { mist: dark ? '250, 184, 92' : '214, 122, 40', rim: dark ? 'rgba(167, 139, 250, 0.32)' : 'rgba(109, 40, 217, 0.28)' },
-        lanternfest: { mist: dark ? '255, 196, 110' : '226, 150, 40', rim: dark ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.34)' },
-        qingming: { mist: dark ? '150, 222, 210' : '62, 158, 146', rim: dark ? 'rgba(45, 212, 191, 0.28)' : 'rgba(13, 148, 136, 0.30)' },
-        dragonboat: { mist: dark ? '130, 214, 236' : '56, 156, 178', rim: dark ? 'rgba(34, 211, 238, 0.30)' : 'rgba(185, 28, 28, 0.26)' },
-        ghostfest: { mist: dark ? '150, 172, 246' : '92, 110, 196', rim: dark ? 'rgba(127, 156, 245, 0.30)' : 'rgba(55, 48, 163, 0.28)' },
-        chongyang: { mist: dark ? '250, 214, 128' : '202, 150, 40', rim: dark ? 'rgba(234, 179, 8, 0.30)' : 'rgba(161, 98, 7, 0.32)' },
-        dongzhi: { mist: dark ? '156, 172, 250' : '108, 124, 208', rim: dark ? 'rgba(129, 140, 248, 0.30)' : 'rgba(67, 56, 202, 0.28)' },
-        tokyonight: { mist: dark ? '122, 162, 247' : '52, 84, 138', rim: dark ? 'rgba(122, 162, 247, 0.26)' : 'rgba(52, 84, 138, 0.20)' },
-        catppuccin: { mist: dark ? '203, 166, 247' : '136, 57, 239', rim: dark ? 'rgba(203, 166, 247, 0.26)' : 'rgba(136, 57, 239, 0.20)' },
-        oled: { mist: dark ? '56, 189, 248' : '2, 132, 199', rim: dark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(2, 132, 199, 0.18)' },
-        inkwash: { mist: dark ? '148, 163, 184' : '100, 116, 139', rim: dark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(71, 85, 105, 0.20)' },
-        rem: { mist: dark ? '86, 184, 255' : '14, 165, 233', rim: dark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(2, 132, 199, 0.28)' },
-        ram: { mist: dark ? '251, 113, 133' : '225, 29, 72', rim: dark ? 'rgba(253, 164, 175, 0.34)' : 'rgba(225, 29, 72, 0.28)' },
-        remram: { mist: dark ? '167, 139, 250' : '124, 58, 237', rim: dark ? 'rgba(196, 181, 253, 0.34)' : 'rgba(124, 58, 237, 0.28)' },
-        miku: { mist: dark ? '45, 212, 191' : '13, 148, 136', rim: dark ? 'rgba(94, 234, 212, 0.36)' : 'rgba(13, 148, 136, 0.28)' },
-        raiden: { mist: dark ? '168, 85, 247' : '147, 51, 234', rim: dark ? 'rgba(216, 180, 254, 0.36)' : 'rgba(147, 51, 234, 0.28)' },
-        frieren: { mist: dark ? '147, 197, 253' : '37, 99, 235', rim: dark ? 'rgba(253, 224, 71, 0.30)' : 'rgba(37, 99, 235, 0.24)' },
-        nier2b: { mist: dark ? '203, 213, 225' : '71, 85, 105', rim: dark ? 'rgba(226, 232, 240, 0.26)' : 'rgba(51, 65, 85, 0.22)' },
-        elysia: { mist: dark ? '244, 114, 182' : '219, 39, 119', rim: dark ? 'rgba(249, 168, 212, 0.36)' : 'rgba(219, 39, 119, 0.28)' },
-      }
-      const pal = palettes[themeId] || palettes.winter
-
-      // 柔和全框内晕，保证输入框四边与四角完整包裹无断层
-      const edgeTop = ctx.createLinearGradient(0, padTop, 0, padTop + Math.min(34, height * 0.42))
-      edgeTop.addColorStop(0, `rgba(${pal.mist}, ${dark ? 0.08 : 0.09})`)
-      edgeTop.addColorStop(1, `rgba(${pal.mist}, 0)`)
-      ctx.fillStyle = edgeTop
-      ctx.fillRect(0, padTop, width, Math.min(34, height * 0.42))
-
-      const edgeBot = ctx.createLinearGradient(0, padTop + height, 0, padTop + height - Math.min(28, height * 0.35))
-      edgeBot.addColorStop(0, `rgba(${pal.mist}, ${dark ? 0.065 : 0.075})`)
-      edgeBot.addColorStop(1, `rgba(${pal.mist}, 0)`)
-      ctx.fillStyle = edgeBot
-      ctx.fillRect(0, padTop + height - Math.min(28, height * 0.35), width, Math.min(28, height * 0.35))
-
-      const corners = [
-        { x: width, y: padTop, rad: Math.min(200, width * 0.28), a: dark ? 0.16 : 0.17 },
-        { x: width, y: padTop + height, rad: Math.min(155, width * 0.22), a: dark ? 0.11 : 0.12 },
-        { x: 0, y: padTop + height, rad: Math.min(165, width * 0.22), a: dark ? 0.12 : 0.13 },
-        { x: 0, y: padTop, rad: Math.min(130, width * 0.18), a: dark ? 0.10 : 0.11 },
-      ]
-      for (const c of corners) {
-        const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.rad)
-        g.addColorStop(0, `rgba(${pal.mist}, ${c.a * 0.85})`)
-        g.addColorStop(0.55, `rgba(${pal.mist}, ${c.a * 0.28})`)
-        g.addColorStop(1, `rgba(${pal.mist}, 0)`)
-        ctx.fillStyle = g
-        ctx.fillRect(0, padTop, width, height)
-      }
-
-      ctx.restore()
+    function drawCornerBackground() {
+      // 已移除输入框四角径向光晕与雾面虚化
     }
 
     function drawCornerArtwork(ctx, width, height, radii, dark, themeId, padTop) {
@@ -5317,7 +5275,7 @@ const PLUGIN_VERSION = '2.27.2'
           const treeX = w - 46 * ns
           drawThemeSprite(g, 'christmas-tree', treeX, cornerY, treeSz)
           drawThemeSprite(g, 'gift', treeX - 40 * ns, cornerY + 2, 28 * ns)
-          drawThemeSprite(g, 'reindeer', treeX - 74 * ns, cornerY, 50 * ns, { flipX: true })
+          drawThemeSprite(g, 'reindeer', treeX - 74 * ns, cornerY, 50 * ns)
         }
       } else if (themeId === 'sakura') {
         // 远山薄雾 + 右下安全角 3D 日式鸟居 + 右上斜探樱花枝
@@ -7097,30 +7055,26 @@ const PLUGIN_VERSION = '2.27.2'
             const flyA = 0.96
             const bob1 = Math.sin(tSec * 6.8) * 3.2 * sc
             const bob2 = Math.sin(tSec * 6.8 + 1.5) * 3.2 * sc
-            // 前方两只飞奔的 3D 驯鹿（水平镜像朝右飞驰）
+            // 前方两只飞奔的驯鹿（精致矢量剪影，天然朝右飞驰）
             drawThemeSprite(ctx, 'reindeer', sx + 62 * sc, sy + 18 * sc + bob1, 40 * sc, {
-              flipX: true,
               alpha: flyA,
               rot: Math.sin(tSec * 6.8) * 0.06,
             })
             drawThemeSprite(ctx, 'reindeer', sx + 102 * sc, sy + 15 * sc + bob2, 42 * sc, {
-              flipX: true,
               alpha: flyA,
               rot: Math.sin(tSec * 6.8 + 1.5) * 0.06,
             })
-            // 领头驯鹿鲁道夫的发光红鼻头
+            // 领头驯鹿鲁道夫的红鼻头
             const rx = sx + 121 * sc
             const ry = sy - 11 * sc + bob2
-            ctx.globalAlpha = dark ? 0.85 : 0.65
-            ctx.drawImage(getBlobSprite('248, 113, 113'), rx - 8 * sc, ry - 8 * sc, 16 * sc, 16 * sc)
             ctx.fillStyle = '#f87171'
             ctx.beginPath()
             ctx.arc(rx, ry, 2.2 * sc, 0, Math.PI * 2)
             ctx.fill()
-            // 3D 雪橇 + 礼盒 + 圣诞老人
+            // 雪橇 + 礼盒 + 圣诞帽
             drawThemeSprite(ctx, 'gift', sx - 13 * sc, sy + 4 * sc, 20 * sc, { alpha: flyA, rot: -0.1 })
-            drawThemeSprite(ctx, 'santa', sx + 4 * sc, sy + 4 * sc, 30 * sc, { alpha: flyA })
-            drawThemeSprite(ctx, 'sled', sx - 2 * sc, sy + 20 * sc, 42 * sc, { flipX: true, alpha: flyA })
+            drawThemeSprite(ctx, 'santa', sx + 4 * sc, sy + 4 * sc, 28 * sc, { alpha: flyA })
+            drawThemeSprite(ctx, 'sled', sx - 2 * sc, sy + 20 * sc, 42 * sc, { alpha: flyA })
             ctx.restore()
           }
         } else if (themeId === 'halloween') {
@@ -7134,14 +7088,8 @@ const PLUGIN_VERSION = '2.27.2'
             const sc = Math.min(0.74, Math.max(0.52, viewW / 1900))
             const flyA = 0.96
             ctx.save()
-            drawThemeSprite(ctx, 'broom', wx + 6 * sc, wy + 22 * sc, 44 * sc, {
-              flipX: true,
+            drawThemeSprite(ctx, 'witch', wx, wy + 18 * sc, 44 * sc, {
               alpha: flyA,
-              rot: -0.68,
-            })
-            drawThemeSprite(ctx, 'witch', wx - 4 * sc, wy + 12 * sc, 36 * sc, {
-              alpha: flyA,
-              rot: -0.06,
             })
             ctx.restore()
           }
@@ -8761,7 +8709,7 @@ const PLUGIN_VERSION = '2.27.2'
           ctx.stroke()
         }
 
-        // Christmas soft warm candle-like fairy lights along top border
+        // Christmas crisp small fairy light dots along top border (no blur/glow)
         if (themeId === 'christmas') {
           const bulbs = Math.max(7, Math.floor(span / 58))
           const bulbColors = ['253, 218, 138', '235, 132, 132', '134, 214, 166', '254, 232, 176']
@@ -8770,7 +8718,10 @@ const PLUGIN_VERSION = '2.27.2'
             const by = baseY + 1 + Math.sin(i * 1.4) * 1.0
             const tw = 0.65 + 0.35 * Math.sin(tSec * 1.3 + i * 1.7)
             const rgb = bulbColors[i % bulbColors.length]
-            drawGlowingDot(ctx, bx, by, 1.9 + tw * 0.5, rgb, 0.38 + tw * 0.25)
+            ctx.fillStyle = `rgba(${rgb}, ${(0.55 + tw * 0.35).toFixed(2)})`
+            ctx.beginPath()
+            ctx.arc(bx, by, 2.2, 0, Math.PI * 2)
+            ctx.fill()
           }
         } else if (themeId === 'halloween') {
           // Subtle eerie violet-amber mist shimmer on top rim
@@ -9192,27 +9143,24 @@ html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
   color: var(--dsh-accent, #60a5fa);
   background: linear-gradient(135deg, var(--dsh-quick-bg, rgba(18, 24, 36, 0.80)), var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)));
   border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.36));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px -6px rgba(0, 0, 0, 0.42), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.28));
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease;
 }
 .dsh-quick-btn:hover {
   transform: translateY(-1.5px) scale(1.03);
   border-color: var(--dsh-accent, #60a5fa);
   background: linear-gradient(135deg, var(--dsh-accent-soft, rgba(96, 165, 250, 0.24)), var(--dsh-quick-bg, rgba(18, 24, 36, 0.72)));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px -6px var(--dsh-accent-glow, rgba(96, 165, 250, 0.48));
 }
 .dsh-quick-btn:active, .dsh-quick-btn[data-fired="1"] {
   transform: scale(0.94);
-  box-shadow: 0 0 20px 0 var(--dsh-accent-glow, rgba(96, 165, 250, 0.55));
 }
 html[data-dsh-tint="1"] .dsh-season-composer {
   border-color: var(--dsh-accent-border, var(--dsh-accent-soft)) !important;
-  box-shadow: inset 0 0 22px -12px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 18px -8px var(--dsh-accent-soft) !important;
-  transition: border-color 240ms ease, box-shadow 260ms ease !important;
+  box-shadow: none !important;
+  transition: border-color 240ms ease !important;
 }
 html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
   border-color: var(--dsh-accent, #60a5fa) !important;
-  box-shadow: inset 0 0 26px -10px var(--dsh-accent-glow, var(--dsh-accent-soft)), 0 0 24px -6px var(--dsh-accent-glow, var(--dsh-accent-soft)) !important;
+  box-shadow: none !important;
 }
 .dsh-startup-veil {
   position: fixed; inset: 0; z-index: 2147483646;
@@ -9800,7 +9748,7 @@ ${typoCss}
               setCss(frostCanvas, 'left', `${rect.left}px`)
               setCss(frostCanvas, 'top', `${rect.top - padTop}px`)
               setCss(frostCanvas, 'display', 'block')
-              const key = `${Math.ceil(rect.width * dpr)}x${Math.ceil(rect.height * dpr)}:${radii.map(n => Math.round(n)).join(',')}:${dark}:${themeId}`
+              const key = `${Math.ceil(rect.width * dpr)}x${Math.ceil(rect.height * dpr)}:${radii.map(n => Math.round(n)).join(',')}:${dark}:${themeId}:${themeSpriteVersion}`
               if (key !== cachedFrostKey) {
                 cachedFrostKey = key
                 renderCornerOverlay(frostCanvas, rect.width, rect.height, radii, dark, themeId)
@@ -11416,7 +11364,7 @@ ${typoCss}
 .dsh-ctx-dock[data-flash="ok"] .dsh-ctx-dock-fill { animation: dsh-ctx-flash 1.35s ease-out; }
 .dsh-ctx-dock-title { opacity: 0.76; letter-spacing: 0.02em; font-weight: 500; }
 .dsh-ctx-dock-track { position: relative; width: 118px; height: 5px; border-radius: 999px; background: var(--dsh-dock-track, rgba(148, 163, 184, 0.26)); overflow: visible; }
-.dsh-ctx-dock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, var(--dsh-accent, #60a5fa), var(--dsh-accent-glow, #93c5fd)); box-shadow: 0 0 8px -1px var(--dsh-accent-soft, rgba(96, 165, 250, 0.5)); transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease; }
+.dsh-ctx-dock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--dsh-accent, #60a5fa); transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease; }
 .dsh-ctx-dock[data-tone="warn"] .dsh-ctx-dock-fill { background: linear-gradient(90deg, #f59e0b, #fde047); animation: dsh-ctx-pulse 2.2s ease-in-out infinite; }
 .dsh-ctx-dock[data-tone="hot"] .dsh-ctx-dock-fill { background: linear-gradient(90deg, #ef4444, #fb923c); animation: dsh-ctx-pulse 1.1s ease-in-out infinite; }
 .dsh-ctx-dock-mark { position: absolute; top: -2px; width: 1.5px; height: 9px; border-radius: 1px; background: currentColor; opacity: 0.72; }
@@ -11426,7 +11374,7 @@ ${typoCss}
 .dsh-ctx-dock-figures { opacity: 0.72; font-variant-numeric: tabular-nums; }
 .dsh-ctx-dock-chip { appearance: none; height: 20px; padding: 0 8px; border-radius: 999px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--dsh-accent, #60a5fa); background: var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)); border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.34)); transition: background 140ms ease, opacity 140ms ease, transform 120ms ease; }
 .dsh-ctx-dock-chip:hover:not(:disabled) { transform: translateY(-0.5px); border-color: var(--dsh-accent, #60a5fa); }
-.dsh-ctx-dock-chip.is-on { background: var(--dsh-accent, #60a5fa); color: #fff; border-color: transparent; box-shadow: 0 2px 8px -2px var(--dsh-accent-glow, rgba(96, 165, 250, 0.55)); }
+.dsh-ctx-dock-chip.is-on { background: var(--dsh-accent, #60a5fa); color: #fff; border-color: transparent; }
 .dsh-ctx-dock-chip:disabled { opacity: 0.5; cursor: default; }
 .dsh-ctx-dock-note { opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; color: var(--dsh-accent, #60a5fa); }
 .dsh-ctx-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.22)); font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif; }

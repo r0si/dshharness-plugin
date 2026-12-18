@@ -846,15 +846,27 @@ export function apply(ctx) {
             if (!/^[a-z0-9_-]{1,32}$/i.test(id)) {
               return new Response('invalid sprite id', { status: 400 })
             }
-            const filePath = join(SPRITE_DIR, `${id}.png`)
-            const bytes = await readFile(filePath)
-            return new Response(bytes, {
-              status: 200,
-              headers: {
-                'content-type': 'image/png',
-                'cache-control': 'public, max-age=86400',
-              },
-            })
+            const svgPath = join(SPRITE_DIR, `${id}.svg`)
+            try {
+              const bytes = await readFile(svgPath)
+              return new Response(bytes, {
+                status: 200,
+                headers: {
+                  'content-type': 'image/svg+xml; charset=utf-8',
+                  'cache-control': 'public, max-age=86400',
+                },
+              })
+            } catch {
+              const pngPath = join(SPRITE_DIR, `${id}.png`)
+              const bytes = await readFile(pngPath)
+              return new Response(bytes, {
+                status: 200,
+                headers: {
+                  'content-type': 'image/png',
+                  'cache-control': 'public, max-age=86400',
+                },
+              })
+            }
           } catch {
             return new Response('sprite not found', { status: 404 })
           }
