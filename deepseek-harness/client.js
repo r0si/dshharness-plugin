@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.26.0'
+const PLUGIN_VERSION = '2.27.0'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -5257,224 +5257,54 @@ const PLUGIN_VERSION = '2.26.0'
       g.fill()
     }
 
-    function drawReindeerSilhouette(g, x, y, s, col, runningPhase) {
-      g.save()
-      g.translate(x, y)
-      g.scale(s, s)
-      g.fillStyle = col
-      g.strokeStyle = col
-      g.lineCap = 'round'
-      // 躯干
-      g.beginPath()
-      g.ellipse(0, 0, 14, 6.2, -0.06, 0, Math.PI * 2)
-      g.fill()
-      // 颈部与头部
-      g.beginPath()
-      g.moveTo(9, -3)
-      g.quadraticCurveTo(15, -11, 18, -14)
-      g.lineTo(24, -13)
-      g.quadraticCurveTo(25, -10, 20, -9)
-      g.quadraticCurveTo(15, -5, 12, 2)
-      g.closePath()
-      g.fill()
-      // 尾巴
-      g.beginPath()
-      g.moveTo(-13, -2)
-      g.lineTo(-17, -6)
-      g.lineTo(-12, 1)
-      g.closePath()
-      g.fill()
-      // 分叉鹿角
-      g.lineWidth = 1.4
-      g.beginPath()
-      g.moveTo(17, -14)
-      g.lineTo(14, -22)
-      g.moveTo(15.5, -18)
-      g.lineTo(19, -21)
-      g.moveTo(19, -14)
-      g.lineTo(21, -22)
-      g.moveTo(20, -18)
-      g.lineTo(24, -20)
-      g.stroke()
-      // 四条腿（静止或奔跑摆动）
-      const swing = runningPhase == null ? 0 : Math.sin(runningPhase) * 7
-      g.lineWidth = 2.1
-      g.beginPath()
-      g.moveTo(8, 3)
-      g.lineTo(11 + swing, 14)
-      g.moveTo(4, 4)
-      g.lineTo(6 - swing * 0.6, 14)
-      g.moveTo(-8, 3)
-      g.lineTo(-11 - swing, 14)
-      g.moveTo(-11, 2)
-      g.lineTo(-14 + swing * 0.6, 13)
-      g.stroke()
-      g.restore()
+    // 网络精选透明 3D 图标素材缓存（Microsoft Fluent 3D 离线托管于 /api/beautify/sprite）
+    const THEME_SPRITE_CACHE = new Map()
+    let themeSpriteVersion = 0
+
+    function getThemeSprite(id) {
+      if (!id || typeof Image === 'undefined') return null
+      const cached = THEME_SPRITE_CACHE.get(id)
+      if (cached) return cached.loaded ? cached.img : null
+      const img = new Image()
+      const entry = { img, loaded: false, failed: false }
+      THEME_SPRITE_CACHE.set(id, entry)
+      img.onload = () => {
+        entry.loaded = true
+        themeSpriteVersion++
+      }
+      img.onerror = () => {
+        entry.failed = true
+      }
+      img.src = `/api/beautify/sprite?id=${encodeURIComponent(id)}`
+      return null
     }
 
-    function drawDecoratedChristmasTree(g, cx, baseY, treeH, dark) {
+    function drawThemeSprite(g, id, cx, bottomY, size, opts) {
+      const img = getThemeSprite(id)
+      if (!img) return false
+      const flipX = Boolean(opts && opts.flipX)
+      const alpha = opts && typeof opts.alpha === 'number' ? opts.alpha : 1
+      const rot = opts && typeof opts.rot === 'number' ? opts.rot : 0
+      const glow = opts && opts.glow
       g.save()
-      const treeW = treeH * 0.56
-      const trunkW = Math.max(6, treeH * 0.08)
-      const trunkH = treeH * 0.12
-      // 树干
-      g.fillStyle = dark ? 'rgba(42, 24, 16, 0.72)' : 'rgba(92, 62, 42, 0.42)'
-      g.fillRect(cx - trunkW * 0.5, baseY - trunkH, trunkW, trunkH)
-      // 5 层丰满松枝
-      const leafCol = dark ? 'rgba(12, 44, 34, 0.78)' : 'rgba(26, 92, 66, 0.36)'
-      const edgeCol = dark ? 'rgba(134, 239, 172, 0.18)' : 'rgba(255, 255, 255, 0.45)'
-      const tiers = 5
-      for (let i = 0; i < tiers; i++) {
-        const t0 = i / tiers
-        const topY = baseY - treeH + t0 * (treeH * 0.76)
-        const botY = topY + treeH * 0.28
-        const halfW = treeW * (0.19 + t0 * 0.35)
-        g.fillStyle = leafCol
+      if (glow) {
+        g.globalAlpha = alpha * 0.45
+        const gr = size * 0.72
+        const gl = g.createRadialGradient(cx, bottomY - size * 0.48, 0, cx, bottomY - size * 0.48, gr)
+        gl.addColorStop(0, glow)
+        gl.addColorStop(1, 'rgba(0,0,0,0)')
+        g.fillStyle = gl
         g.beginPath()
-        g.moveTo(cx, topY)
-        g.quadraticCurveTo(cx - halfW * 0.52, (topY + botY) * 0.55, cx - halfW, botY)
-        g.quadraticCurveTo(cx, botY + treeH * 0.03, cx + halfW, botY)
-        g.quadraticCurveTo(cx + halfW * 0.52, (topY + botY) * 0.55, cx, topY)
-        g.closePath()
-        g.fill()
-        // 雪边高光
-        g.strokeStyle = edgeCol
-        g.lineWidth = 1.1
-        g.stroke()
-      }
-      // 彩灯装饰线与彩球
-      const bulbs = [
-        [-0.08, 0.24, '#f87171'], [0.09, 0.28, '#fde047'],
-        [-0.17, 0.42, '#60a5fa'], [0.02, 0.45, '#f87171'], [0.16, 0.43, '#fde047'],
-        [-0.24, 0.60, '#fde047'], [-0.07, 0.63, '#4ade80'], [0.10, 0.62, '#f87171'], [0.23, 0.59, '#60a5fa'],
-        [-0.31, 0.78, '#f87171'], [-0.12, 0.81, '#fde047'], [0.08, 0.80, '#60a5fa'], [0.27, 0.77, '#4ade80'],
-      ]
-      for (const [bx, by, col] of bulbs) {
-        g.fillStyle = col
-        g.globalAlpha = dark ? 0.82 : 0.62
-        g.beginPath()
-        g.arc(cx + treeW * bx, baseY - treeH + treeH * by, Math.max(2, treeH * 0.018), 0, Math.PI * 2)
+        g.arc(cx, bottomY - size * 0.48, gr, 0, Math.PI * 2)
         g.fill()
       }
-      // 树顶发光金色五角星
-      const starY = baseY - treeH - 2
-      const sg = g.createRadialGradient(cx, starY, 0, cx, starY, treeH * 0.14)
-      sg.addColorStop(0, 'rgba(254, 240, 138, 0.88)')
-      sg.addColorStop(0.5, 'rgba(250, 204, 21, 0.28)')
-      sg.addColorStop(1, 'rgba(250, 204, 21, 0)')
-      g.globalAlpha = 1
-      g.fillStyle = sg
-      g.beginPath()
-      g.arc(cx, starY, treeH * 0.14, 0, Math.PI * 2)
-      g.fill()
-      g.fillStyle = dark ? '#fef08a' : '#eab308'
-      drawStar5(g, cx, starY, Math.max(6, treeH * 0.068), Math.max(2.6, treeH * 0.03))
-      // 树下 3 个圣诞礼盒
-      const gifts = [
-        [-treeW * 0.30, 16, 13, dark ? 'rgba(220, 68, 78, 0.72)' : 'rgba(220, 38, 38, 0.42)', '#fde047'],
-        [treeW * 0.16, 18, 15, dark ? 'rgba(52, 168, 118, 0.70)' : 'rgba(22, 163, 74, 0.38)', '#f87171'],
-        [treeW * 0.34, 13, 11, dark ? 'rgba(234, 179, 8, 0.70)' : 'rgba(217, 119, 6, 0.38)', '#fff7ed'],
-      ]
-      for (const [gx, gw, gh, bodyCol, ribCol] of gifts) {
-        const x0 = cx + gx - gw * 0.5
-        const y0 = baseY - gh
-        g.fillStyle = bodyCol
-        g.fillRect(x0, y0, gw, gh)
-        g.fillStyle = ribCol
-        g.globalAlpha = dark ? 0.8 : 0.6
-        g.fillRect(x0 + gw * 0.44, y0, gw * 0.12, gh)
-        g.fillRect(x0, y0 + gh * 0.42, gw, gh * 0.14)
-        g.globalAlpha = 1
-      }
+      g.globalAlpha = alpha
+      g.translate(cx, bottomY - size * 0.5)
+      if (rot) g.rotate(rot)
+      if (flipX) g.scale(-1, 1)
+      g.drawImage(img, -size * 0.5, -size * 0.5, size, size)
       g.restore()
-    }
-
-    function drawSnowman(g, cx, baseY, h, dark) {
-      g.save()
-      const snowCol = dark ? 'rgba(206, 228, 250, 0.34)' : 'rgba(255, 255, 255, 0.72)'
-      const strokeCol = dark ? 'rgba(186, 224, 255, 0.25)' : 'rgba(120, 156, 194, 0.35)'
-      const r1 = h * 0.28
-      const r2 = h * 0.21
-      const r3 = h * 0.15
-      const y1 = baseY - r1 * 0.85
-      const y2 = y1 - r1 - r2 * 0.72
-      const y3 = y2 - r2 - r3 * 0.72
-      g.fillStyle = snowCol
-      g.strokeStyle = strokeCol
-      g.lineWidth = 1
-      for (const [yy, rr] of [[y1, r1], [y2, r2], [y3, r3]]) {
-        g.beginPath()
-        g.arc(cx, yy, rr, 0, Math.PI * 2)
-        g.fill()
-        g.stroke()
-      }
-      // 红围巾
-      g.fillStyle = dark ? 'rgba(248, 113, 113, 0.65)' : 'rgba(220, 38, 38, 0.48)'
-      g.fillRect(cx - r3 * 1.05, y3 + r3 * 0.68, r3 * 2.1, r3 * 0.42)
-      g.beginPath()
-      g.moveTo(cx + r3 * 0.4, y3 + r3 * 0.95)
-      g.lineTo(cx + r3 * 1.25, y2 + r2 * 0.25)
-      g.lineTo(cx + r3 * 0.82, y2 + r2 * 0.35)
-      g.lineTo(cx + r3 * 0.15, y3 + r3 * 0.95)
-      g.closePath()
-      g.fill()
-      // 礼帽
-      g.fillStyle = dark ? 'rgba(24, 34, 52, 0.78)' : 'rgba(52, 68, 92, 0.48)'
-      g.fillRect(cx - r3 * 1.25, y3 - r3 * 0.98, r3 * 2.5, r3 * 0.24)
-      g.fillRect(cx - r3 * 0.78, y3 - r3 * 1.95, r3 * 1.56, r3 * 1.02)
-      // 树枝手臂
-      g.strokeStyle = dark ? 'rgba(120, 92, 74, 0.55)' : 'rgba(110, 82, 62, 0.38)'
-      g.lineWidth = 1.4
-      g.beginPath()
-      g.moveTo(cx - r2 * 0.85, y2)
-      g.lineTo(cx - r2 * 1.95, y2 - r2 * 0.65)
-      g.moveTo(cx + r2 * 0.85, y2)
-      g.lineTo(cx + r2 * 1.95, y2 - r2 * 0.55)
-      g.stroke()
-      g.restore()
-    }
-
-    function drawLantern(g, cx, topY, r, dark) {
-      g.save()
-      // 吊绳
-      g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.55)' : 'rgba(180, 83, 9, 0.42)'
-      g.lineWidth = 1.4
-      g.beginPath()
-      g.moveTo(cx, 0)
-      g.lineTo(cx, topY)
-      g.stroke()
-      // 暖光外晕
-      const lg = g.createRadialGradient(cx, topY + r, 0, cx, topY + r, r * 3.8)
-      lg.addColorStop(0, dark ? 'rgba(255, 136, 72, 0.34)' : 'rgba(239, 68, 68, 0.16)')
-      lg.addColorStop(1, 'rgba(255, 136, 72, 0)')
-      g.fillStyle = lg
-      g.beginPath()
-      g.arc(cx, topY + r, r * 3.8, 0, Math.PI * 2)
-      g.fill()
-      // 红灯身
-      g.fillStyle = dark ? 'rgba(220, 48, 52, 0.80)' : 'rgba(220, 38, 38, 0.46)'
-      g.beginPath()
-      g.ellipse(cx, topY + r, r * 1.15, r * 0.92, 0, 0, Math.PI * 2)
-      g.fill()
-      // 金色筋线与上下灯帽
-      g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.55)' : 'rgba(217, 119, 6, 0.45)'
-      g.lineWidth = 1
-      g.beginPath()
-      g.ellipse(cx, topY + r, r * 0.55, r * 0.90, 0, 0, Math.PI * 2)
-      g.stroke()
-      g.fillStyle = dark ? 'rgba(250, 204, 21, 0.85)' : 'rgba(202, 138, 4, 0.60)'
-      g.fillRect(cx - r * 0.55, topY + r * 0.02, r * 1.1, r * 0.20)
-      g.fillRect(cx - r * 0.48, topY + r * 1.82, r * 0.96, r * 0.18)
-      // 垂坠流苏
-      g.strokeStyle = dark ? 'rgba(250, 204, 21, 0.65)' : 'rgba(220, 38, 38, 0.45)'
-      g.lineWidth = 1.2
-      for (const dx of [-0.22, 0, 0.22]) {
-        g.beginPath()
-        g.moveTo(cx + r * dx, topY + r * 2.0)
-        g.lineTo(cx + r * dx * 1.2, topY + r * 2.95)
-        g.stroke()
-      }
-      g.restore()
+      return true
     }
 
     function drawScenicBackdrop(g, w, h, dark, themeId) {
@@ -5489,78 +5319,46 @@ const PLUGIN_VERSION = '2.26.0'
           drawPineTree(g, w * px, h, h * ph, pineCol)
         }
         if (themeId === 'winter') {
-          // 冬季萌系礼帽雪人剪影 + 路灯微光
-          drawSnowman(g, w * 0.89, h * 0.985, Math.min(82, h * 0.115), dark)
+          // 冬季 3D 雪人透明素材
+          drawThemeSprite(g, 'snowman', w * 0.89, h * 0.992, Math.min(112, h * 0.145), {
+            alpha: dark ? 0.88 : 0.78,
+            glow: dark ? 'rgba(186, 224, 255, 0.36)' : 'rgba(147, 197, 253, 0.22)',
+          })
         }
         if (themeId === 'christmas') {
-          // 1. 右下角华丽装饰圣诞树（彩球 + 金星 + 树下礼盒）
-          drawDecoratedChristmasTree(g, w * 0.905, h * 0.99, Math.min(185, h * 0.24), dark)
-          // 2. 左下角暖光圣诞木屋（雪顶 + 烟囱 + 四格暖窗）
-          const hx = w * 0.115
-          const hy = h * 0.99
-          const hw = Math.min(72, w * 0.068)
-          const hh = hw * 0.56
-          g.fillStyle = dark ? 'rgba(34, 20, 18, 0.72)' : 'rgba(120, 74, 52, 0.34)'
-          g.fillRect(hx - hw * 0.5, hy - hh, hw, hh)
-          // 烟囱
-          g.fillRect(hx + hw * 0.16, hy - hh - hh * 0.52, hw * 0.15, hh * 0.42)
-          // 屋顶 + 厚雪边
-          g.beginPath()
-          g.moveTo(hx - hw * 0.64, hy - hh + 2)
-          g.lineTo(hx, hy - hh - hh * 0.62)
-          g.lineTo(hx + hw * 0.64, hy - hh + 2)
-          g.closePath()
-          g.fill()
-          g.strokeStyle = dark ? 'rgba(226, 240, 255, 0.45)' : 'rgba(255, 255, 255, 0.78)'
-          g.lineWidth = 2.6
-          g.beginPath()
-          g.moveTo(hx - hw * 0.62, hy - hh + 1)
-          g.lineTo(hx, hy - hh - hh * 0.62)
-          g.lineTo(hx + hw * 0.62, hy - hh + 1)
-          g.stroke()
-          // 木屋暖光四格窗
-          const wx = hx - hw * 0.22
-          const wy = hy - hh * 0.62
-          const wGlow = g.createRadialGradient(wx + 8, wy + 7, 0, wx + 8, wy + 7, 26)
-          wGlow.addColorStop(0, 'rgba(255, 214, 118, 0.78)')
-          wGlow.addColorStop(1, 'rgba(255, 190, 90, 0)')
-          g.fillStyle = wGlow
-          g.beginPath()
-          g.arc(wx + 8, wy + 7, 26, 0, Math.PI * 2)
-          g.fill()
-          g.fillStyle = 'rgba(255, 232, 152, 0.92)'
-          g.fillRect(wx, wy, 15, 13)
-          g.strokeStyle = 'rgba(62, 34, 22, 0.7)'
-          g.lineWidth = 1.2
-          g.beginPath()
-          g.moveTo(wx + 7.5, wy)
-          g.lineTo(wx + 7.5, wy + 13)
-          g.moveTo(wx, wy + 6.5)
-          g.lineTo(wx + 15, wy + 6.5)
-          g.stroke()
-          // 3. 左侧雪坡上的驻足驯鹿剪影
-          drawReindeerSilhouette(g, w * 0.205, h * 0.945, Math.min(1.05, h / 780), dark ? 'rgba(22, 34, 48, 0.68)' : 'rgba(84, 108, 134, 0.34)', null)
+          // 1. 右下角 3D 圣诞树 + 树下礼盒（网络精选透明素材）
+          const treeSz = Math.min(196, h * 0.255)
+          drawThemeSprite(g, 'christmas-tree', w * 0.905, h * 0.995, treeSz, {
+            alpha: dark ? 0.92 : 0.86,
+            glow: dark ? 'rgba(253, 224, 71, 0.34)' : 'rgba(251, 191, 36, 0.22)',
+          })
+          drawThemeSprite(g, 'gift', w * 0.905 - treeSz * 0.34, h * 0.995, treeSz * 0.26, {
+            alpha: dark ? 0.9 : 0.84,
+          })
+          drawThemeSprite(g, 'gift', w * 0.905 + treeSz * 0.28, h * 0.998, treeSz * 0.21, {
+            alpha: dark ? 0.86 : 0.8,
+            rot: 0.08,
+          })
+          // 2. 左下角暖光 3D 小屋
+          drawThemeSprite(g, 'cabin', w * 0.115, h * 0.995, Math.min(116, h * 0.15), {
+            alpha: dark ? 0.88 : 0.82,
+            glow: dark ? 'rgba(255, 214, 118, 0.40)' : 'rgba(251, 191, 36, 0.22)',
+          })
+          // 3. 左侧雪坡上的 3D 圣诞驯鹿
+          drawThemeSprite(g, 'reindeer', w * 0.21, h * 0.988, Math.min(90, h * 0.118), {
+            flipX: true,
+            alpha: dark ? 0.88 : 0.82,
+            glow: dark ? 'rgba(254, 240, 138, 0.22)' : null,
+          })
         }
       } else if (themeId === 'sakura') {
-        // 远山薄雾 + 左下日式鸟居剪影 + 右上斜探樱花枝
+        // 远山薄雾 + 左下 3D 日式鸟居 + 右上斜探樱花枝
         drawRidge(g, w, h, h * 0.88, h * 0.09, 1.5, 0.9, dark ? `rgba(48, 26, 52, ${0.30 * a})` : `rgba(232, 164, 194, ${0.16 * a})`, null)
         drawRidge(g, w, h, h * 0.94, h * 0.055, 2.2, 2.6, dark ? `rgba(34, 18, 38, ${0.38 * a})` : `rgba(218, 142, 178, ${0.18 * a})`, null)
-        // 日式鸟居剪影
-        const tx = w * 0.11
-        const ty = h * 0.985
-        const th = Math.min(68, h * 0.095)
-        const tw = th * 0.92
-        g.fillStyle = dark ? 'rgba(138, 42, 74, 0.44)' : 'rgba(190, 56, 98, 0.24)'
-        g.fillRect(tx - tw * 0.34, ty - th * 0.82, tw * 0.09, th * 0.82)
-        g.fillRect(tx + tw * 0.25, ty - th * 0.82, tw * 0.09, th * 0.82)
-        g.fillRect(tx - tw * 0.46, ty - th * 0.66, tw * 0.92, th * 0.09)
-        g.beginPath()
-        g.moveTo(tx - tw * 0.56, ty - th * 0.88)
-        g.quadraticCurveTo(tx, ty - th * 0.78, tx + tw * 0.56, ty - th * 0.88)
-        g.lineTo(tx + tw * 0.52, ty - th * 0.77)
-        g.quadraticCurveTo(tx, ty - th * 0.70, tx - tw * 0.52, ty - th * 0.77)
-        g.closePath()
-        g.fill()
+        drawThemeSprite(g, 'torii', w * 0.11, h * 0.992, Math.min(104, h * 0.135), {
+          alpha: dark ? 0.84 : 0.76,
+          glow: dark ? 'rgba(244, 114, 182, 0.26)' : null,
+        })
         // 右上角精细樱花枝
         g.strokeStyle = dark ? 'rgba(128, 82, 106, 0.34)' : 'rgba(148, 92, 114, 0.26)'
         g.lineWidth = 3.2
@@ -5643,10 +5441,22 @@ const PLUGIN_VERSION = '2.26.0'
         g.lineTo(w, h)
         g.closePath()
         g.fill()
-        // 左右挂精细宫灯
-        const lr = Math.min(17, w * 0.016)
-        drawLantern(g, w * 0.11, h * 0.045, lr, dark)
-        drawLantern(g, w * 0.89, h * 0.05, lr, dark)
+        // 左右挂 3D 宫灯（网络精选透明素材）
+        const lsz = Math.min(64, Math.max(42, w * 0.044))
+        g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.45)' : 'rgba(180, 83, 9, 0.38)'
+        g.lineWidth = 1.4
+        g.beginPath()
+        g.moveTo(w * 0.11, 0); g.lineTo(w * 0.11, h * 0.045)
+        g.moveTo(w * 0.89, 0); g.lineTo(w * 0.89, h * 0.05)
+        g.stroke()
+        drawThemeSprite(g, 'lantern', w * 0.11, h * 0.045 + lsz, lsz, {
+          alpha: dark ? 0.90 : 0.84,
+          glow: dark ? 'rgba(239, 68, 68, 0.42)' : 'rgba(245, 158, 11, 0.22)',
+        })
+        drawThemeSprite(g, 'lantern', w * 0.89, h * 0.05 + lsz, lsz, {
+          alpha: dark ? 0.90 : 0.84,
+          glow: dark ? 'rgba(239, 68, 68, 0.42)' : 'rgba(245, 158, 11, 0.22)',
+        })
       } else if (themeId === 'midautumn') {
         // 水墨远山云海 + 山顶赏月亭 + 右上精细桂枝
         drawRidge(g, w, h, h * 0.85, h * 0.095, 1.6, 0.8, dark ? `rgba(22, 28, 52, ${0.38 * a})` : `rgba(156, 142, 102, ${0.16 * a})`, dark ? 'rgba(253, 224, 71, 0.10)' : null)
@@ -5675,6 +5485,11 @@ const PLUGIN_VERSION = '2.26.0'
           g.arc(w * gx, h * gy, 3.2, 0, Math.PI * 2)
           g.fill()
         }
+        // 右下角 3D 玉兔透明素材
+        drawThemeSprite(g, 'rabbit', w * 0.88, h * 0.985, Math.min(78, h * 0.105), {
+          alpha: dark ? 0.84 : 0.78,
+          glow: dark ? 'rgba(253, 224, 71, 0.28)' : null,
+        })
       } else if (themeId === 'qixi') {
         // 星野远山 + 银河鹊桥 + 桥上双星与群鹊剪影
         drawRidge(g, w, h, h * 0.89, h * 0.075, 1.9, 1.1, dark ? `rgba(24, 18, 48, ${0.42 * a})` : `rgba(138, 102, 198, ${0.16 * a})`, null)
@@ -5762,59 +5577,22 @@ const PLUGIN_VERSION = '2.26.0'
         g.arc(tx, h - th * 0.36, 12, 0, Math.PI * 2)
         g.fill()
       } else if (themeId === 'halloween') {
-        // 哥特双塔古堡 + 左下发光南瓜灯（Jack-o'-lantern）
+        // 远山 + 左下 3D 古堡 + 右下 3D 南瓜灯与小幽灵（网络精选透明素材）
         drawRidge(g, w, h, h * 0.87, h * 0.095, 2.2, 0.3, dark ? `rgba(26, 14, 42, ${0.46 * a})` : `rgba(116, 86, 152, ${0.18 * a})`, null)
-        g.fillStyle = dark ? 'rgba(22, 10, 36, 0.64)' : 'rgba(98, 72, 132, 0.26)'
-        const cx = w * 0.14
-        const cy = h * 0.82
-        g.fillRect(cx - 16, cy, 32, h * 0.18)
-        g.fillRect(cx + 14, cy + 12, 18, h * 0.16)
-        g.beginPath()
-        g.moveTo(cx - 20, cy)
-        g.lineTo(cx, cy - 38)
-        g.lineTo(cx + 20, cy)
-        g.moveTo(cx + 11, cy + 12)
-        g.lineTo(cx + 23, cy - 16)
-        g.lineTo(cx + 35, cy + 12)
-        g.closePath()
-        g.fill()
-        // 古堡暖橙窗光
-        g.fillStyle = 'rgba(251, 146, 60, 0.72)'
-        g.fillRect(cx - 3, cy + 12, 6, 10)
-        // 右下发光南瓜灯
-        const px = w * 0.88
-        const py = h * 0.955
-        const pr = Math.min(20, h * 0.028)
-        const pg = g.createRadialGradient(px, py, 0, px, py, pr * 2.6)
-        pg.addColorStop(0, 'rgba(251, 146, 60, 0.42)')
-        pg.addColorStop(1, 'rgba(251, 146, 60, 0)')
-        g.fillStyle = pg
-        g.beginPath()
-        g.arc(px, py, pr * 2.6, 0, Math.PI * 2)
-        g.fill()
-        g.fillStyle = dark ? 'rgba(234, 88, 12, 0.78)' : 'rgba(234, 88, 12, 0.48)'
-        g.beginPath()
-        g.ellipse(px, py, pr * 1.18, pr * 0.88, 0, 0, Math.PI * 2)
-        g.fill()
-        // 瓜蒂
-        g.fillStyle = dark ? 'rgba(42, 68, 36, 0.8)' : 'rgba(62, 88, 48, 0.5)'
-        g.fillRect(px - 2.2, py - pr * 1.15, 4.4, pr * 0.35)
-        // 发光三角眼与咧嘴
-        g.fillStyle = 'rgba(254, 240, 138, 0.92)'
-        g.beginPath()
-        g.moveTo(px - pr * 0.52, py - pr * 0.12)
-        g.lineTo(px - pr * 0.30, py - pr * 0.42)
-        g.lineTo(px - pr * 0.12, py - pr * 0.12)
-        g.moveTo(px + pr * 0.12, py - pr * 0.12)
-        g.lineTo(px + pr * 0.30, py - pr * 0.42)
-        g.lineTo(px + pr * 0.52, py - pr * 0.12)
-        g.closePath()
-        g.fill()
-        g.beginPath()
-        g.arc(px, py + pr * 0.14, pr * 0.46, 0.15 * Math.PI, 0.85 * Math.PI)
-        g.fill()
+        drawThemeSprite(g, 'castle', w * 0.14, h * 0.992, Math.min(118, h * 0.155), {
+          alpha: dark ? 0.82 : 0.74,
+          glow: dark ? 'rgba(168, 85, 247, 0.32)' : null,
+        })
+        drawThemeSprite(g, 'pumpkin', w * 0.88, h * 0.992, Math.min(92, h * 0.12), {
+          alpha: dark ? 0.92 : 0.84,
+          glow: dark ? 'rgba(251, 146, 60, 0.45)' : 'rgba(249, 115, 22, 0.24)',
+        })
+        drawThemeSprite(g, 'ghost', w * 0.81, h * 0.90, Math.min(54, h * 0.072), {
+          alpha: dark ? 0.72 : 0.62,
+          rot: -0.1,
+        })
       } else if (themeId === 'aurora') {
-        // 北欧峡湾尖峰 + 冰湖 + 极地暖光营地帐篷与驯鹿剪影
+        // 北欧峡湾尖峰 + 冰湖 + 3D 极地营地帐篷与驯鹿
         g.fillStyle = dark ? 'rgba(7, 20, 26, 0.56)' : 'rgba(64, 122, 118, 0.20)'
         g.beginPath()
         g.moveTo(0, h)
@@ -5828,24 +5606,14 @@ const PLUGIN_VERSION = '2.26.0'
         lake.addColorStop(1, 'rgba(6, 182, 212, 0)')
         g.fillStyle = lake
         g.fillRect(0, h * 0.86, w, h * 0.14)
-        // 暖光三角帐篷
-        const tx = w * 0.15
-        const ty = h * 0.94
-        const tg = g.createRadialGradient(tx, ty - 8, 0, tx, ty - 8, 28)
-        tg.addColorStop(0, 'rgba(253, 224, 128, 0.45)')
-        tg.addColorStop(1, 'rgba(253, 224, 128, 0)')
-        g.fillStyle = tg
-        g.beginPath()
-        g.arc(tx, ty - 8, 28, 0, Math.PI * 2)
-        g.fill()
-        g.fillStyle = dark ? 'rgba(251, 191, 36, 0.62)' : 'rgba(217, 119, 6, 0.36)'
-        g.beginPath()
-        g.moveTo(tx - 15, ty)
-        g.lineTo(tx, ty - 20)
-        g.lineTo(tx + 15, ty)
-        g.closePath()
-        g.fill()
-        drawReindeerSilhouette(g, w * 0.86, h * 0.92, 0.85, dark ? 'rgba(10, 28, 36, 0.72)' : 'rgba(56, 108, 104, 0.34)', null)
+        drawThemeSprite(g, 'tent', w * 0.15, h * 0.988, Math.min(88, h * 0.115), {
+          alpha: dark ? 0.86 : 0.78,
+          glow: dark ? 'rgba(253, 224, 128, 0.36)' : null,
+        })
+        drawThemeSprite(g, 'reindeer', w * 0.86, h * 0.985, Math.min(86, h * 0.112), {
+          alpha: dark ? 0.86 : 0.78,
+          glow: dark ? 'rgba(52, 211, 153, 0.22)' : null,
+        })
       } else if (themeId === 'plumrain') {
         // 江南远山 + 黛瓦马头墙 + 单孔石拱桥与乌篷船
         drawRidge(g, w, h, h * 0.84, h * 0.085, 1.5, 1.4, dark ? `rgba(18, 30, 44, ${0.38 * a})` : `rgba(104, 126, 148, ${0.18 * a})`, null)
@@ -6081,12 +5849,13 @@ const PLUGIN_VERSION = '2.26.0'
           g.arc(w * hx, h * hy, hr * 0.55, 0, Math.PI * 2)
           g.stroke()
         }
-        for (const [pxx, pyy, prr] of [[0.86, 0.978, 8], [0.91, 0.990, 6]]) {
-          g.fillStyle = dark ? 'rgba(226, 122, 40, 0.62)' : 'rgba(196, 104, 26, 0.42)'
-          g.beginPath()
-          g.ellipse(w * pxx, h * pyy, prr, prr * 0.78, 0, 0, Math.PI * 2)
-          g.fill()
-        }
+        drawThemeSprite(g, 'turkey', w * 0.88, h * 0.992, Math.min(82, h * 0.108), {
+          alpha: dark ? 0.88 : 0.82,
+          glow: dark ? 'rgba(245, 158, 11, 0.24)' : null,
+        })
+        drawThemeSprite(g, 'pumpkin', w * 0.94, h * 0.994, Math.min(54, h * 0.072), {
+          alpha: dark ? 0.84 : 0.78,
+        })
       } else if (themeId === 'carnival') {
         // 拱廊建筑剪影 + 悬挂三角彩旗
         const cols = [[0, 0.90], [0.06, 0.86], [0.12, 0.90], [0.18, 0.87], [0.24, 0.91], [0.76, 0.91], [0.82, 0.87], [0.88, 0.90], [0.94, 0.86], [1, 0.90]]
@@ -7268,8 +7037,9 @@ const PLUGIN_VERSION = '2.26.0'
       if (!cfg) return
       const k = dark ? 1 : 0.62
       const scenicOn = prefs.scenic !== false
-      if (!state.base || state.scenic !== scenicOn) {
+      if (!state.base || state.scenic !== scenicOn || state.spriteVer !== themeSpriteVersion) {
         state.scenic = scenicOn
+        state.spriteVer = themeSpriteVersion
         state.base = buildAmbientBase(viewW, viewH, dark, themeId, scenicOn)
       }
       ctx.drawImage(state.base, 0, 0, viewW, viewH)
@@ -7359,7 +7129,7 @@ const PLUGIN_VERSION = '2.26.0'
       // ── 主题动态主角（零渐变分配，极低帧开销） ────────────────────────────
       if (scenicOn) {
         if (themeId === 'christmas') {
-          // 1. 圣诞老人驾驯鹿雪橇飞跃夜空（带鲁道夫红鼻头与暖金星尘尾迹）
+          // 1. 圣诞老人驾驯鹿雪橇飞跃夜空（3D 透明素材 + 鲁道夫红鼻头 + 暖金星尘尾迹）
           const cycle = 28
           const phase = ((tSec + 6) % cycle) / cycle
           if (phase < 0.72) {
@@ -7367,7 +7137,6 @@ const PLUGIN_VERSION = '2.26.0'
             const sx = -150 + p * (viewW + 300)
             const sy = viewH * 0.155 + Math.sin(p * Math.PI * 2.2) * (viewH * 0.032)
             const sc = Math.min(1.0, Math.max(0.68, viewW / 1450))
-            const silCol = dark ? 'rgba(226, 240, 255, 0.56)' : 'rgba(56, 78, 106, 0.42)'
             ctx.save()
             // 暖金星尘尾迹（使用已缓存的 blob sprite）
             const goldBlob = getBlobSprite('254, 224, 138')
@@ -7379,61 +7148,40 @@ const PLUGIN_VERSION = '2.26.0'
               ctx.drawImage(goldBlob, tx - sr, ty - sr, sr * 2, sr * 2)
             }
             ctx.globalAlpha = 1
-            // 前方两只奔跑驯鹿
-            drawReindeerSilhouette(ctx, sx + 56 * sc, sy - 4 * sc, 0.74 * sc, silCol, tSec * 7.5)
-            drawReindeerSilhouette(ctx, sx + 92 * sc, sy - 7 * sc, 0.78 * sc, silCol, tSec * 7.5 + 1.4)
+            // 金色缰绳
+            ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.52)' : 'rgba(180, 112, 24, 0.40)'
+            ctx.lineWidth = 1.1
+            ctx.beginPath()
+            ctx.moveTo(sx + 10 * sc, sy - 2 * sc)
+            ctx.quadraticCurveTo(sx + 52 * sc, sy + 6 * sc, sx + 98 * sc, sy - 6 * sc)
+            ctx.stroke()
+            const flyA = dark ? 0.90 : 0.82
+            const bob1 = Math.sin(tSec * 6.8) * 3.2 * sc
+            const bob2 = Math.sin(tSec * 6.8 + 1.5) * 3.2 * sc
+            // 前方两只飞奔的 3D 驯鹿（水平镜像朝右飞驰）
+            drawThemeSprite(ctx, 'reindeer', sx + 62 * sc, sy + 18 * sc + bob1, 40 * sc, {
+              flipX: true,
+              alpha: flyA,
+              rot: Math.sin(tSec * 6.8) * 0.06,
+            })
+            drawThemeSprite(ctx, 'reindeer', sx + 102 * sc, sy + 15 * sc + bob2, 42 * sc, {
+              flipX: true,
+              alpha: flyA,
+              rot: Math.sin(tSec * 6.8 + 1.5) * 0.06,
+            })
             // 领头驯鹿鲁道夫的发光红鼻头
-            const rx = sx + (92 + 19) * sc
-            const ry = sy + (-7 - 9.5) * sc
+            const rx = sx + 121 * sc
+            const ry = sy - 11 * sc + bob2
             ctx.globalAlpha = dark ? 0.85 : 0.65
             ctx.drawImage(getBlobSprite('248, 113, 113'), rx - 8 * sc, ry - 8 * sc, 16 * sc, 16 * sc)
             ctx.fillStyle = '#f87171'
             ctx.beginPath()
             ctx.arc(rx, ry, 2.2 * sc, 0, Math.PI * 2)
             ctx.fill()
-            // 金色缰绳
-            ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.48)' : 'rgba(180, 112, 24, 0.36)'
-            ctx.lineWidth = 1
-            ctx.beginPath()
-            ctx.moveTo(sx + 10 * sc, sy - 2 * sc)
-            ctx.quadraticCurveTo(sx + 48 * sc, sy + 5 * sc, sx + 96 * sc, sy - 10 * sc)
-            ctx.stroke()
-            // 雪橇 + 礼物袋 + 圣诞老人剪影
-            ctx.translate(sx, sy)
-            ctx.scale(sc, sc)
-            ctx.fillStyle = silCol
-            ctx.strokeStyle = silCol
-            ctx.lineWidth = 2
-            ctx.beginPath()
-            ctx.moveTo(-24, 10)
-            ctx.lineTo(14, 10)
-            ctx.quadraticCurveTo(22, 10, 24, 2)
-            ctx.stroke()
-            ctx.beginPath()
-            ctx.moveTo(-22, 6)
-            ctx.lineTo(10, 6)
-            ctx.quadraticCurveTo(16, 4, 14, -4)
-            ctx.lineTo(-18, -4)
-            ctx.quadraticCurveTo(-24, -2, -22, 6)
-            ctx.closePath()
-            ctx.fill()
-            // 鼓鼓的礼物袋
-            ctx.beginPath()
-            ctx.arc(-11, -9, 8.5, 0, Math.PI * 2)
-            ctx.fill()
-            // 圣诞老人身体 + 头 + 尖顶绒球帽
-            ctx.beginPath()
-            ctx.arc(3, -8, 6.2, 0, Math.PI * 2)
-            ctx.arc(4, -16, 4.2, 0, Math.PI * 2)
-            ctx.moveTo(0, -18)
-            ctx.lineTo(6, -26)
-            ctx.lineTo(9, -18)
-            ctx.closePath()
-            ctx.fill()
-            ctx.fillStyle = dark ? 'rgba(248, 113, 113, 0.85)' : 'rgba(220, 38, 38, 0.65)'
-            ctx.beginPath()
-            ctx.arc(6.5, -26, 2.2, 0, Math.PI * 2)
-            ctx.fill()
+            // 3D 雪橇 + 礼盒 + 圣诞老人
+            drawThemeSprite(ctx, 'gift', sx - 13 * sc, sy + 4 * sc, 20 * sc, { alpha: flyA, rot: -0.1 })
+            drawThemeSprite(ctx, 'santa', sx + 4 * sc, sy + 4 * sc, 30 * sc, { alpha: flyA })
+            drawThemeSprite(ctx, 'sled', sx - 2 * sc, sy + 20 * sc, 42 * sc, { flipX: true, alpha: flyA })
             ctx.restore()
           }
           // 2. 右下主圣诞树彩灯呼吸闪烁
@@ -7470,44 +7218,25 @@ const PLUGIN_VERSION = '2.26.0'
           }
           ctx.restore()
         } else if (themeId === 'halloween') {
-          // 骑扫帚的女巫剪影周期性掠过夜空与满月
+          // 骑扫帚的 3D 女巫周期性掠过夜空与满月
           const cycle = 24
           const phase = ((tSec + 4) % cycle) / cycle
           if (phase < 0.65) {
             const p = phase / 0.65
             const wx = viewW + 70 - p * (viewW + 140)
             const wy = viewH * 0.145 + Math.sin(p * Math.PI * 2.5) * (viewH * 0.025)
+            const sc = Math.min(1.0, Math.max(0.72, viewW / 1450))
+            const flyA = dark ? 0.86 : 0.78
             ctx.save()
-            ctx.translate(wx, wy)
-            ctx.fillStyle = dark ? 'rgba(20, 10, 34, 0.82)' : 'rgba(64, 42, 92, 0.58)'
-            ctx.strokeStyle = ctx.fillStyle
-            ctx.lineWidth = 1.8
-            // 扫帚柄与帚尾
-            ctx.beginPath()
-            ctx.moveTo(-22, 6)
-            ctx.lineTo(18, 2)
-            ctx.stroke()
-            ctx.beginPath()
-            ctx.moveTo(16, 2)
-            ctx.lineTo(28, -3)
-            ctx.lineTo(27, 6)
-            ctx.closePath()
-            ctx.fill()
-            // 女巫剪影 + 尖顶帽
-            ctx.beginPath()
-            ctx.moveTo(-4, 4)
-            ctx.lineTo(8, 3)
-            ctx.lineTo(4, -7)
-            ctx.lineTo(-2, -7)
-            ctx.closePath()
-            ctx.fill()
-            ctx.beginPath()
-            ctx.arc(-1, -10, 3.2, 0, Math.PI * 2)
-            ctx.moveTo(-7, -11)
-            ctx.lineTo(5, -11)
-            ctx.lineTo(1, -21)
-            ctx.closePath()
-            ctx.fill()
+            drawThemeSprite(ctx, 'broom', wx + 6 * sc, wy + 22 * sc, 44 * sc, {
+              flipX: true,
+              alpha: flyA,
+              rot: -0.68,
+            })
+            drawThemeSprite(ctx, 'witch', wx - 4 * sc, wy + 12 * sc, 36 * sc, {
+              alpha: flyA,
+              rot: -0.06,
+            })
             ctx.restore()
           }
         } else if (themeId === 'autumn') {

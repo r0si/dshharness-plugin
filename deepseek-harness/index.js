@@ -24,6 +24,7 @@ export const name = 'beautify'
 
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
 const WALLPAPER_DIR = join(PLUGIN_DIR, 'assets', 'wallpapers')
+const SPRITE_DIR = join(PLUGIN_DIR, 'assets', 'sprites')
 
 const SUGGEST_SYSTEM = [
   '你是对话输入框的幽灵补全助手。根据最近几轮对话的实际内容，预测用户下一步最可能直接发送的 1 到 3 条简短指令。',
@@ -832,6 +833,34 @@ export function apply(ctx) {
         },
       })
     }, 'beautify: bundled anime theme wallpapers')
+
+    scoped.effect(() => {
+      if (!scoped.connection?.fetch?.register) return () => {}
+      return scoped.connection.fetch.register({
+        path: '/api/beautify/sprite',
+        methods: ['GET'],
+        async fetch(request) {
+          try {
+            const url = new URL(request.url, 'http://localhost')
+            const id = String(url.searchParams.get('id') || '').trim()
+            if (!/^[a-z0-9_-]{1,32}$/i.test(id)) {
+              return new Response('invalid sprite id', { status: 400 })
+            }
+            const filePath = join(SPRITE_DIR, `${id}.png`)
+            const bytes = await readFile(filePath)
+            return new Response(bytes, {
+              status: 200,
+              headers: {
+                'content-type': 'image/png',
+                'cache-control': 'public, max-age=86400',
+              },
+            })
+          } catch {
+            return new Response('sprite not found', { status: 404 })
+          }
+        },
+      })
+    }, 'beautify: bundled 3D theme sprites')
   })
 
   // 独立可选注入 agents / tokenMeter / compaction，避免任一服务加载顺序导致三条路由 404
