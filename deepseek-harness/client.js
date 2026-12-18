@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.27.0'
+const PLUGIN_VERSION = '2.27.1'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -5309,6 +5309,10 @@ const PLUGIN_VERSION = '2.27.0'
 
     function drawScenicBackdrop(g, w, h, dark, themeId) {
       const a = dark ? 1 : 0.72
+      // 统一安全角布局：固定在右下留白区（避开左侧边栏、底部快捷按钮与居中输入框），窄屏自动缩减透明度与尺寸
+      const ns = Math.max(0.58, Math.min(1, (w - 680) / 340))
+      const cornerY = h - 38
+      const sa = (dark ? 0.56 : 0.48) * (w < 920 ? 0.74 : 1)
       g.save()
       if (themeId === 'winter' || themeId === 'christmas') {
         // 雪岭远山 + 两侧松林剪影
@@ -5319,45 +5323,36 @@ const PLUGIN_VERSION = '2.27.0'
           drawPineTree(g, w * px, h, h * ph, pineCol)
         }
         if (themeId === 'winter') {
-          // 冬季 3D 雪人透明素材
-          drawThemeSprite(g, 'snowman', w * 0.89, h * 0.992, Math.min(112, h * 0.145), {
-            alpha: dark ? 0.88 : 0.78,
-            glow: dark ? 'rgba(186, 224, 255, 0.36)' : 'rgba(147, 197, 253, 0.22)',
+          // 冬季 3D 雪人透明素材（右下安全角）
+          drawThemeSprite(g, 'snowman', w - 46 * ns, cornerY, 64 * ns, {
+            alpha: sa,
+            glow: dark ? 'rgba(186, 224, 255, 0.28)' : 'rgba(147, 197, 253, 0.18)',
           })
         }
         if (themeId === 'christmas') {
-          // 1. 右下角 3D 圣诞树 + 树下礼盒（网络精选透明素材）
-          const treeSz = Math.min(196, h * 0.255)
-          drawThemeSprite(g, 'christmas-tree', w * 0.905, h * 0.995, treeSz, {
-            alpha: dark ? 0.92 : 0.86,
-            glow: dark ? 'rgba(253, 224, 71, 0.34)' : 'rgba(251, 191, 36, 0.22)',
+          // 右下安全角迷你圣诞小景：3D 圣诞树 + 礼盒 + 驯鹿（不遮挡侧边栏与输入框）
+          const treeSz = 96 * ns
+          const treeX = w - 46 * ns
+          drawThemeSprite(g, 'christmas-tree', treeX, cornerY, treeSz, {
+            alpha: Math.min(0.64, sa * 1.08),
+            glow: dark ? 'rgba(253, 224, 71, 0.26)' : 'rgba(251, 191, 36, 0.16)',
           })
-          drawThemeSprite(g, 'gift', w * 0.905 - treeSz * 0.34, h * 0.995, treeSz * 0.26, {
-            alpha: dark ? 0.9 : 0.84,
+          drawThemeSprite(g, 'gift', treeX - 40 * ns, cornerY + 2, 28 * ns, {
+            alpha: sa,
           })
-          drawThemeSprite(g, 'gift', w * 0.905 + treeSz * 0.28, h * 0.998, treeSz * 0.21, {
-            alpha: dark ? 0.86 : 0.8,
-            rot: 0.08,
-          })
-          // 2. 左下角暖光 3D 小屋
-          drawThemeSprite(g, 'cabin', w * 0.115, h * 0.995, Math.min(116, h * 0.15), {
-            alpha: dark ? 0.88 : 0.82,
-            glow: dark ? 'rgba(255, 214, 118, 0.40)' : 'rgba(251, 191, 36, 0.22)',
-          })
-          // 3. 左侧雪坡上的 3D 圣诞驯鹿
-          drawThemeSprite(g, 'reindeer', w * 0.21, h * 0.988, Math.min(90, h * 0.118), {
+          drawThemeSprite(g, 'reindeer', treeX - 74 * ns, cornerY, 50 * ns, {
             flipX: true,
-            alpha: dark ? 0.88 : 0.82,
-            glow: dark ? 'rgba(254, 240, 138, 0.22)' : null,
+            alpha: sa * 0.96,
+            glow: dark ? 'rgba(254, 240, 138, 0.16)' : null,
           })
         }
       } else if (themeId === 'sakura') {
-        // 远山薄雾 + 左下 3D 日式鸟居 + 右上斜探樱花枝
+        // 远山薄雾 + 右下安全角 3D 日式鸟居 + 右上斜探樱花枝
         drawRidge(g, w, h, h * 0.88, h * 0.09, 1.5, 0.9, dark ? `rgba(48, 26, 52, ${0.30 * a})` : `rgba(232, 164, 194, ${0.16 * a})`, null)
         drawRidge(g, w, h, h * 0.94, h * 0.055, 2.2, 2.6, dark ? `rgba(34, 18, 38, ${0.38 * a})` : `rgba(218, 142, 178, ${0.18 * a})`, null)
-        drawThemeSprite(g, 'torii', w * 0.11, h * 0.992, Math.min(104, h * 0.135), {
-          alpha: dark ? 0.84 : 0.76,
-          glow: dark ? 'rgba(244, 114, 182, 0.26)' : null,
+        drawThemeSprite(g, 'torii', w - 48 * ns, cornerY, 62 * ns, {
+          alpha: sa * 0.92,
+          glow: dark ? 'rgba(244, 114, 182, 0.22)' : null,
         })
         // 右上角精细樱花枝
         g.strokeStyle = dark ? 'rgba(128, 82, 106, 0.34)' : 'rgba(148, 92, 114, 0.26)'
@@ -5441,21 +5436,24 @@ const PLUGIN_VERSION = '2.27.0'
         g.lineTo(w, h)
         g.closePath()
         g.fill()
-        // 左右挂 3D 宫灯（网络精选透明素材）
-        const lsz = Math.min(64, Math.max(42, w * 0.044))
-        g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.45)' : 'rgba(180, 83, 9, 0.38)'
-        g.lineWidth = 1.4
+        // 右上安全角高低双 3D 宫灯（避开左侧边栏与顶部标题栏）
+        const lsz1 = 38 * ns
+        const lsz2 = 30 * ns
+        const lx1 = w - 34 * ns
+        const lx2 = w - 74 * ns
+        g.strokeStyle = dark ? 'rgba(253, 224, 71, 0.36)' : 'rgba(180, 83, 9, 0.28)'
+        g.lineWidth = 1.2
         g.beginPath()
-        g.moveTo(w * 0.11, 0); g.lineTo(w * 0.11, h * 0.045)
-        g.moveTo(w * 0.89, 0); g.lineTo(w * 0.89, h * 0.05)
+        g.moveTo(lx1, 0); g.lineTo(lx1, 14)
+        g.moveTo(lx2, 0); g.lineTo(lx2, 24)
         g.stroke()
-        drawThemeSprite(g, 'lantern', w * 0.11, h * 0.045 + lsz, lsz, {
-          alpha: dark ? 0.90 : 0.84,
-          glow: dark ? 'rgba(239, 68, 68, 0.42)' : 'rgba(245, 158, 11, 0.22)',
+        drawThemeSprite(g, 'lantern', lx1, 14 + lsz1, lsz1, {
+          alpha: sa * 1.04,
+          glow: dark ? 'rgba(239, 68, 68, 0.30)' : 'rgba(245, 158, 11, 0.16)',
         })
-        drawThemeSprite(g, 'lantern', w * 0.89, h * 0.05 + lsz, lsz, {
-          alpha: dark ? 0.90 : 0.84,
-          glow: dark ? 'rgba(239, 68, 68, 0.42)' : 'rgba(245, 158, 11, 0.22)',
+        drawThemeSprite(g, 'lantern', lx2, 24 + lsz2, lsz2, {
+          alpha: sa * 0.92,
+          glow: dark ? 'rgba(239, 68, 68, 0.26)' : 'rgba(245, 158, 11, 0.14)',
         })
       } else if (themeId === 'midautumn') {
         // 水墨远山云海 + 山顶赏月亭 + 右上精细桂枝
@@ -5485,10 +5483,10 @@ const PLUGIN_VERSION = '2.27.0'
           g.arc(w * gx, h * gy, 3.2, 0, Math.PI * 2)
           g.fill()
         }
-        // 右下角 3D 玉兔透明素材
-        drawThemeSprite(g, 'rabbit', w * 0.88, h * 0.985, Math.min(78, h * 0.105), {
-          alpha: dark ? 0.84 : 0.78,
-          glow: dark ? 'rgba(253, 224, 71, 0.28)' : null,
+        // 右下安全角 3D 玉兔透明素材
+        drawThemeSprite(g, 'rabbit', w - 44 * ns, cornerY, 52 * ns, {
+          alpha: sa * 0.94,
+          glow: dark ? 'rgba(253, 224, 71, 0.22)' : null,
         })
       } else if (themeId === 'qixi') {
         // 星野远山 + 银河鹊桥 + 桥上双星与群鹊剪影
@@ -5577,22 +5575,22 @@ const PLUGIN_VERSION = '2.27.0'
         g.arc(tx, h - th * 0.36, 12, 0, Math.PI * 2)
         g.fill()
       } else if (themeId === 'halloween') {
-        // 远山 + 左下 3D 古堡 + 右下 3D 南瓜灯与小幽灵（网络精选透明素材）
+        // 远山 + 右下安全角 3D 南瓜灯、古堡与小幽灵
         drawRidge(g, w, h, h * 0.87, h * 0.095, 2.2, 0.3, dark ? `rgba(26, 14, 42, ${0.46 * a})` : `rgba(116, 86, 152, ${0.18 * a})`, null)
-        drawThemeSprite(g, 'castle', w * 0.14, h * 0.992, Math.min(118, h * 0.155), {
-          alpha: dark ? 0.82 : 0.74,
-          glow: dark ? 'rgba(168, 85, 247, 0.32)' : null,
+        drawThemeSprite(g, 'castle', w - 96 * ns, cornerY, 62 * ns, {
+          alpha: sa * 0.82,
+          glow: dark ? 'rgba(168, 85, 247, 0.24)' : null,
         })
-        drawThemeSprite(g, 'pumpkin', w * 0.88, h * 0.992, Math.min(92, h * 0.12), {
-          alpha: dark ? 0.92 : 0.84,
-          glow: dark ? 'rgba(251, 146, 60, 0.45)' : 'rgba(249, 115, 22, 0.24)',
+        drawThemeSprite(g, 'pumpkin', w - 44 * ns, cornerY, 56 * ns, {
+          alpha: Math.min(0.64, sa * 1.06),
+          glow: dark ? 'rgba(251, 146, 60, 0.34)' : 'rgba(249, 115, 22, 0.18)',
         })
-        drawThemeSprite(g, 'ghost', w * 0.81, h * 0.90, Math.min(54, h * 0.072), {
-          alpha: dark ? 0.72 : 0.62,
+        drawThemeSprite(g, 'ghost', w - 70 * ns, cornerY - 52 * ns, 32 * ns, {
+          alpha: sa * 0.76,
           rot: -0.1,
         })
       } else if (themeId === 'aurora') {
-        // 北欧峡湾尖峰 + 冰湖 + 3D 极地营地帐篷与驯鹿
+        // 北欧峡湾尖峰 + 冰湖 + 右下安全角 3D 极地营地帐篷与驯鹿
         g.fillStyle = dark ? 'rgba(7, 20, 26, 0.56)' : 'rgba(64, 122, 118, 0.20)'
         g.beginPath()
         g.moveTo(0, h)
@@ -5606,13 +5604,13 @@ const PLUGIN_VERSION = '2.27.0'
         lake.addColorStop(1, 'rgba(6, 182, 212, 0)')
         g.fillStyle = lake
         g.fillRect(0, h * 0.86, w, h * 0.14)
-        drawThemeSprite(g, 'tent', w * 0.15, h * 0.988, Math.min(88, h * 0.115), {
-          alpha: dark ? 0.86 : 0.78,
-          glow: dark ? 'rgba(253, 224, 128, 0.36)' : null,
+        drawThemeSprite(g, 'tent', w - 96 * ns, cornerY, 50 * ns, {
+          alpha: sa * 0.90,
+          glow: dark ? 'rgba(253, 224, 128, 0.26)' : null,
         })
-        drawThemeSprite(g, 'reindeer', w * 0.86, h * 0.985, Math.min(86, h * 0.112), {
-          alpha: dark ? 0.86 : 0.78,
-          glow: dark ? 'rgba(52, 211, 153, 0.22)' : null,
+        drawThemeSprite(g, 'reindeer', w - 46 * ns, cornerY, 54 * ns, {
+          alpha: sa * 0.94,
+          glow: dark ? 'rgba(52, 211, 153, 0.18)' : null,
         })
       } else if (themeId === 'plumrain') {
         // 江南远山 + 黛瓦马头墙 + 单孔石拱桥与乌篷船
@@ -5849,12 +5847,12 @@ const PLUGIN_VERSION = '2.27.0'
           g.arc(w * hx, h * hy, hr * 0.55, 0, Math.PI * 2)
           g.stroke()
         }
-        drawThemeSprite(g, 'turkey', w * 0.88, h * 0.992, Math.min(82, h * 0.108), {
-          alpha: dark ? 0.88 : 0.82,
-          glow: dark ? 'rgba(245, 158, 11, 0.24)' : null,
+        drawThemeSprite(g, 'turkey', w - 46 * ns, cornerY, 54 * ns, {
+          alpha: sa * 0.96,
+          glow: dark ? 'rgba(245, 158, 11, 0.20)' : null,
         })
-        drawThemeSprite(g, 'pumpkin', w * 0.94, h * 0.994, Math.min(54, h * 0.072), {
-          alpha: dark ? 0.84 : 0.78,
+        drawThemeSprite(g, 'pumpkin', w - 84 * ns, cornerY + 2, 34 * ns, {
+          alpha: sa * 0.90,
         })
       } else if (themeId === 'carnival') {
         // 拱廊建筑剪影 + 悬挂三角彩旗
@@ -7135,8 +7133,8 @@ const PLUGIN_VERSION = '2.27.0'
           if (phase < 0.72) {
             const p = phase / 0.72
             const sx = -150 + p * (viewW + 300)
-            const sy = viewH * 0.155 + Math.sin(p * Math.PI * 2.2) * (viewH * 0.032)
-            const sc = Math.min(1.0, Math.max(0.68, viewW / 1450))
+            const sy = viewH * 0.085 + Math.sin(p * Math.PI * 2.2) * (viewH * 0.018)
+            const sc = Math.min(0.74, Math.max(0.50, viewW / 1900))
             ctx.save()
             // 暖金星尘尾迹（使用已缓存的 blob sprite）
             const goldBlob = getBlobSprite('254, 224, 138')
@@ -7144,18 +7142,18 @@ const PLUGIN_VERSION = '2.27.0'
               const tx = sx - 36 * sc - i * 18 * sc
               const ty = sy + Math.sin((tSec * 3.2 - i * 0.6)) * 5 * sc
               const sr = (9 - i) * 1.4 * sc
-              ctx.globalAlpha = (dark ? 0.42 : 0.26) * (1 - i / 7)
+              ctx.globalAlpha = (dark ? 0.34 : 0.22) * (1 - i / 7)
               ctx.drawImage(goldBlob, tx - sr, ty - sr, sr * 2, sr * 2)
             }
             ctx.globalAlpha = 1
             // 金色缰绳
-            ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.52)' : 'rgba(180, 112, 24, 0.40)'
+            ctx.strokeStyle = dark ? 'rgba(253, 224, 71, 0.42)' : 'rgba(180, 112, 24, 0.32)'
             ctx.lineWidth = 1.1
             ctx.beginPath()
             ctx.moveTo(sx + 10 * sc, sy - 2 * sc)
             ctx.quadraticCurveTo(sx + 52 * sc, sy + 6 * sc, sx + 98 * sc, sy - 6 * sc)
             ctx.stroke()
-            const flyA = dark ? 0.90 : 0.82
+            const flyA = dark ? 0.56 : 0.46
             const bob1 = Math.sin(tSec * 6.8) * 3.2 * sc
             const bob2 = Math.sin(tSec * 6.8 + 1.5) * 3.2 * sc
             // 前方两只飞奔的 3D 驯鹿（水平镜像朝右飞驰）
@@ -7184,49 +7182,35 @@ const PLUGIN_VERSION = '2.27.0'
             drawThemeSprite(ctx, 'sled', sx - 2 * sc, sy + 20 * sc, 42 * sc, { flipX: true, alpha: flyA })
             ctx.restore()
           }
-          // 2. 右下主圣诞树彩灯呼吸闪烁
-          const treeCx = viewW * 0.905
-          const treeH = Math.min(185, viewH * 0.24)
+          // 2. 右下安全角圣诞树彩灯呼吸闪烁（与 3D 圣诞树坐标同步）
+          const ns2 = Math.max(0.58, Math.min(1, (viewW - 680) / 340))
+          const treeH = 96 * ns2
+          const treeCx = viewW - 46 * ns2
           const treeW = treeH * 0.56
-          const treeTop = viewH * 0.99 - treeH
+          const treeTop = viewH - 38 - treeH
           const twinkle = [
-            [-0.08, 0.24, '248, 113, 113', 0], [0.09, 0.28, '253, 224, 71', 1.2],
-            [-0.17, 0.42, '96, 165, 250', 2.4], [0.16, 0.43, '253, 224, 71', 3.5],
-            [-0.07, 0.63, '74, 222, 128', 4.6], [0.10, 0.62, '248, 113, 113', 5.2],
-            [-0.12, 0.81, '253, 224, 71', 1.8], [0.27, 0.77, '74, 222, 128', 2.9],
+            [-0.08, 0.26, '248, 113, 113', 0], [0.09, 0.30, '253, 224, 71', 1.2],
+            [-0.17, 0.46, '96, 165, 250', 2.4], [0.16, 0.47, '253, 224, 71', 3.5],
+            [-0.08, 0.66, '74, 222, 128', 4.6], [0.12, 0.66, '248, 113, 113', 5.2],
           ]
           ctx.save()
           for (const [bx, by, rgb, ph] of twinkle) {
             const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + ph))
-            ctx.globalAlpha = (dark ? 0.55 : 0.36) * pulse
-            const r = 9
+            ctx.globalAlpha = (dark ? 0.44 : 0.28) * pulse
+            const r = 6 * ns2
             ctx.drawImage(getBlobSprite(rgb), treeCx + treeW * bx - r, treeTop + treeH * by - r, r * 2, r * 2)
-          }
-          // 3. 左下圣诞木屋烟囱袅袅炊烟
-          const hw = Math.min(72, viewW * 0.068)
-          const hh = hw * 0.56
-          const chimX = viewW * 0.115 + hw * 0.23
-          const chimY = viewH * 0.99 - hh * 1.54
-          const smokeSprite = getBlobSprite(dark ? '210, 228, 248' : '255, 255, 255')
-          for (let i = 0; i < 3; i++) {
-            const sp = (tSec * 0.28 + i / 3) % 1
-            const px = chimX + Math.sin(sp * 5 + i) * 8 + sp * 14
-            const py = chimY - sp * 42
-            const sr = 6 + sp * 12
-            ctx.globalAlpha = (dark ? 0.22 : 0.30) * Math.sin(sp * Math.PI)
-            ctx.drawImage(smokeSprite, px - sr, py - sr, sr * 2, sr * 2)
           }
           ctx.restore()
         } else if (themeId === 'halloween') {
-          // 骑扫帚的 3D 女巫周期性掠过夜空与满月
+          // 骑扫帚的 3D 女巫周期性掠过顶部夜空
           const cycle = 24
           const phase = ((tSec + 4) % cycle) / cycle
           if (phase < 0.65) {
             const p = phase / 0.65
             const wx = viewW + 70 - p * (viewW + 140)
-            const wy = viewH * 0.145 + Math.sin(p * Math.PI * 2.5) * (viewH * 0.025)
-            const sc = Math.min(1.0, Math.max(0.72, viewW / 1450))
-            const flyA = dark ? 0.86 : 0.78
+            const wy = viewH * 0.088 + Math.sin(p * Math.PI * 2.5) * (viewH * 0.016)
+            const sc = Math.min(0.74, Math.max(0.52, viewW / 1900))
+            const flyA = dark ? 0.54 : 0.44
             ctx.save()
             drawThemeSprite(ctx, 'broom', wx + 6 * sc, wy + 22 * sc, 44 * sc, {
               flipX: true,
