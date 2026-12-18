@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect, useRef } = React
 
     const STORAGE_KEY = 'dsh_seasonal_themes_prefs_v1'
-const PLUGIN_VERSION = '2.27.1'
+const PLUGIN_VERSION = '2.27.2'
     let activeSessionId = ''
     const THEMES = [
       { id: 'auto', icon: '✨', name: '自动匹配', desc: '根据当前季节与节日自动切换（春节/中秋/七夕/梅雨 与 情人节/超级碗/狂欢节/复活节/愚人节/圣帕特里克/母亲节/父亲节/毕业季/独立日/啤酒节/万圣/亡灵节/感恩/圣诞/跨年/四季）', accent: '#60a5fa', group: '智能' },
@@ -332,7 +332,7 @@ const PLUGIN_VERSION = '2.27.1'
       theme: 'auto',
       nativeSkin: true,
       glass: true,
-      glassBlur: 14,
+      glassBlur: 0,
       surfaceOpacity: 0.9,
       customAccent: '',
       uiFont: 'default',
@@ -5285,19 +5285,7 @@ const PLUGIN_VERSION = '2.27.1'
       const flipX = Boolean(opts && opts.flipX)
       const alpha = opts && typeof opts.alpha === 'number' ? opts.alpha : 1
       const rot = opts && typeof opts.rot === 'number' ? opts.rot : 0
-      const glow = opts && opts.glow
       g.save()
-      if (glow) {
-        g.globalAlpha = alpha * 0.45
-        const gr = size * 0.72
-        const gl = g.createRadialGradient(cx, bottomY - size * 0.48, 0, cx, bottomY - size * 0.48, gr)
-        gl.addColorStop(0, glow)
-        gl.addColorStop(1, 'rgba(0,0,0,0)')
-        g.fillStyle = gl
-        g.beginPath()
-        g.arc(cx, bottomY - size * 0.48, gr, 0, Math.PI * 2)
-        g.fill()
-      }
       g.globalAlpha = alpha
       g.translate(cx, bottomY - size * 0.5)
       if (rot) g.rotate(rot)
@@ -5309,10 +5297,9 @@ const PLUGIN_VERSION = '2.27.1'
 
     function drawScenicBackdrop(g, w, h, dark, themeId) {
       const a = dark ? 1 : 0.72
-      // 统一安全角布局：固定在右下留白区（避开左侧边栏、底部快捷按钮与居中输入框），窄屏自动缩减透明度与尺寸
+      // 统一安全角布局：固定在右下留白区（避开左侧边栏、底部快捷按钮与居中输入框），清晰实色不虚化
       const ns = Math.max(0.58, Math.min(1, (w - 680) / 340))
       const cornerY = h - 38
-      const sa = (dark ? 0.56 : 0.48) * (w < 920 ? 0.74 : 1)
       g.save()
       if (themeId === 'winter' || themeId === 'christmas') {
         // 雪岭远山 + 两侧松林剪影
@@ -5323,37 +5310,20 @@ const PLUGIN_VERSION = '2.27.1'
           drawPineTree(g, w * px, h, h * ph, pineCol)
         }
         if (themeId === 'winter') {
-          // 冬季 3D 雪人透明素材（右下安全角）
-          drawThemeSprite(g, 'snowman', w - 46 * ns, cornerY, 64 * ns, {
-            alpha: sa,
-            glow: dark ? 'rgba(186, 224, 255, 0.28)' : 'rgba(147, 197, 253, 0.18)',
-          })
+          drawThemeSprite(g, 'snowman', w - 46 * ns, cornerY, 64 * ns)
         }
         if (themeId === 'christmas') {
-          // 右下安全角迷你圣诞小景：3D 圣诞树 + 礼盒 + 驯鹿（不遮挡侧边栏与输入框）
           const treeSz = 96 * ns
           const treeX = w - 46 * ns
-          drawThemeSprite(g, 'christmas-tree', treeX, cornerY, treeSz, {
-            alpha: Math.min(0.64, sa * 1.08),
-            glow: dark ? 'rgba(253, 224, 71, 0.26)' : 'rgba(251, 191, 36, 0.16)',
-          })
-          drawThemeSprite(g, 'gift', treeX - 40 * ns, cornerY + 2, 28 * ns, {
-            alpha: sa,
-          })
-          drawThemeSprite(g, 'reindeer', treeX - 74 * ns, cornerY, 50 * ns, {
-            flipX: true,
-            alpha: sa * 0.96,
-            glow: dark ? 'rgba(254, 240, 138, 0.16)' : null,
-          })
+          drawThemeSprite(g, 'christmas-tree', treeX, cornerY, treeSz)
+          drawThemeSprite(g, 'gift', treeX - 40 * ns, cornerY + 2, 28 * ns)
+          drawThemeSprite(g, 'reindeer', treeX - 74 * ns, cornerY, 50 * ns, { flipX: true })
         }
       } else if (themeId === 'sakura') {
         // 远山薄雾 + 右下安全角 3D 日式鸟居 + 右上斜探樱花枝
         drawRidge(g, w, h, h * 0.88, h * 0.09, 1.5, 0.9, dark ? `rgba(48, 26, 52, ${0.30 * a})` : `rgba(232, 164, 194, ${0.16 * a})`, null)
         drawRidge(g, w, h, h * 0.94, h * 0.055, 2.2, 2.6, dark ? `rgba(34, 18, 38, ${0.38 * a})` : `rgba(218, 142, 178, ${0.18 * a})`, null)
-        drawThemeSprite(g, 'torii', w - 48 * ns, cornerY, 62 * ns, {
-          alpha: sa * 0.92,
-          glow: dark ? 'rgba(244, 114, 182, 0.22)' : null,
-        })
+        drawThemeSprite(g, 'torii', w - 48 * ns, cornerY, 62 * ns)
         // 右上角精细樱花枝
         g.strokeStyle = dark ? 'rgba(128, 82, 106, 0.34)' : 'rgba(148, 92, 114, 0.26)'
         g.lineWidth = 3.2
@@ -5447,14 +5417,8 @@ const PLUGIN_VERSION = '2.27.1'
         g.moveTo(lx1, 0); g.lineTo(lx1, 14)
         g.moveTo(lx2, 0); g.lineTo(lx2, 24)
         g.stroke()
-        drawThemeSprite(g, 'lantern', lx1, 14 + lsz1, lsz1, {
-          alpha: sa * 1.04,
-          glow: dark ? 'rgba(239, 68, 68, 0.30)' : 'rgba(245, 158, 11, 0.16)',
-        })
-        drawThemeSprite(g, 'lantern', lx2, 24 + lsz2, lsz2, {
-          alpha: sa * 0.92,
-          glow: dark ? 'rgba(239, 68, 68, 0.26)' : 'rgba(245, 158, 11, 0.14)',
-        })
+        drawThemeSprite(g, 'lantern', lx1, 14 + lsz1, lsz1)
+        drawThemeSprite(g, 'lantern', lx2, 24 + lsz2, lsz2)
       } else if (themeId === 'midautumn') {
         // 水墨远山云海 + 山顶赏月亭 + 右上精细桂枝
         drawRidge(g, w, h, h * 0.85, h * 0.095, 1.6, 0.8, dark ? `rgba(22, 28, 52, ${0.38 * a})` : `rgba(156, 142, 102, ${0.16 * a})`, dark ? 'rgba(253, 224, 71, 0.10)' : null)
@@ -5484,10 +5448,7 @@ const PLUGIN_VERSION = '2.27.1'
           g.fill()
         }
         // 右下安全角 3D 玉兔透明素材
-        drawThemeSprite(g, 'rabbit', w - 44 * ns, cornerY, 52 * ns, {
-          alpha: sa * 0.94,
-          glow: dark ? 'rgba(253, 224, 71, 0.22)' : null,
-        })
+        drawThemeSprite(g, 'rabbit', w - 44 * ns, cornerY, 52 * ns)
       } else if (themeId === 'qixi') {
         // 星野远山 + 银河鹊桥 + 桥上双星与群鹊剪影
         drawRidge(g, w, h, h * 0.89, h * 0.075, 1.9, 1.1, dark ? `rgba(24, 18, 48, ${0.42 * a})` : `rgba(138, 102, 198, ${0.16 * a})`, null)
@@ -5577,18 +5538,9 @@ const PLUGIN_VERSION = '2.27.1'
       } else if (themeId === 'halloween') {
         // 远山 + 右下安全角 3D 南瓜灯、古堡与小幽灵
         drawRidge(g, w, h, h * 0.87, h * 0.095, 2.2, 0.3, dark ? `rgba(26, 14, 42, ${0.46 * a})` : `rgba(116, 86, 152, ${0.18 * a})`, null)
-        drawThemeSprite(g, 'castle', w - 96 * ns, cornerY, 62 * ns, {
-          alpha: sa * 0.82,
-          glow: dark ? 'rgba(168, 85, 247, 0.24)' : null,
-        })
-        drawThemeSprite(g, 'pumpkin', w - 44 * ns, cornerY, 56 * ns, {
-          alpha: Math.min(0.64, sa * 1.06),
-          glow: dark ? 'rgba(251, 146, 60, 0.34)' : 'rgba(249, 115, 22, 0.18)',
-        })
-        drawThemeSprite(g, 'ghost', w - 70 * ns, cornerY - 52 * ns, 32 * ns, {
-          alpha: sa * 0.76,
-          rot: -0.1,
-        })
+        drawThemeSprite(g, 'castle', w - 96 * ns, cornerY, 62 * ns)
+        drawThemeSprite(g, 'pumpkin', w - 44 * ns, cornerY, 56 * ns)
+        drawThemeSprite(g, 'ghost', w - 70 * ns, cornerY - 52 * ns, 32 * ns, { rot: -0.1 })
       } else if (themeId === 'aurora') {
         // 北欧峡湾尖峰 + 冰湖 + 右下安全角 3D 极地营地帐篷与驯鹿
         g.fillStyle = dark ? 'rgba(7, 20, 26, 0.56)' : 'rgba(64, 122, 118, 0.20)'
@@ -5604,14 +5556,8 @@ const PLUGIN_VERSION = '2.27.1'
         lake.addColorStop(1, 'rgba(6, 182, 212, 0)')
         g.fillStyle = lake
         g.fillRect(0, h * 0.86, w, h * 0.14)
-        drawThemeSprite(g, 'tent', w - 96 * ns, cornerY, 50 * ns, {
-          alpha: sa * 0.90,
-          glow: dark ? 'rgba(253, 224, 128, 0.26)' : null,
-        })
-        drawThemeSprite(g, 'reindeer', w - 46 * ns, cornerY, 54 * ns, {
-          alpha: sa * 0.94,
-          glow: dark ? 'rgba(52, 211, 153, 0.18)' : null,
-        })
+        drawThemeSprite(g, 'tent', w - 96 * ns, cornerY, 50 * ns)
+        drawThemeSprite(g, 'reindeer', w - 46 * ns, cornerY, 54 * ns)
       } else if (themeId === 'plumrain') {
         // 江南远山 + 黛瓦马头墙 + 单孔石拱桥与乌篷船
         drawRidge(g, w, h, h * 0.84, h * 0.085, 1.5, 1.4, dark ? `rgba(18, 30, 44, ${0.38 * a})` : `rgba(104, 126, 148, ${0.18 * a})`, null)
@@ -5847,13 +5793,8 @@ const PLUGIN_VERSION = '2.27.1'
           g.arc(w * hx, h * hy, hr * 0.55, 0, Math.PI * 2)
           g.stroke()
         }
-        drawThemeSprite(g, 'turkey', w - 46 * ns, cornerY, 54 * ns, {
-          alpha: sa * 0.96,
-          glow: dark ? 'rgba(245, 158, 11, 0.20)' : null,
-        })
-        drawThemeSprite(g, 'pumpkin', w - 84 * ns, cornerY + 2, 34 * ns, {
-          alpha: sa * 0.90,
-        })
+        drawThemeSprite(g, 'turkey', w - 46 * ns, cornerY, 54 * ns)
+        drawThemeSprite(g, 'pumpkin', w - 84 * ns, cornerY + 2, 34 * ns)
       } else if (themeId === 'carnival') {
         // 拱廊建筑剪影 + 悬挂三角彩旗
         const cols = [[0, 0.90], [0.06, 0.86], [0.12, 0.90], [0.18, 0.87], [0.24, 0.91], [0.76, 0.91], [0.82, 0.87], [0.88, 0.90], [0.94, 0.86], [1, 0.90]]
@@ -7153,7 +7094,7 @@ const PLUGIN_VERSION = '2.27.1'
             ctx.moveTo(sx + 10 * sc, sy - 2 * sc)
             ctx.quadraticCurveTo(sx + 52 * sc, sy + 6 * sc, sx + 98 * sc, sy - 6 * sc)
             ctx.stroke()
-            const flyA = dark ? 0.56 : 0.46
+            const flyA = 0.96
             const bob1 = Math.sin(tSec * 6.8) * 3.2 * sc
             const bob2 = Math.sin(tSec * 6.8 + 1.5) * 3.2 * sc
             // 前方两只飞奔的 3D 驯鹿（水平镜像朝右飞驰）
@@ -7182,25 +7123,6 @@ const PLUGIN_VERSION = '2.27.1'
             drawThemeSprite(ctx, 'sled', sx - 2 * sc, sy + 20 * sc, 42 * sc, { flipX: true, alpha: flyA })
             ctx.restore()
           }
-          // 2. 右下安全角圣诞树彩灯呼吸闪烁（与 3D 圣诞树坐标同步）
-          const ns2 = Math.max(0.58, Math.min(1, (viewW - 680) / 340))
-          const treeH = 96 * ns2
-          const treeCx = viewW - 46 * ns2
-          const treeW = treeH * 0.56
-          const treeTop = viewH - 38 - treeH
-          const twinkle = [
-            [-0.08, 0.26, '248, 113, 113', 0], [0.09, 0.30, '253, 224, 71', 1.2],
-            [-0.17, 0.46, '96, 165, 250', 2.4], [0.16, 0.47, '253, 224, 71', 3.5],
-            [-0.08, 0.66, '74, 222, 128', 4.6], [0.12, 0.66, '248, 113, 113', 5.2],
-          ]
-          ctx.save()
-          for (const [bx, by, rgb, ph] of twinkle) {
-            const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + ph))
-            ctx.globalAlpha = (dark ? 0.44 : 0.28) * pulse
-            const r = 6 * ns2
-            ctx.drawImage(getBlobSprite(rgb), treeCx + treeW * bx - r, treeTop + treeH * by - r, r * 2, r * 2)
-          }
-          ctx.restore()
         } else if (themeId === 'halloween') {
           // 骑扫帚的 3D 女巫周期性掠过顶部夜空
           const cycle = 24
@@ -7210,7 +7132,7 @@ const PLUGIN_VERSION = '2.27.1'
             const wx = viewW + 70 - p * (viewW + 140)
             const wy = viewH * 0.088 + Math.sin(p * Math.PI * 2.5) * (viewH * 0.016)
             const sc = Math.min(0.74, Math.max(0.52, viewW / 1900))
-            const flyA = dark ? 0.54 : 0.44
+            const flyA = 0.96
             ctx.save()
             drawThemeSprite(ctx, 'broom', wx + 6 * sc, wy + 22 * sc, 44 * sc, {
               flipX: true,
@@ -8526,7 +8448,6 @@ const PLUGIN_VERSION = '2.27.1'
         border: '1px solid rgba(130, 175, 225, 0.28)',
         background: 'rgba(128, 168, 216, 0.10)',
         color: 'rgba(130, 170, 215, 0.82)',
-        backdropFilter: 'blur(6px)',
         cursor: 'pointer',
         opacity: '0.26',
         transition: 'opacity 160ms ease',
@@ -9272,7 +9193,6 @@ html[data-dsh-tint="1"] :focus-visible { outline-color: var(--dsh-accent); }
   background: linear-gradient(135deg, var(--dsh-quick-bg, rgba(18, 24, 36, 0.80)), var(--dsh-accent-soft, rgba(96, 165, 250, 0.14)));
   border: 1px solid var(--dsh-accent-border, rgba(128, 168, 224, 0.36));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px -6px rgba(0, 0, 0, 0.42), 0 0 12px -4px var(--dsh-accent-soft, rgba(96, 165, 250, 0.28));
-  backdrop-filter: blur(12px);
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
 }
 .dsh-quick-btn:hover {
@@ -9297,15 +9217,15 @@ html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
 .dsh-startup-veil {
   position: fixed; inset: 0; z-index: 2147483646;
   display: grid; place-items: center; overflow: hidden; cursor: pointer;
-  opacity: 0; backdrop-filter: blur(0px);
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 520ms ease;
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dsh-startup-veil[data-stage="in"] {
-  opacity: 1; backdrop-filter: blur(10px);
+  opacity: 1;
 }
 .dsh-startup-veil[data-stage="out"] {
-  opacity: 0; backdrop-filter: blur(0px); pointer-events: none;
-  transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 680ms ease;
+  opacity: 0; pointer-events: none;
+  transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dsh-startup-aurora {
   position: absolute; inset: -18%; pointer-events: none;
@@ -9313,7 +9233,6 @@ html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
     radial-gradient(52% 42% at 32% 38%, var(--su-a1), transparent 72%),
     radial-gradient(48% 44% at 68% 58%, var(--su-a2), transparent 72%),
     radial-gradient(36% 36% at 50% 50%, var(--su-a3), transparent 70%);
-  filter: blur(26px);
   transform: scale(0.92) rotate(-3deg);
   transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
 }
@@ -9501,8 +9420,6 @@ html[data-dsh-tint="1"] .dsh-season-composer:focus-within {
         const rawWpDim = Number(prefs && prefs.wallpaperDim != null ? prefs.wallpaperDim : 0.45)
         // 内置二次元高清壁纸本身已做暗夜构图，默认暗化度温和放轻让角色更清晰，仍尊重用户手动调暗
         const wpDim = Math.max(0, Math.min(0.85, (!customWpUrl && wpUrl && Math.abs(rawWpDim - 0.45) < 0.005) ? (dark ? 0.30 : 0.38) : rawWpDim))
-        const wpBlur = Math.max(0, Math.min(20, Number(prefs && prefs.wallpaperBlur != null ? prefs.wallpaperBlur : 0)))
-        const wpInset = wpBlur > 0 ? -(wpBlur + 8) : 0
         const wpVeil = dark ? `rgba(6, 10, 18, ${wpDim.toFixed(2)})` : `rgba(250, 252, 255, ${wpDim.toFixed(2)})`
         const wallpaperCss = wpUrl
           ? `
@@ -9514,14 +9431,13 @@ html[data-dsh-wp="1"] body {
 html[data-dsh-wp="1"] body::before {
   content: '';
   position: fixed;
-  inset: ${wpInset}px;
+  inset: 0;
   z-index: -2;
   pointer-events: none;
   background-image: url("${wpUrl}");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  ${wpBlur > 0 ? `filter: blur(${wpBlur}px);` : ''}
 }
 html[data-dsh-wp="1"] body::after {
   content: '';
@@ -9549,17 +9465,9 @@ html[data-dsh-wp="1"] body::after {
         }
         // 2. 通过高优先级作用域 CSS 覆盖 --dsw-alias-* 语义 Token、代码块/引用块/链接/表格、毛玻璃与排版
         const decls = Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')
-        const blurPx = Math.max(0, Math.min(24, Number(prefs && prefs.glassBlur != null ? prefs.glassBlur : 14)))
-        const glassCss = glass && blurPx > 0
-          ? `
-html[data-dsh-skin="1"] .dsh-season-composer {
-  background: ${skin.glassElevated} !important;
-  backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
-  -webkit-backdrop-filter: blur(${blurPx}px) saturate(1.18) !important;
-}`
-          : glass
-            ? `html[data-dsh-skin="1"] .dsh-season-composer { background: ${skin.glassElevated} !important; }`
-            : ''
+        const glassCss = glass
+          ? `html[data-dsh-skin="1"] .dsh-season-composer { background: ${skin.glassElevated} !important; }`
+          : ''
         nativeSkinStyle.textContent = `
 :root[data-dsh-skin="1"],
 :root[data-dsh-skin="1"] body,
@@ -10745,14 +10653,10 @@ ${typoCss}
             onChange: e => updatePrefs({ ...prefs, wallpaperUrl: e.target.value.trim() }),
             style: { width: '100%', padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--border-subtle, rgba(128,128,128,0.3))', background: 'transparent', color: 'inherit', fontSize: '12px', boxSizing: 'border-box' },
           }),
-          prefs.wallpaperUrl ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', paddingTop: '2px' } },
+          prefs.wallpaperUrl ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr', gap: '10px', paddingTop: '2px' } },
             h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
               `暗化遮罩：${Math.round(Number(prefs.wallpaperDim) * 100)}%`,
               h('input', { type: 'range', min: 0, max: 0.85, step: 0.05, value: prefs.wallpaperDim, onChange: e => updatePrefs({ ...prefs, wallpaperDim: Number(e.target.value) }) }),
-            ),
-            h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
-              `背景模糊：${Math.round(Number(prefs.wallpaperBlur))}px`,
-              h('input', { type: 'range', min: 0, max: 20, step: 1, value: prefs.wallpaperBlur, onChange: e => updatePrefs({ ...prefs, wallpaperBlur: Number(e.target.value) }) }),
             ),
           ) : null,
         ),
@@ -10789,8 +10693,8 @@ ${typoCss}
             h('div', { style: { ...rowStyle, flexDirection: 'column', alignItems: 'stretch', gap: '8px' } },
               h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' } },
                 h('div', null,
-                  h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '毛玻璃与面板通透度'),
-                  h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '输入框与悬浮层叠加毛玻璃模糊并透出背景'),
+                  h('div', { style: { fontWeight: 500, fontSize: '13.5px' } }, '面板通透度'),
+                  h('div', { style: { fontSize: '12px', opacity: 0.68, marginTop: '2px' } }, '输入框与面板透出背景（无虚化模糊）'),
                 ),
                 h('input', {
                   type: 'checkbox',
@@ -10799,11 +10703,7 @@ ${typoCss}
                   style: { width: '16px', height: '16px', cursor: 'pointer', flex: '0 0 auto' },
                 }),
               ),
-              prefs.glass ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } },
-                h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
-                  `模糊度：${Math.round(Number(prefs.glassBlur))}px`,
-                  h('input', { type: 'range', min: 0, max: 24, step: 1, value: prefs.glassBlur, onChange: e => updatePrefs({ ...prefs, glassBlur: Number(e.target.value) }) }),
-                ),
+              prefs.glass ? h('div', { style: { display: 'grid', gridTemplateColumns: '1fr', gap: '10px' } },
                 h('label', { style: { fontSize: '12px', opacity: 0.8, display: 'flex', flexDirection: 'column', gap: '4px' } },
                   `不透明度：${Math.round(Number(prefs.surfaceOpacity) * 100)}%`,
                   h('input', { type: 'range', min: 0.55, max: 1.0, step: 0.03, value: prefs.surfaceOpacity, onChange: e => updatePrefs({ ...prefs, surfaceOpacity: Number(e.target.value) }) }),
@@ -11682,7 +11582,6 @@ ${typoCss}
             background: dark ? 'rgba(18, 22, 32, 0.90)' : 'rgba(255, 255, 255, 0.94)',
             border: `1px solid ${accent}66`,
             boxShadow: dark ? `0 12px 30px rgba(0, 0, 0, 0.42), 0 0 18px -6px ${accent}` : `0 10px 26px rgba(15, 23, 42, 0.14)`,
-            backdropFilter: 'blur(12px)',
             fontFamily: 'system-ui, -apple-system, "Microsoft YaHei", sans-serif',
             fontSize: '12.5px', lineHeight: '1.5',
             opacity: '0', transform: 'translateY(-8px)',
